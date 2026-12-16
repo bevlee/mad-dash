@@ -1,0 +1,507 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+/* Copyright (c) 2011 Juan Montoreano (juan@remolacha.biz), with Reserved Font Names "Lilita One"
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+ */
+@font-face{font-family:'Lilita One';src:url(data:font/woff2;base64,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) format('woff2');font-display:swap}
+.itemIcon{display:inline-grid;place-items:center;flex:none;width:2.15em;aspect-ratio:1;box-sizing:border-box;background:var(--itemTint);border:2px solid #173331;border-radius:23%;box-shadow:inset 0 .17em #ffffff80,inset 0 -.17em #17333121,0 .13em #173331}
+.itemIcon svg{width:88%;display:block}
+.slot .itemIcon{width:1.65em;vertical-align:middle;margin:-3px 5px 0 0;font-size:inherit}
+.board{position:relative}
+.itemStage{position:absolute;inset:0;z-index:8;pointer-events:none;overflow:hidden;display:grid;place-items:center;container-type:inline-size;border-radius:inherit}
+.itemStage:not(:empty){background:#102b295c}
+.itemFlash{position:relative;width:100%;isolation:isolate;display:grid;place-items:center;color:#fffdf1;font:800 clamp(12px,2.7cqw,20px)/1.1 system-ui,sans-serif}
+.flashRail,.flashRail:before,.flashRail:after{position:absolute;inset:0;content:''}
+.flashRail{z-index:-1;background:#ffdb52;inset:-5% 0 -8%;clip-path:polygon(0 6%,84% 6%,100% 0,90% 9%,100% 10%,100% 89%,78% 91%,100% 94%,12% 95%,0 100%,6% 92%,0 92%)}
+.flashRail:before{background:var(--racer);inset:9% 0 10%;background-image:radial-gradient(#17333135 1px,transparent 1.6px);background-size:7px 7px}
+.flashRail:after{background:#173331;inset:9% 0 10%;clip-path:polygon(0 0,100% 0,94% 9%,100% 9%,88% 25%,100% 22%,87% 48%,98% 43%,87% 66%,100% 61%,90% 87%,100% 84%,100% 100%,0 100%,10% 81%,0 86%,13% 62%,0 67%,8% 49%,0 50%,14% 24%,0 31%,8% 12%,0 13%)}
+.flashBody{width:82%;display:grid;grid-template-columns:25% minmax(0,1fr) 22%;align-items:center;gap:3%;min-height:clamp(100px,22cqw,165px)}
+.flashFace svg{display:block;width:100%;filter:drop-shadow(0 3px 0 white) drop-shadow(0 4px 0 #173331)}
+.flashWords{text-align:left;min-width:0}
+.flashWords b{display:block;color:var(--racer);font-size:1.02em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.flashWords strong{display:block;font:normal 6.5cqw/1 'Lilita One',system-ui,sans-serif;letter-spacing:-.025em;margin:.05em 0 .1em;white-space:nowrap}
+.flashWords span{display:block;font-size:.86em;color:#ffdf70}
+.flashBody>.itemIcon{width:100%;border-width:clamp(3px,.65cqw,6px);box-shadow:inset 0 .35em #ffffff80,inset 0 -.35em #17333121,0 .22em #173331,0 0 0 .17em white;transform:rotate(6deg)}
+.itemChain{position:absolute;top:117%;display:flex;align-items:center;gap:.25em;background:#173331;color:white;border:2px solid #fffbea;padding:.36em .7em;border-radius:2em;box-shadow:0 3px #173331}
+.itemChain b{font-size:.8em;color:#ffdf70;white-space:nowrap;margin-right:.25em}
+.itemChain>svg,.itemChain .itemIcon{width:1.55em}
+.itemChain span{margin:0 .2em}
+@media(prefers-reduced-motion:no-preference){
+ .flashRail{animation:railShoot .32s cubic-bezier(.2,.85,.24,1) both}
+ .flashFace,.flashWords{animation:racerStrike .46s .025s both}
+ .flashWords{animation-delay:.075s}
+ .flashBody>.itemIcon{animation:itemSmack .42s .2s both}
+ .itemChain{animation:chainUp .24s .19s both}
+}
+@keyframes railShoot{from{transform:translateX(-105%)}}
+@keyframes racerStrike{0%{opacity:0;transform:translate(-80cqw,18cqw) scale(.74)}55%{opacity:1;transform:translate(2cqw,-1cqw) scale(1.09)}80%{transform:translate(-.4cqw,.25cqw) scale(.985)}100%{transform:none}}
+@keyframes itemSmack{0%{opacity:0;transform:translate(34cqw,-14cqw) rotate(42deg) scale(.4)}52%{opacity:1;transform:rotate(-6deg) scale(1.24)}78%{transform:rotate(9deg) scale(.92)}100%{transform:rotate(6deg)}}
+@keyframes chainUp{from{opacity:0;transform:translateY(10px)}}
+.flashWords span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+@media(max-width:480px){.slot .itemIcon{width:1.4em;margin-right:3px}}
+
+.arena{position:relative;border-radius:var(--radius,16px);overflow:hidden;background:#1d5047;padding:14px;box-sizing:border-box}
+.lanes{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px 5px}
+.lanes div{box-shadow:0 3px #122b26;background:#fffcee;color:#173331;position:relative;border-radius:9px;padding:6px 4px;box-sizing:border-box;height:clamp(82px,13vw,100px);font:bold 12px system-ui}
+.lanes strong{display:block;text-align:center;font:22px 'Lilita One',system-ui}
+.lanes svg{width:40px;max-width:80%;position:absolute;bottom:3px;left:10%}
+nav{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:14px 0 6px}
+nav button{display:flex;align-items:center;gap:6px;background:var(--card,white);color:var(--foreground,#173331);font:700 13px system-ui;padding:7px 10px;cursor:pointer;border:1px solid var(--border,#ccc);border-radius:12px}
+nav button[aria-pressed=true]{background:#ffdf70;color:#173331;border-color:#173331}
+nav button .itemIcon{width:23px}
+@media(max-width:480px){nav button{padding:6px;font-size:12px}.arena{padding:8px}.lanes{gap:10px 4px}}
+</style>
+<div class=arena><div class=lanes></div><div class=itemStage aria-live=polite></div></div>
+<nav aria-label="Item demo"></nav>
+<script>
+const racers = [
+ ['Alice','#ff967e','At turn end, push every other racer back 1, then advance 1.'],
+ ['Bob','#ffc953','Add 1 to every roll.'],
+ ['Charlie','#a59bff','Move 4 without rolling. Power Up still applies.'],
+ ['Dane','#6fcdf7','After rolling, take the result or move exactly 3.'],
+ ['Edward','#ffa2d4','At turn end, pull everyone else 1 tile toward you.'],
+ ['Froggy','#9adb78','Land with another racer to leap 3. Can chain.']
+]
+const abilities=['Move Back!','One More','Steady','Take Three','Gravity','Leap Frog']
+const track={2:2,3:'box',5:-1,7:'stun',8:'box',9:3,11:-3,13:'box',14:1,16:'stun',17:'box',19:-2}
+const items={
+ 'Leader stun':'Stun the leading active racer. Can hit you!',
+ 'Boost':'Move 3 now.',
+ 'Power up':'Add 1 to each of your next 3 moves from a roll or Charlie’s fixed move.',
+ 'Banana':'Roll 3 dice. Throw one peel per die that many tiles behind you. Overlapping peels bounce back one tile at a time. Throws past Start land on Start. If a peel is already there, the extra peel falls off. Landing on a peel stuns you and clears it.',
+ 'Cleanse':'Clear your stun immediately and keep your next move.',
+ 'Catch up':'Move 5 now. Only drawn in the bottom three.'
+}
+function points(n,rank){
+ const base=n-rank+1
+ return base+([4,2,1][rank-1] ?? 0)
+}
+// Player IDs are stable palette slots. Character IDs select powers and face shapes.
+const palette=['Coral','Gold','Lilac','Blue','Pink','Green']
+// Names are interpolated into HTML text and quoted SVG attributes.
+function escapeName(value){
+ if(typeof value!=='string')return ''
+ return Array.from(value.trim()).slice(0,24).join('').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;')
+}
+function makeRoster(picks){
+ const choices=picks.map(p=>p.character??p)
+ const reserved=new Set(choices)
+ const used=new Set()
+ return picks.map((pick,i)=>{
+  const character=choices[i]
+  const id=pick.id??(used.has(character)
+   ? palette.findIndex((_,slot)=>!reserved.has(slot)&&!used.has(slot))
+   : character)
+  if(!palette[id]||used.has(id)||!racers[character])throw Error('Invalid player or colour')
+  used.add(id)
+  const duplicate=choices.indexOf(character)!==choices.lastIndexOf(character)
+  return {id,character,name:pick.name||(duplicate?palette[id]+' ':'')+racers[character][0]}
+ })
+}
+// Simulations run to completion. Live games pause at each visible event.
+// An item starts on top of the current action, which resumes from the updated board.
+function finishSteps(steps){
+ let result
+ do{result=steps.next()}while(!result.done)
+ return result.value
+}
+class Playback{
+ constructor(){this.stack=[]}
+ start(steps){
+  const result=steps.next()
+  if(result.done)return false
+  this.stack.push(steps)
+  return true
+ }
+ resume(){
+  while(this.stack.length){
+   if(!this.stack.at(-1).next().done)return true
+   this.stack.pop()
+  }
+  return false
+ }
+}
+class Race{
+ constructor(ids,random=Math.random,emit=()=>{}){
+  this.random=random; this.emit=emit; this.peels=[]
+  this.players=makeRoster(ids).map((player,i)=>({...player,i,x:0,stats:{rolls:0,rollSum:0,ones:0,sixes:0,forward:0,back:0,pushed:0,pulled:0,stuns:0,hits:0,used:0,pickups:0,leaps:0,cleanses:0,skips:0},bag:[],power:0,stun:false,place:0}))
+  this.cut=Math.ceil(ids.length/2);this.finished=0;this.turn=0;this.moves=0
+ }
+ get over(){return this.finished>=this.cut}
+ get current(){return this.players[this.turn]}
+ active(){return this.players.filter(p=>!p.place).sort((a,b)=>b.x-a.x||a.i-b.i)}
+ standings(){
+  const list=[...this.players.filter(p=>p.place).sort((a,b)=>a.place-b.place),...this.active()]
+  return list.map((p,i)=>{
+   const tied=p.place?[p]:list.filter(q=>q.x===p.x)
+   const rank=p.place||list.indexOf(tied[0])+1
+   const score=tied.reduce((a,_,j)=>a+points(list.length,rank+j),0)/tied.length
+   return {...p,rank,score}
+  })
+ }
+ draw(p){return finishSteps(this.drawSteps(p))}
+ *drawSteps(p){
+  if(p.bag.length>=2)return
+  const last=this.active().slice(-3).includes(p)
+  const pool=Object.keys(items).filter(item=>last||item!=='Catch up')
+  const item=pool[Math.floor(this.random()*pool.length)]
+  p.stats.pickups++;p.bag.push(item);yield this.emit(p.name+' picked up '+item,{kind:'pickup',id:p.id})
+ }
+ move(...args){return finishSteps(this.moveSteps(...args))}
+ *moveSteps(p,d,seen=new Set()){
+  if(this.over||p.place||!d)return
+  const direction=Math.sign(d)
+  let from=p.x,to=Math.max(0,Math.min(20,from+d))
+  if(from===to)return
+  for(let remaining=Math.abs(to-from);remaining>0;remaining--){
+   if(p.place||this.over)return
+   const x=p.x+direction
+   if(x<0||x>20)return
+   p.x=x
+   p.stats[direction>0?'forward':'back']++
+   if(x===20)p.place=++this.finished
+   yield this.emit('',{kind:'hop',ids:[p.id],from,to,end:x===to})
+   if(x===20){
+    yield this.emit(p.name+' finished #'+p.place,{kind:'finish',id:p.id,place:p.place})
+    return
+   }
+   if(track[x]==='box'&&!p.place&&!this.over)yield* this.drawSteps(p)
+   if(p.place||this.over)return
+   // A boost during a hop shifts the starting point for any remaining steps.
+   if(p.x!==x){
+    if(remaining===1)return
+    from=p.x;to=Math.max(0,Math.min(20,from+direction*(remaining-1)))
+   }
+  }
+  yield this.emit(p.name+' '+(d>0?'+':'')+(to-from)+' → tile '+to,{kind:'land'})
+  if(p.place||this.over||p.x!==to)return
+  yield* this.landSteps(p,seen)
+ }
+ land(...args){return finishSteps(this.landSteps(...args))}
+ *landSteps(p,seen){
+  const to=p.x
+  const peel=this.peels.indexOf(to)
+  if(peel!==-1){
+   this.peels.splice(peel,1)
+   yield* this.stunSteps(p,'Banana')
+  }
+  if(p.place||this.over||p.x!==to)return
+  // A leap leaves the tile before its printed effect resolves.
+  if(seen.has(to))return
+  seen.add(to)
+  if(p.character===5&&to>0&&this.active().some(q=>q!==p&&q.x===to)){
+   p.stats.leaps++
+   yield this.emit(p.name+' leaps 3 tiles!',{kind:'skill',id:p.id,title:abilities[p.character],targets:[p.id]});yield* this.moveSteps(p,3,seen);return
+  }
+  const t=track[to]
+  if(t==='stun'&&peel===-1)yield* this.stunSteps(p,'Tile '+to)
+  if(typeof t==='number'){
+   yield this.emit(p.name+(t>0?' moves forward ':' moves back ')+Math.abs(t)+(Math.abs(t)===1?' tile':' tiles'),{kind:'tile',x:to,targets:[p.id]})
+   yield* this.moveSteps(p,t,seen)
+  }
+ }
+ gravity(...args){return finishSteps(this.gravitySteps(...args))}
+ *gravitySteps(p){
+  let group=this.players.filter(q=>!q.place&&q.x!==p.x)
+  if(!group.length)return
+  yield this.emit('Everyone moves 1 tile closer to '+p.name+'.',{kind:'skill',id:p.id,title:abilities[p.character],targets:group.map(q=>q.id)})
+  if(p.place||this.over)return
+  group=group.filter(q=>!q.place&&q.x!==p.x)
+  if(!group.length)return
+  // Land together before resolving pickups and landing effects in seat order.
+  for(const q of group){
+   const delta=Math.sign(p.x-q.x)
+   q.x+=delta
+   q.stats[delta>0?'forward':'back']++
+   p.stats[delta>0?'pulled':'pushed']++
+  }
+  const landed=new Map(group.map(q=>[q,q.x]))
+  yield this.emit('',{kind:'hop',ids:group.map(q=>q.id),gravity:p.id,end:true})
+  for(const q of group)if(!q.place&&track[landed.get(q)]==='box')yield* this.drawSteps(q)
+  for(const q of group){
+   if(this.over)break
+   if(!q.place&&q.x===landed.get(q))yield* this.landSteps(q,new Set())
+  }
+ }
+ applyStun(p){
+  if(!p.stun)p.stats.stuns++
+  p.stun=true
+ }
+ stun(p,source){return finishSteps(this.stunSteps(p,source))}
+ *stunSteps(p,source){
+  this.applyStun(p)
+  yield this.emit(p.name+' is stunned',{kind:'stun',source,targets:[p.id]})
+ }
+ debug(...args){return finishSteps(this.debugSteps(...args))}
+ *debugSteps({target,command,item,slot,tiles}){
+  const p=this.players.find(q=>q.id===target)
+  if(this.over||!p||p.place)return false
+  const info={kind:'debug',id:p.id,targets:[p.id]}
+  if(command==='give'){
+   if(typeof item!=='string'||!Object.hasOwn(items,item))return false
+   if(p.bag.length<2)p.bag.push(item)
+   else if(slot===0||slot===1)p.bag[slot]=item
+   else return false
+   yield this.emit('Debug · '+p.name+' received '+item,info)
+  }else if(command==='back'){
+   if(!Number.isSafeInteger(tiles)||tiles<1||!p.x)return false
+   const distance=Math.min(tiles,p.x)
+   yield this.emit('Debug · '+p.name+' moves back '+distance,info)
+   yield* this.moveSteps(p,-distance)
+   if(p.place&&p===this.current)this.advance()
+  }else return false
+  return true
+ }
+ throwBananas(...args){return finishSteps(this.throwBananasSteps(...args))}
+ *throwBananasSteps(p){
+  // Item dice are independent of movement bonuses and roll awards.
+  const dice=Array.from({length:3},()=>1+Math.floor(this.random()*6))
+  const origin=p.x
+  const info={id:p.id,targets:[p.id],dice,origin}
+  yield this.emit(p.name+' throws three peels',{...info,kind:'banana'})
+  for(const [index,d] of dice.entries()){
+   if(this.over)return
+   let from=origin,to=Math.max(0,from-d)
+   while(to>0&&this.peels.includes(to)){
+    yield this.emit('Bounce on tile '+to,{...info,kind:'peel',index,from,to,bounce:true})
+    if(this.over)return
+    from=to;to--
+   }
+   const fellOff=to===0&&this.peels.includes(0)
+   if(!fellOff)this.peels.push(to)
+   const msg=fellOff?'Peel fell off':to===0?'Peel on Start':'Peel on tile '+to
+   yield this.emit(msg,{...info,kind:'peel',index,from,to,fellOff})
+  }
+ }
+ botItem(p){
+  if(p.stun&&p.bag.includes('Cleanse'))return p.bag.indexOf('Cleanse')
+  return p.bag.findIndex(t=>t!=='Cleanse'&&(t!=='Leader stun'||this.active()[0]!==p))
+ }
+ use(...args){return finishSteps(this.useSteps(...args))}
+ *useSteps(p,index){
+  if(this.over||p.place||!Number.isInteger(index)||!p.bag[index])return
+  if(p.bag[index]==='Cleanse'&&!p.stun)return
+  p.stats.used++
+  const [item]=p.bag.splice(index,1)
+  if(item==='Banana')return yield* this.throwBananasSteps(p)
+  if(item==='Cleanse'){p.stats.cleanses++;p.stun=false;yield this.emit(p.name+' used Cleanse and recovered',{kind:'clear',targets:[p.id]});return}
+  const target=item==='Leader stun'?this.active()[0]:p
+  if(item==='Leader stun'){
+   if(target!==p&&!target.stun)p.stats.hits++
+   this.applyStun(target)
+  }
+  if(item==='Power up')p.power+=3
+  yield this.emit(p.name+' used '+item,{kind:'item',targets:[target.id],id:p.id,item})
+  if(this.over)return
+  if(item==='Leader stun'){
+   if(target.stun&&!target.place)yield this.emit(target.name+' is stunned',{kind:'stun',source:item,targets:[target.id]})
+  }else if(item!=='Power up')yield* this.moveSteps(p,item==='Boost'?3:5)
+ }
+ roll(){
+  const p=this.current
+  if(this.over||p.stun)return 0
+  const bonus=(p.power>0?1:0)
+  if(p.character===2)return 4+bonus
+  const raw=1+Math.floor(this.random()*6)
+  p.lastRoll=raw
+  p.stats.rolls++
+  p.stats.rollSum+=raw
+  if(raw===1)p.stats.ones++
+  if(raw===6)p.stats.sixes++
+  return raw+(p.character===1?1:0)+bonus
+ }
+ botMove(){
+  const p=this.current,d=this.roll()
+  return p.character===3&&p.x+3<20&&p.x+d<20&&track[p.x+3]>0&&3+track[p.x+3]>d?3:d
+ }
+ *showRollSteps(d,fixed=false){
+  const p=this.current
+  fixed=fixed||p.character===2
+  if(!fixed)yield this.emit('',{kind:'spin',id:p.id})
+  if(this.over||p.place)return
+  yield this.emit(p.name+' moves '+d,{kind:'result',id:p.id,d,raw:fixed?null:p.lastRoll??d,fixed})
+ }
+ play(...args){return finishSteps(this.playSteps(...args))}
+ *playSteps(d,display=null){
+  if(this.over)return
+  const p=this.current
+  const skip=p.stun
+  if(!skip&&p.power)p.power--
+  this.moves++
+  if(display&&!skip)yield* this.showRollSteps(d,display.fixed)
+  if(p.place||this.over)return
+  if(skip){
+   p.stats.skips++
+   yield this.emit(p.name+' skips movement',{kind:'skip',targets:[p.id]})
+   p.stun=false
+  }
+  else{
+   yield* this.moveSteps(p,d)
+  }
+  if(!p.place&&!this.over){
+   if(p.character===0){
+    yield this.emit('Others move back 1. '+p.name+' moves forward 1.',{kind:'skill',id:p.id,title:abilities[p.character],targets:this.active().filter(q=>q===p||q.x>0).map(q=>q.id)})
+    for(const q of [...this.players.filter(q=>q!==p),p]){
+     if(this.over||q.place||(q!==p&&!q.x))continue
+     if(q!==p)p.stats.pushed++
+     yield this.emit('',{kind:'push',targets:[q.id],forward:q===p})
+     yield* this.moveSteps(q,q===p?1:-1)
+    }
+   }
+   if(p.character===4)yield* this.gravitySteps(p)
+  }
+  if(this.current===p)this.advance()
+ }
+ advance(){
+  if(this.over)return
+  do{this.turn=(this.turn+1)%this.players.length}while(this.current.place)
+ }
+}
+if(typeof module!=='undefined')module.exports={Race,Playback,points,track,makeRoster,escapeName}
+
+function face(p){
+ const character=p.character??p.id
+ const name=p.name??racers[character][0],color=racers[p.id][1],frog=character===5
+ return `<svg viewBox="0 0 50 48" role="img" aria-label="${name}"><title>${name} · ${abilities[character]} · ${racers[character][2]}</title><g stroke="#203237" stroke-width="2.4" fill="${color}"><rect x="4" y="9" width="42" height="36" rx="17"/>${frog?'<circle cx="14" cy="12" r="10"/><circle cx="36" cy="12" r="10"/>':['<path d="M8 15L7 3l13 7M30 10L43 3l-1 12"/>','<path d="M12 12Q0 0 5 29ZM38 12Q50 0 45 29Z"/>','<path d="M18 10Q24 -6 33 10Z"/>','<path d="M9 14L18 3l6 6 9-5 6 10Z"/>','<path d="M6 17Q-3 2 17 10M44 17Q53 2 33 10"/>'][character]}<g fill="#203237"><circle cx="15" cy="${frog?12:23}" r="2.5"/><circle cx="35" cy="${frog?12:23}" r="2.5"/></g><path d="M19 30q6 7 12 0" fill="none" stroke-linecap="round"/></g>${''}</svg>`
+}
+
+const itemEffects={'Boost':'+3 tiles','Power up':'+1 for 3 rolls','Banana':'Throw 3 peels','Cleanse':'Clear stun','Leader stun':'Stun leader','Catch up':'+5 tiles'}
+const itemArt={
+ 'Boost':['#ff966e','<path fill="#fff9db" d="M5 12h10l9 12-9 12H5l9-12Z"/><path fill="#ffdd42" d="M22 8h10l12 16-12 16H22l11-16Z"/>'],
+ 'Power up':['#c6abff','<path fill="#fff9db" d="M6 23 24 5l18 18H31v15H17V23Z"/><path d="M18 43h12"/>'],
+ 'Catch up':['#75dafa','<path fill="#ffbd36" d="M15 25 5 42l17-8Z"/><path fill="#ff7959" d="m18 18-10 2-5 10 15-2m12 2-2 10-10 5 2-14"/><path fill="#fffbe3" d="M12 26Q25 5 43 5q-1 19-21 31Z"/><circle fill="#73d8fa" cx="31" cy="17" r="5"/>'],
+ 'Banana':['#ffdf55','<path fill="#ffb925" d="M20 6h8l-1 7q1 15 17 16-4 9-18 3Q13 40 3 30q16-3 18-17Z"/><path fill="#fff6b7" d="M22 21q2 14-9 18 17 6 16-16"/><path d="M20 6h8"/>'],
+ 'Leader stun':['#b6a3ff','<path fill="#ffdd42" d="M4 13 15 21 24 9l9 12 11-8-6 22H10Z"/><path fill="#fffdf2" d="m25 13-7 14h6l-4 16 13-21h-7l5-9Z"/>'],
+ 'Cleanse':['#80ecd1','<path fill="#fffdf1" d="M24 4Q10 21 10 29a14 14 0 0 0 28 0Q38 21 24 4Z"/><path fill="#ffde47" d="m36 4 2 8 7 2-7 3-2 7-3-7-7-3 7-2Z"/><path d="m17 29 5 5 9-10" fill="none"/>']
+}
+function itemIcon(item){
+ const [color,art]=itemArt[item]
+ return `<i class="itemIcon" style="--itemTint:${color}" aria-hidden="true"><svg viewBox="0 0 48 48" stroke="#173331" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${art}</svg></i>`
+}
+function revealItem(stage,chain){
+ const {p,item,effect}=chain.at(-1)
+ const recent=chain.slice(-4,-1)
+ stage.innerHTML=`<div class="itemFlash" style="--racer:${racers[p.id][1]}">
+ <div class="flashRail"></div>
+ <div class="flashBody">
+ <div class="flashFace">${face(p)}</div>
+ <div class="flashWords"><b>${p.name}</b><strong>${item}</strong><span>${effect||itemEffects[item]}</span></div>
+ ${itemIcon(item)}
+ </div>
+ ${recent.length?`<div class="itemChain"><b>Chain ×${chain.length}</b>${recent.map(entry=>face(entry.p)+itemIcon(entry.item)+'<span>›</span>').join('')}${face(p)}${itemIcon(item)}</div>`:''}
+ </div>`
+}
+
+const cast=[0,4,5].map(id=>({id,character:id,name:racers[id][0]}))
+const moves=[{p:cast[0],item:'Boost'},{p:cast[1],item:'Leader stun',effect:'Stuns Alice'},{p:cast[0],item:'Cleanse'}]
+const stage=document.querySelector('.itemStage'),nav=document.querySelector('nav')
+document.querySelector('.lanes').innerHTML=Array.from({length:21},(_,i)=>{
+ const x=i<7?i+14:i<14?20-i:i-14,t=track[x],p=cast[[18,15,6].indexOf(x)]
+ const bg=t==='box'?'#ffdb52':t==='stun'?'#c5b6ff':t>0?'#98e6ae':t<0?'#ff9b83':'#fffcee'
+ return `<div style="background:${bg}">${x===20?'Finish':x===0?'Start':x}<strong>${t==='box'?'?':t==='stun'?'×':t>0?'+'+t:t||''}</strong>${p?face(p):''}</div>`
+}).join('')
+nav.innerHTML=moves.map((m,i)=>`<button onclick="stopDemo();show(${i})">${itemIcon(m.item)}${m.item}</button>`).join('')+'<button onclick="replay()">↻ Replay chain</button>'
+let timers=[]
+function stopDemo(){timers.forEach(clearTimeout);timers=[]}
+function show(i){
+ revealItem(stage,moves.slice(0,i+1))
+ ;[...nav.children].forEach((el,n)=>el.setAttribute('aria-pressed',n===i))
+}
+function replay(){
+ stopDemo();show(0)
+ timers=[setTimeout(()=>show(1),1450),setTimeout(()=>show(2),2900)]
+}
+show(2)
+stage.getAnimations({subtree:true}).forEach(animation=>animation.finish())
+</script></html>
