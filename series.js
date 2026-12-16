@@ -39,13 +39,9 @@ const awards=[
  ['pulled','Helping hand','Moved other racers forward','tile'],
  ['pushed','Push master','Sent other racers backward','tile'],
  ['stuns','Most disrupted','Got stunned','time'],
- ['hits','Leader catcher','Stunned the leader','time'],
  ['forward','Trailblazer','Travelled forward','tile'],
  ['back','Bumpy ride','Travelled backward','tile'],
  ['leaps','Leap of faith','Leapt over another racer','time'],
- ['cleanses','Quick recovery','Cleared a stun','time'],
- ['used','Gadget fan','Used items','time'],
- ['pickups','Treasure hunter','Picked up items','time'],
  ['wins','First across','Won a race','time']
 ]
 function highlights(players){

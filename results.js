@@ -145,11 +145,7 @@ function scoresDemo(awardsOnly=false){
  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  for(let round=0;round<ROUNDS;round++){
   const race=new Race(ids,random)
-  while(!race.over){
-   const p=race.current,i=race.botItem(p)
-   if(i<0)race.play(race.botMove())
-   else{race.use(p,i);if(p.place)race.advance()}
-  }
+  while(!race.over)race.play(race.botMove())
   series.record(race)
   ids.push(ids.shift())
  }

@@ -1,7 +1,7 @@
 const quiet=matchMedia('(prefers-reduced-motion: reduce)')
 let playback=new Playback(),demo=false
 function capture(msg,info={}){
- events.push({msg,actor:game.current.id,peels:[...game.peels],players:game.standings().map(p=>({...p,bag:[...p.bag]})),...info})
+ events.push({msg,actor:game.current.id,players:game.standings(),...info})
 }
 function announce(html){
  $('cue').innerHTML=html
@@ -29,13 +29,7 @@ function hop(ids,old){
   tile.animate([{outline:'0px solid transparent'},{outline:'4px solid #ffe662',offset:.8},{outline:'2px solid #ffe662'}],{duration,fill:'forwards'})
  }
 }
-let itemChain=[]
-function clearItems(){
- itemChain=[]
- $('itemStage').replaceChildren()
-}
 function nextFrame(){
- $('itemStage').replaceChildren()
  const old=new Map([...$('track').querySelectorAll('[data-id]')].map(el=>[+el.dataset.id,el.getBoundingClientRect()]))
  $('splash').replaceChildren()
  if(frame?.kind==='skill'&&!events.length)events.push({...frame,kind:'explain',msg:'',description:frame.msg})
@@ -43,7 +37,6 @@ function nextFrame(){
  frame=events.shift()
  if(!frame){
   if(online)return playbackDone()
-  clearItems()
   if(game.current.place&&!game.over){game.advance();choice=null;left=10;wait=1.5}
   announce(choice===null?'':resultHTML(me.id,choice,false))
   draw()
@@ -63,20 +56,7 @@ function nextFrame(){
 
  draw()
  frame.time=1.45
- const item=kind==='banana'?'Banana':kind==='clear'?'Cleanse':kind==='item'?frame.item:null
- if(item){
-  const p=player(id??frame.targets[0])
-  const effect=item==='Leader stun'?'Stuns '+player(frame.targets[0]).name:null
-  itemChain.push({p,item,effect})
-  revealItem($('itemStage'),itemChain)
-  if(kind==='banana')bananaCue(frame)
-  else announce('')
-  return
- }
  switch(kind){
- case 'peel':
-  bananaCue(frame)
-  break
  case 'finish':{
   const finisher=frame.players.find(q=>q.id===id)
   showWinner(finisher)
@@ -110,7 +90,7 @@ function nextFrame(){
   boardCue(frame.x)
   break
  case 'hop':
-  if(!$('cue').querySelector('.die')||$('cue').querySelector('.bananaDice'))announce('')
+  if(!$('cue').querySelector('.die'))announce('')
   if(frame.gravity!==undefined){
    frame.time=quiet.matches ? .95 : 2.35
    pull(frame,old)
@@ -118,10 +98,6 @@ function nextFrame(){
   }
   frame.time=(quiet.matches ? .34:.72)+(frame.end ? .55:0);hop(ids,old);break
  case 'land':frame.time=.22;break
- case 'pickup':
-  frame.time=1.1
-  announce(`<div class=badge>${face(player(id))}${msg}</div>`)
-  break
  case 'skill':
   frame.time=2.45
   announce('<span>'+player(id).name+' · '+title+'</span>')
@@ -143,7 +119,7 @@ function nextFrame(){
    target.animate(['none','scale(1.34) rotate(-22deg)','scale(1.18) rotate(19deg)','rotate(-10deg)','none'].map(transform=>({transform})),{duration:620})
    impact(target,'#cd93ff',90,10)
   }
-  announce(`<div class=badge>${face(player(frame.targets[0]))}<span><small>${kind==='skip'?'Recovery':frame.source==='Banana'?'Banana · Skip next move':'Stun · Skip next move'}</small>${msg}</span></div>`)
+  announce(`<div class=badge>${face(player(frame.targets[0]))}<span><small>${kind==='skip'?'Recovery':'Stun · Skip next move'}</small>${msg}</span></div>`)
   break
  default:
   announce(`<div class=badge>${msg}</div>`)
@@ -189,12 +165,12 @@ function piece(p){
  return `<span data-id="${p.id}" class="piece ${p.id===me.id?'mine':''} ${selected?'target':''}" title="${label}" aria-label="${label}">${face(p)}${stunned?stunHalo(true):''}</span>`
 }
 function focusLine(ps,actor,done){
- const {kind,targets,ids,from,to,id,forward,item,source}=frame||{}
+ const {kind,targets,ids,from,to,id,forward,source}=frame||{}
  const group=targets||ids||[]
  const subject=ps.find(q=>q.id===group[0])||actor
  const you=group.includes(me.id)
  const name=subject.name
- let text=actor.id===me.id?(actor.stun?(actor.bag.includes('Cleanse')?'Use Cleanse to move':'Stunned · skip next move'):choice!==null?'Choose your move':'Your turn'):actor.name+'’s turn'
+ let text=actor.id===me.id?(actor.stun?'Stunned · skip next move':choice!==null?'Choose your move':'Your turn'):actor.name+'’s turn'
  switch(kind){
  case 'spin':case 'result': text=actor.name+' starts on tile '+actor.x;break
  case 'explain':text=group.length===1?name+' is affected':group.length+' racers targeted · gold rings';break
@@ -205,15 +181,13 @@ function focusLine(ps,actor,done){
    from===undefined?name+' moves toward '+actor.name:name+' · '+from+' → '+to+' · Step <b>'+Math.abs(subject.x-from)+' of '+Math.abs(to-from)+'</b>'
   break
  case 'finish':text=frame.msg;break
- case 'pickup':text=frame.msg;break
  case 'stun':text=source+' · '+name+' will skip the next move';break
  case 'skip':text=name+' skips movement and recovers';break
- case 'item':text=player(id).name+' uses '+item+' on '+name;break
  case 'tile':text='Tile '+frame.x+' · '+frame.msg;break
  default:if(frame?.msg)text=frame.msg
  }
  if(done)text=ps[0].name+' wins!'
- const portrait=kind==='pickup'||kind==='finish'?player(id):done?ps[0]:group.length>1?actor:subject
+ const portrait=kind==='finish'?player(id):done?ps[0]:group.length>1?actor:subject
  $('focus').innerHTML=face(portrait)+'<span>'+text+'</span>'+(you?'<span class=self>'+(group.length>1?'YOU TOO':'YOU')+'</span>':'')
 }
 
@@ -371,7 +345,7 @@ function renderScores(players,actor,done){
  $('heading').textContent=done?'Round results':demo?'Standings':'Round '+(series.rounds.length+1)+' of '+series.limit
  $('scoreInfo').textContent=done?'Points':players.filter(q=>q.place).length+' / '+game.cut+' finished'
  const rows=players.map(q=>{
-  const state=q.place===1?'Winner':q.place?'Finished':q.stun?'Stunned':q.power?'Tile '+q.x+' · +1 ×'+q.power:'Tile '+q.x
+  const state=q.place===1?'Winner':q.place?'Finished':q.stun?'Stunned':'Tile '+q.x
   const score=q.place||done?'+'+fmt(q.score)+' pts':previous.length?fmt(previous.find(v=>v.id===q.id).total)+' pts':''
   return `<button class="row ${q.id===me.id?'mine':''} ${!done&&q.id===actor.id?'active':''} ${q.place===1?'winner':''}" onclick="inspect(${q.id})" title="View ${q.name}’s ability">
    <small>${q.rank}</small>${face(q)}<span>${q.name}${q.id===me.id?' · You':''}<small>${state}</small></span>
@@ -382,21 +356,14 @@ function renderScores(players,actor,done){
   $('list').dataset.rows=rows
  }
 }
-function inventory(user,can){
- const effect=itemEffects
- const slots=user.bag.map((item,i)=>{
-  const locked=item==='Cleanse'&&!user.stun
-  return `<button class="slot" ${game.over||locked||online&&!online.connected?'disabled':''} title="${items[item]}" onclick="requestItem(${i},this)">${itemIcon(item)}${item}<small>${locked?'When stunned':effect[item]}</small></button>`
- }).join('')
+function moveControls(user,can){
  const actions=[]
  if(can){
   if(choice!==null&&choice!==3)actions.push('<button onclick="play(3)">Move 3</button>')
-  const label=choice!==null?'Move '+choice:user.character===2?'Move '+(4+Number(user.power>0)):'Roll'
+  const label=choice!==null?'Move '+choice:user.character===2?'Move 4':'Roll'
   actions.push(`<button class=primary onclick="roll()">${label} <small id=timer></small></button>`)
  }
- const holding=slots?'<div class=items><small>Use anytime</small>'+slots+'</div>':''
- const cleanseTimer=!frame&&game.current===me&&user.stun&&user.bag.includes('Cleanse')?'<span id=timer></span>':''
- return holding+cleanseTimer+(actions.length?'<div class=move>'+actions.join('')+'</div>':'')
+ return actions.length?'<div class=move>'+actions.join('')+'</div>':''
 }
 function showWinner(q){
  const name=q.id===me.id?'You':q.name
@@ -440,47 +407,4 @@ function previewFinish(){
   game.advance()
  }
  nextFrame()
-}
-function tryItems(){
- who=5;start(null,true)
- game.turn=game.players.findIndex(q=>q.id===2)
- me.bag=['Boost','Power up']
- wait=4
- draw()
-
-}
-
-const peelIcon=`<svg class="peel" viewBox="0 0 36 32" role="img" aria-label="Banana peel"><title>Banana · Land here to get stunned</title>
- <g stroke="#27312a" stroke-width="2" stroke-linejoin="round" fill="#ffdb32">
- <path d="M15 3h6l-1 6q1 11 13 11-3 7-13 2-9 6-18 0 13-3 14-13z"/>
- <path d="M17 15q1 10-7 13 13 4 12-12" fill="#fff29b"/>
- <path d="M15 4h6" stroke-width="3"/></g></svg>`
-function bananaCue(f){
- const rolling=f.kind==='banana'
- const dice=f.dice.map((d,i)=>`<div class="die ${rolling&&!quiet.matches?'spin':''} ${!rolling&&i!==f.index?'dim':''}">${d}</div>`).join('')
- announce(`<span><small>Banana</small>${f.msg}</span><div class=bananaDice>${dice}</div>`)
- if(rolling){f.time=1.25;return}
- const tile=x=>$('track').querySelector('[data-x="'+x+'"]')
- const target=tile(f.to)
- target.classList.add('peelTarget')
- const throwing=f.from===f.origin
- f.time=throwing?1.05:.65
- if(quiet.matches)return
- const origin=tile(f.from).querySelector(throwing?'[data-id="'+f.id+'"]':'.peel')||tile(f.from)
- const a=origin.getBoundingClientRect()
- // Animate in board coordinates so the arc stays attached when the page scrolls.
- const flying=f.fellOff||f.bounce
- if(flying)target.insertAdjacentHTML('beforeend',peelIcon)
- const peel=flying?target.lastElementChild:target.querySelector('.peel')
- peel.classList.add('inFlight')
- target.style.zIndex=6
- const b=peel.getBoundingClientRect()
- const dx=a.left+a.width/2-b.left-b.width/2,dy=a.top+a.height/2-b.top-b.height/2
- const height=throwing?65:31
- const poses=Array.from({length:13},(_,i)=>{
-  const t=i/12,arc=4*t*(1-t)
-  return {transform:`translate(${dx*(1-t)}px,${dy*(1-t)-height*arc}px) rotate(${(t-1)*(throwing?360:90)}deg) scale(${1+arc*.55})`}
- })
- poses.push({transform:'scale(1.25,.74)'},!f.fellOff?{transform:'none'}:{transform:'translate(-18px,30px) scale(.4)',opacity:0})
- peel.animate(poses,{duration:throwing?740:410,fill:'forwards'})
 }

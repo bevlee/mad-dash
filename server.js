@@ -38,7 +38,7 @@ function begin(r){
   r.series=new Series(roster.map(p=>p.id),r.limit)
  }else r.order.push(r.order.shift())
  r.game=new Race(r.order,Math.random,(msg,info={})=>{
-  r.frames.push({msg,actor:r.game.current.id,peels:[...r.game.peels],players:structuredClone(r.game.standings()),...info})
+  r.frames.push({msg,actor:r.game.current.id,players:structuredClone(r.game.standings()),...info})
  })
  r.frames=[];r.playback=new Playback();r.choice=null;r.busy=false;r.seq++;r.ready=new Set()
  r.deadline=Date.now()+(botTurn(r)?1000:10000)
@@ -49,12 +49,6 @@ function resolve(r,action){
  const remaining=r.busy?r.remaining:Math.max(0,r.deadline-Date.now())
  if(action.type==='debug'){
   if(!r.playback.start(g.debugSteps(action)))return false
- }else if(action.type==='item'){
-  const q=g.players.find(q=>q.id===action.id)
-  if(!q||q.bag[action.index]!==action.item)return false
-  const power=q.power
-  if(!r.playback.start(g.useSteps(q,action.index)))return false
-  if(p===q&&r.choice!==null&&!power&&p.power)r.choice++
  }else{
   const picking=r.choice!==null
   const d=picking?(action.three?3:r.choice):botTurn(r)?g.botMove():g.roll()
@@ -93,7 +87,7 @@ function settle(r){
  if(g.current.place){g.advance();r.choice=null;r.remaining=10000}
  r.deadline=Date.now()+r.remaining
  if(botTurn(r))r.deadline=Date.now()+1000
- else if(g.current.stun&&!g.current.bag.includes('Cleanse'))r.deadline=Date.now()+1600
+ else if(g.current.stun)r.deadline=Date.now()+1600
  broadcast(r,{type:'turn',seq:r.seq,game:g,choice:r.choice,remaining:r.deadline-Date.now()})
 }
 function leave(ws,explicit){
@@ -164,11 +158,7 @@ function handle(ws,a){
   return
  }
  if(a.type==='sync')return send(ws,state(r))
- // Allow an item sent as a step changes, provided its slot still matches.
- if(a.seq!==r.seq&&!(a.type==='item'&&a.seq===r.seq-1)){
-  if(a.type==='item')send(ws,{type:'itemRejected'})
-  return
- }
+ if(a.seq!==r.seq)return
  if(a.type==='ack'&&r.busy){
   r.waiting.delete(m.id)
   if(!r.waiting.size)settle(r)
@@ -179,9 +169,6 @@ function handle(ws,a){
  const p=r.game.current
  if(a.type==='debug'&&m.id===r.host){
   if(!resolve(r,a))error(ws,'Debug action unavailable. Check the racer and try again.')
- }else if(a.type==='item'&&[0,1].includes(a.index)&&typeof a.item==='string'){
-  const action={type:'item',index:a.index,id:m.id,item:a.item}
-  if(!resolve(r,action))send(ws,{type:'itemRejected'})
  }else if(a.type==='roll'&&!r.busy&&m.id===p.id){
   resolve(r,{type:'roll',three:a.three===true})
  }
@@ -220,10 +207,7 @@ setInterval(()=>{
   }else if(r.game.over){
    if(!r.series.complete&&connected.every(m=>r.ready.has(m.id)))begin(r)
   }else if(now>=r.deadline){
-   const p=r.game.current
-   const index=botTurn(r)?r.game.botItem(p):-1
-   if(index>=0)resolve(r,{type:'item',id:p.id,index,item:p.bag[index]})
-   else resolve(r,{type:'roll',auto:true})
+   resolve(r,{type:'roll',auto:true})
   }
  }
 },100).unref()

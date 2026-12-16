@@ -113,7 +113,6 @@ function connect(request){
    break
   case 'lobby':showLobby(data);break
   case 'state':receiveState(data);break
-  case 'itemRejected':draw();break
   case 'turn':
    if(data.seq===room.seq){
     frame=null;events=[];$('splash').replaceChildren()
@@ -157,7 +156,7 @@ function setOnlineGame(s){
 function receiveState(s){
  const first=online.seq===undefined||s.rounds.length!==series.rounds.length||!s.game.moves&&game.over
  if(first||$('modal').classList.contains('lobby')||$('launch')){
-  clearItems();clearResults();closeDialog();$('modal').replaceChildren()
+  clearResults();closeDialog();$('modal').replaceChildren()
   $('confetti').replaceChildren();demo=false;scoreDemo=false
  }
  online.host=s.host;online.seq=s.seq;online.busy=s.busy
@@ -168,7 +167,7 @@ function receiveState(s){
  $('splash').replaceChildren()
  if(events.length&&!document.hidden)return nextFrame()
  events=[]
- if(s.busy){clearItems();announce('');draw();return playbackDone()}
+ if(s.busy){announce('');draw();return playbackDone()}
  if(game.over){
   started=false
   if(document.body.classList.contains('results'))return
@@ -182,7 +181,6 @@ function playbackDone(){
  transmit({type:'ack'})
 }
 function unlockTurn(s){
- clearItems()
  online.busy=false;online.until=performance.now()+s.remaining
  left=s.remaining/1000
  announce(choice===null?'':resultHTML(me.id,choice,false))
@@ -193,12 +191,6 @@ function onlineRoll(three){
  online.busy=true
  transmit({type:'roll',three})
  draw()
-}
-function onlineItem(i,button){
- const item=(frame?.players.find(p=>p.id===me.id)||me).bag[i]
- if(!online.connected||!item||button.disabled)return
- button.disabled=true;$('controls').dataset.view=''
- transmit({type:'item',index:i,item})
 }
 document.addEventListener('visibilitychange',()=>{
  if(!online?.connected||!started)return

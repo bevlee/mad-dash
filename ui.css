@@ -11,7 +11,7 @@ button:disabled{opacity:.65;cursor:default}
 .primary{background:var(--sun);box-shadow:0 3px var(--ink);font-weight:850}
 .plain,summary{font-size:14px;border:0;color:var(--muted);font-weight:650;background:transparent;padding:10px 4px;cursor:pointer}
 .plain:hover,summary:hover{text-decoration:underline}
-header,.bar,.controls,.row,.items,.move{display:flex;align-items:center;gap:9px}
+header,.bar,.controls,.row,.move{display:flex;align-items:center;gap:9px}
 header,.bar{justify-content:space-between}
 h1,.brand{display:flex;align-items:center;justify-content:center;gap:10px;font-size:25px;letter-spacing:-1.4px;font-weight:1000;text-transform:uppercase;margin:0}
 h1 i,.brand i{height:24px;width:32px;background:repeating-conic-gradient(var(--ink) 0 25%,transparent 0 50%) 0/16px 16px}
@@ -43,7 +43,7 @@ dialog>.primary{margin-top:10px;width:100%}
  @keyframes skillPop{from{transform:scale(.82)}65%{transform:scale(1.06)}to{transform:scale(1)}}
 }
 #ability span{display:block;font-weight:550}
-#scoreInfo,.row small,.items>small{color:var(--muted)}
+#scoreInfo,.row small{color:var(--muted)}
 #launch{max-width:380px;margin:0 auto}
 select{background:transparent;border:1px solid #c1c9bc;padding:7px 11px;margin-left:6px;border-radius:10px}
 #launch{display:block;font-size:19px;padding:14px;margin:16px auto}
@@ -72,14 +72,10 @@ aside .bar{margin:0 4px 14px}
 .row:hover{background:#fff}
 .restart{margin-top:12px}
 .controls{min-height:86px;justify-content:center;flex-wrap:wrap;padding:12px 0}
-.move,.items{flex-wrap:wrap;justify-content:center}
+.move{flex-wrap:wrap;justify-content:center}
 .move{flex:1;max-width:380px}
 .move button{flex:1;font-size:19px;min-height:57px;white-space:nowrap}
 #timer{display:inline;font-size:14px;font-weight:650;font-variant-numeric:tabular-nums;padding-left:9px}
-.items>small{font-weight:600;margin-right:6px}
-.slot{background:#c6f4e4;min-width:108px;padding:7px 12px;box-shadow:0 2px var(--ink);font-size:15px}
-.slot small{font-weight:550;font-size:12px}
-.slot:disabled{box-shadow:none;background:transparent}
 .results header .plain{display:none}
 @media(max-width:790px){
  main{padding:10px}
@@ -98,11 +94,7 @@ aside .bar{margin:0 4px 14px}
  .controls{min-height:74px;padding:9px 0}
  .controls button{padding:10px}
  .move button{min-height:49px;font-size:16px}
- .items,.move{gap:6px}
- .slot{min-width:78px;font-size:13px}
- .items .slot{padding:6px}
- .slot small{font-size:11px}
- .items>small{font-size:12px;max-width:46px;text-align:center}
+ .move{gap:6px}
  aside{margin-top:6px}
  aside .bar{margin-bottom:6px}
  #list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
@@ -123,12 +115,8 @@ aside .bar{margin:0 4px 14px}
 }
 @media(max-width:480px){
  .controls:has(.move button+button) .move{flex-basis:100%}
- .controls:has(.move) .items>small{display:none}
- .controls:has(.move button+button) .items>small{display:block}
 }
 .picker h2:focus{outline:0}
-#controls .slot:disabled{opacity:.72}
-#controls .slot:enabled{cursor:pointer}
 .actions button:not(.primary){background:none;border-color:transparent}
 #results>p:empty{display:none}
 .modes,.identity,.invite,.seats>div{display:flex;align-items:center;gap:8px}
@@ -162,8 +150,6 @@ dialog,.row span,#results,#cue,#focus,.skill{overflow-wrap:anywhere}
 #debugInfo,#debugMove{display:flex;align-items:center;gap:12px;margin:14px 0}
 #debugInfo svg{width:42px}
 #debugInfo small,.debugMenu>small{color:var(--muted)}
-.debugItems{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
-.debugItems button{padding:9px 4px;font-size:14px;background:#c6f4e4}
 #debugMove{align-items:end;border-top:1px solid #d7ded5;padding-top:12px}
 #debugMove label{flex:1;min-width:0}
 #debugMove button{padding:9px 18px}

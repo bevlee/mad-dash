@@ -1,7 +1,6 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Tumble Track</title>
 <style>
-.track{display:grid;grid-template-columns:repeat(7,1fr);gap:19px 5px;margin:15px 0}.tile{position:relative;background:#fffcee;color:#223336;border-radius:12px;min-width:0;height:clamp(90px,9vw,118px);box-shadow:0 4px #0005;padding:5px;display:flex;flex-direction:column}.tile small{font-weight:800;font-size:12px}.tile strong{text-align:center;font-size:clamp(13px,2vw,22px);letter-spacing:-.5px}.tile.up{background:#9ce9b4}.tile.down{background:#ffa48d}.tile.box{background:#ffda55}.tile.stun{background:#ceb5ff}.flag{background:repeating-conic-gradient(#304148 0 25%,white 0 50%) 0/24px 24px}.flag strong,.flag small{background:white;border-radius:6px}.bend:after{content:'↑';color:white;position:absolute;top:-22px;left:43%;font-weight:900}.pack{display:grid;grid-template-columns:repeat(3,1fr);margin:auto 0 0;align-items:end}.pack svg{width:100%;max-height:32px}.pack svg:only-child{grid-column:1/-1;max-height:51px}
-/* ITEM_CSS */
+.track{display:grid;grid-template-columns:repeat(7,1fr);gap:19px 5px;margin:15px 0}.tile{position:relative;background:#fffcee;color:#223336;border-radius:12px;min-width:0;height:clamp(90px,9vw,118px);box-shadow:0 4px #0005;padding:5px;display:flex;flex-direction:column}.tile small{font-weight:800;font-size:12px}.tile strong{text-align:center;font-size:clamp(13px,2vw,22px);letter-spacing:-.5px}.tile.up{background:#9ce9b4}.tile.down{background:#ffa48d}.tile.stun{background:#ceb5ff}.flag{background:repeating-conic-gradient(#304148 0 25%,white 0 50%) 0/24px 24px}.flag strong,.flag small{background:white;border-radius:6px}.bend:after{content:'↑';color:white;position:absolute;top:-22px;left:43%;font-weight:900}.pack{display:grid;grid-template-columns:repeat(3,1fr);margin:auto 0 0;align-items:end}.pack svg{width:100%;max-height:32px}.pack svg:only-child{grid-column:1/-1;max-height:51px}
 /* MOTION_CSS */
 /* RESULTS_CSS */
 /* UI_CSS */
@@ -12,7 +11,7 @@
 <div class=layout>
 <section class=playfield>
  <div class=signal><div id=cue aria-live=polite></div><div id=focus></div></div>
- <div class=board><div class=itemStage id=itemStage></div><div class=track id=track></div></div>
+ <div class=board><div class=track id=track></div></div>
  <div id=controls class=controls></div>
 </section>
 <aside><div class=bar><b id=heading></b><small id=scoreInfo></small></div><div id=list></div>
@@ -73,11 +72,8 @@ $('modal').oncancel=e=>{if($('modal').classList.contains('lobby')||$('modal').cl
 function rules(){
  popup(`<h2>How to play</h2><p>Reach tile 20 first. The round ends when half the racers finish, rounded up. Everyone else ranks by distance.</p>
  <p><b>On your turn</b> · Roll 1–6. After 10 seconds you move automatically. Your ability applies on its own unless you have a choice.</p>
- <p><b>Any turn</b> · Cross a yellow ? tile in either direction to collect an item. Tap an item to use it immediately, even during a move.</p>
- <p>Green tiles move you forward. Red tiles send you back. ${stunHalo()} skips your next move. You can still use items.</p>
+ <p>Green tiles move you forward. Red tiles send you back. ${stunHalo()} skips your next move.</p>
  <p>Tap a racer in the standings to see their ability.</p>
- <h3>Items</h3><p>Carry up to two. They reset each round.</p>
- ${Object.entries(items).map(([n,d])=>'<p><b>'+n+'</b> · '+d+'</p>').join('')}
  <details><summary>Points</summary><p>Last earns 1 point, then 1 more per place. First, second and third get 4, 2 and 1 extra. Tied racers split points. Highest total wins.</p></details>
  <button class=primary onclick="closeDialog()">Back to race</button>`)
 }
@@ -89,30 +85,23 @@ function openDebug(){
  popup(`<div class=bar><h2>Debug</h2><button class=plain onclick="closeDialog()">Close</button></div>
  <label>Racer<select id=debugTarget onchange="refreshDebug()">${racersBySeat.map(p=>`<option value="${p.id}">${p.id===me.id?'You · ':''}${p.name} · ${palette[p.id]}</option>`).join('')}</select></label>
  <div id=debugInfo></div>
- <label id=replaceLabel hidden>Replace<select id=debugSlot></select></label>
- <b>Give item</b>
- <div class=debugItems>${Object.keys(items).map(item=>`<button onclick="applyDebug('give',this.textContent)">${item}</button>`).join('')}</div>
  <form id=debugMove><label>Tiles<input type=number inputmode=numeric required min=1 step=1 id=debugTiles value=1></label>
  <button class=primary id=pushBack>Push back</button></form>
  <small id=debugStatus role=status></small>`)
  $('modal').className='debugMenu'
- $('debugMove').onsubmit=e=>{e.preventDefault();applyDebug('back')}
+ $('debugMove').onsubmit=e=>{e.preventDefault();applyDebug()}
  refreshDebug()
 }
 function refreshDebug(){
  const p=player(+$('debugTarget').value)
  if(!p||p.place||game.over){closeDialog();return}
- $('debugInfo').innerHTML=face(p)+'<span>'+racers[p.character][0]+' · Tile '+p.x+'<small>'+(p.bag.join(' · ')||'No items')+'</small></span>'
- $('replaceLabel').hidden=p.bag.length<2
- const options=p.bag.map((item,i)=>`<option value="${i}">${i+1} · ${item}</option>`).join('')
- if($('debugSlot').innerHTML!==options)$('debugSlot').innerHTML=options
+ $('debugInfo').innerHTML=face(p)+'<span>'+racers[p.character][0]+' · Tile '+p.x+'</span>'
  $('pushBack').disabled=!p.x
  $('debugStatus').textContent=(p.x?'':'Already at Start. ')
 }
-function applyDebug(command,item){
- const action={type:'debug',target:+$('debugTarget').value,command,item,
-  slot:$('replaceLabel').hidden?undefined:+$('debugSlot').value,tiles:$('debugTiles').valueAsNumber}
- if(command==='back'&&!Number.isSafeInteger(action.tiles)){
+function applyDebug(){
+ const action={type:'debug',target:+$('debugTarget').value,command:'back',tiles:$('debugTiles').valueAsNumber}
+ if(!Number.isSafeInteger(action.tiles)){
   $('debugStatus').textContent='Enter a whole number of tiles.'
   return
  }
@@ -128,11 +117,10 @@ function applyDebug(command,item){
  nextFrame()
 }
 /* NETWORK */
-/* ITEMS */
 /* MOTION_JS */
 /* RESULTS */
 function start(roster=null,unique=false){
- clearResults();scoreDemo=false;clearItems()
+ clearResults();scoreDemo=false
  $('confetti').replaceChildren();demo=false;playback=new Playback();$('splash').replaceChildren();announce('')
 
  function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -151,8 +139,8 @@ function draw(){
  const g=game,ps=frame?.players||g.standings(),done=g.over&&!online?.busy&&!frame&&!events.length,p=frame?ps.find(q=>q.id===frame.actor):g.current,user=ps.find(q=>q.id===me.id)
  $('track').innerHTML=Array.from({length:21},(_,i)=>{
   let x=i<7?i+14:i<14?20-i:i-14,t=track[x]
-  let label=x===0?'Start':x===20?'Finish':t==='box'?'?':t==='stun'?stunHalo():t>0?'+'+t:t||''
-  return `<div data-x="${x}" class="tile ${x===20?'flag':t>0?'up':t<0?'down':t||''} ${[6,13].includes(x)?'bend':''}"><small>${x} ${x===20||x===6||x===13?'':x>6&&x<14?'←':'→'}</small><strong>${label}</strong>${(frame?.peels||g.peels).includes(x)?peelIcon:''}<div class=pack>${ps.filter(q=>q.x===x).sort((a,b)=>a.i-b.i).map(piece).join('')}</div></div>`
+  let label=x===0?'Start':x===20?'Finish':t==='stun'?stunHalo():t>0?'+'+t:t||''
+  return `<div data-x="${x}" class="tile ${x===20?'flag':t>0?'up':t<0?'down':t||''} ${[6,13].includes(x)?'bend':''}"><small>${x} ${x===20||x===6||x===13?'':x>6&&x<14?'←':'→'}</small><strong>${label}</strong><div class=pack>${ps.filter(q=>q.x===x).sort((a,b)=>a.i-b.i).map(piece).join('')}</div></div>`
  }).join('')
  $('debugButton').hidden=!!demo||g.over||!!online&&online.host!==online.id
  $('debugButton').disabled=!!online&&!online.connected
@@ -161,7 +149,7 @@ function draw(){
  const can=(!online||online.connected&&!online.busy)&&p===me&&!frame&&!events.length&&!user.stun
  const controls=done?'<button class=primary onclick="tally()">See scores →</button>'+(demo==='finish'?'<button onclick="previewFinish()">Replay finish</button>':''):demo==='finish'?'<button class=primary onclick="previewFinish()">Replay finish</button><button onclick="setup()">Play</button>':
   demo?'<button class=primary onclick="previewRace(true)">Replay Gravity</button><button onclick="previewRace()">Full turn</button><button onclick="setup()">Play</button>':
-  user.place?'<b>You finished #'+user.place+' · '+user.score+' pts</b>':inventory(user,can)
+  user.place?'<b>You finished #'+user.place+' · '+user.score+' pts</b>':moveControls(user,can)
  // Preserve pointer and keyboard focus when only the board changes.
  if($('controls').dataset.view!==controls){
   $('controls').innerHTML=controls
@@ -181,10 +169,6 @@ function play(d){
  choice=null;left=10;wait=1.5
  nextFrame()
 }
-function requestItem(i,button){
- if(online)return onlineItem(i,button)
- useItem(i)
-}
 function roll(){
  if(online)return onlineRoll(false)
  if(choice!==null)return play(choice)
@@ -192,12 +176,6 @@ function roll(){
  if(me.character===3&&left>0){
   choice=d;playback.start(game.showRollSteps(d));nextFrame()
  }else play(d)
-}
-function useItem(i,p=me){
- const hadPower=p.power
- if(!playback.start(game.useSteps(p,i)))return
- if(p===me&&choice!==null&&p.power&&!hadPower)choice++
- nextFrame()
 }
 function tick(){
  const now=performance.now(),dt=Math.min(.3,(now-last)/1000);last=now
@@ -209,17 +187,13 @@ function tick(){
  if(online){left=(online.until-now)/1000;clock();return}
  if(game.over)return
  const p=game.current
- if(p===me&&(!p.stun||p.bag.includes('Cleanse'))){
+ if(p===me&&!p.stun){
   left-=dt;clock()
 
-  if(left<=0){if(p.stun)play(0);else roll()}
+  if(left<=0)roll()
   return
  }
  wait-=dt;if(wait>0)return
- if(p!==me&&p.bag.length){
-  const i=game.botItem(p)
-  if(i!==-1){wait=1;useItem(i,p);return}
- }
  play(game.botMove())
 }
 

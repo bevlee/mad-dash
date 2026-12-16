@@ -55,15 +55,6 @@ async function test(){
  assert.match((await extra.read('error')).message,/started/)
  assert.equal(initial.host,1)
  await c.read('state')
- const grant={type:'debug',target:0,command:'give',item:'Banana',seq:initial.seq}
- c.send(grant)
- c.send({type:'sync'})
- assert.deepEqual((await c.read('state')).game.players.find(p=>p.id===0).bag,[])
- b.send(grant)
- const granted=await b.read('state')
- assert.deepEqual(granted,await c.read('state'))
- assert.deepEqual(granted.game.players.find(p=>p.id===0).bag,['Banana'])
- assert.equal(granted.game.turn,initial.game.turn)
  const d=await connect({...pick,type:'create'})
  const nextCode=(await d.read('seat')).code
  const e=await connect({...join,code:nextCode})
@@ -82,27 +73,30 @@ async function test(){
   }
   return message
  }
- // Throw during the opponent's first hop, without acknowledging the hop.
  const actor=snapshot.game.players[0].id?e:d,other=actor===d?e:d
- const target=actor===d?1:0
- d.send({...grant,target,seq:snapshot.seq})
- snapshot=await finishAction([d,e],await step([d,e]))
  actor.send({type:'roll',seq:snapshot.seq})
  const rolling=await step([d,e])
  for(const peer of [d,e])peer.send({type:'ack',seq:rolling.seq})
  const hop=await step([d,e])
  assert.equal(hop.events[0].kind,'hop')
  assert.equal(hop.game.players[0].x,1)
- other.send({type:'item',index:0,item:'Banana',seq:hop.seq})
- const thrown=await step([d,e])
- assert.equal(thrown.events[0].kind,'banana')
- assert.equal(thrown.game.players[0].x,1)
- assert.deepEqual(thrown.game.players[1].bag,[])
- for(const peer of [d,e])peer.send({type:'ack',seq:hop.seq})
- snapshot=await finishAction([d,e],thrown)
+ // Older clients cannot use items or change the race with stale messages.
+ other.send({type:'item',item:'Boost',index:0,seq:hop.seq})
+ other.send({type:'sync'})
+ const current=await other.read('state')
+ assert.equal(current.seq,hop.seq)
+ assert(current.game.players.every(p=>!('bag' in p)))
+ snapshot=await finishAction([d,e],hop)
  assert.equal(snapshot.game.players[0].x,4)
  assert.equal(snapshot.game.moves,1)
- assert.deepEqual(snapshot.game.peels,[0])
+ const push={type:'debug',command:'back',target:snapshot.game.players[0].id,tiles:1,seq:snapshot.seq}
+ e.send(push)
+ e.send({type:'sync'})
+ assert.equal((await e.read('state')).game.players[0].x,4)
+ d.send(push)
+ snapshot=await finishAction([d,e],await step([d,e]))
+ assert.equal(snapshot.game.players[0].x,3)
+ assert.equal(snapshot.game.moves,1)
  for(let round=1;round<=3;round++){
   for(let i=0;i<20;i++){
    const id=snapshot.game.players[snapshot.game.turn].id

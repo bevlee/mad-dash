@@ -5,8 +5,6 @@ const fontData=fs.readFileSync(require.resolve('@fontsource/lilita-one/files/lil
 const fontCSS='/* '+read('node_modules/@fontsource/lilita-one/LICENSE')+' */\n'+
  `@font-face{font-family:'Lilita One';src:url(data:font/woff2;base64,${fontData}) format('woff2');font-display:swap}`
 fs.writeFileSync('index.html',page
- .replace('/* ITEMS */',()=>read('item-reveal.js'))
- .replace('/* ITEM_CSS */',()=>read('item-reveal.css'))
  .replace('/* SERIES */',()=>read('series.js'))
  .replace('/* RESULTS */',()=>read('results.js'))
  .replace('/* RESULTS_CSS */',()=>read('results.css'))
@@ -16,10 +14,3 @@ fs.writeFileSync('index.html',page
  .replace('/* ENGINE */',()=>read('race.js'))
  .replace('/* MOTION_JS */',()=>read('motion.js'))
  .replace('/* MOTION_CSS */',()=>read('motion.css')))
-
-fs.writeFileSync('item-demo.html',read('item-demo.template.html')
- .replace('/* ENGINE */',()=>read('race.js'))
- .replace('/* FACE */',()=>page.slice(page.indexOf('function face('),page.indexOf('function popup(')))
- .replace('/* ITEMS */',()=>read('item-reveal.js'))
- .replace('/* ITEM_CSS */',()=>read('item-reveal.css'))
- .replace('/* FONT */',()=>fontCSS))
