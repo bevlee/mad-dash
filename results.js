@@ -1,11 +1,15 @@
-let series,scoreTimer,scoreDemo=false
+let series,scoreTimer,scoreFrame,scoreDemo=false
 const fmt=n=>String(+n.toFixed(2))
 function clearResults(){
+ cancelAnimationFrame(scoreFrame)
  clearTimeout(scoreTimer)
  document.body.classList.remove('results')
  $('results').replaceChildren()
 }
 function screen(title,subtitle,body,actions){
+ cancelAnimationFrame(scoreFrame)
+ $('guide').close()
+ hideTileInfo()
  clearTimeout(scoreTimer)
  document.body.classList.add('results')
  $('results').innerHTML=`<div class=eyebrow>${scoreDemo?'Demo · ':''}Round ${series.rounds.length} of ${series.limit}</div>
@@ -16,78 +20,103 @@ function screen(title,subtitle,body,actions){
 function onRoundEnd(){
  if(!series.record(game))return
  started=false
- scoreTimer=setTimeout(()=>{if(!$('modal').open)tally()},3000)
+ scoreTimer=setTimeout(showTally,3000)
 }
-function scoreRow(q,amount,extra=''){
- return `<div class="scoreRow ${extra}" data-key="${q.id}" style="--racer:${racers[q.id][1]}">
-  <small>#${q.rank}</small>${face(q)}<span>${q.name}${q.id===me.id?'<small>You</small>':''}</span><b>${amount}</b></div>`
+function showTally(){
+ if($('modal').open||$('guide').open||document.hidden)scoreTimer=setTimeout(showTally,400)
+ else tally()
 }
 function tally(){
  const rows=series.rounds.at(-1).rows
+ const previous=new Map(series.results(0).map(q=>[q.id,q.total]))
  screen('Round scores','',
- `<div class=scorePair><section><h3>Round ${series.rounds.length}</h3><div id=places>${rows.map(p=>scoreRow(p,'+'+fmt(p.score))).join('')}</div></section>
- <section><h3>Overall</h3><div id=totals></div></section></div><div id=credit aria-live=polite></div>`,
- '<button onclick="finishTally()">Skip count</button>')
- $('totals').innerHTML=series.results(0).map(p=>scoreRow(p,fmt(p.total))).join('')
- scoreTimer=setTimeout(()=>stepTally(1),600)
-}
-function stepTally(n){
- const rows=series.rounds.at(-1).rows
- const q=rows[rows.length-n]
- const old=new Map([...$('totals').children].map(el=>[el.dataset.key,el.getBoundingClientRect()]))
- const origin=$('places').children[rows.length-n]
- origin.classList.add('credited')
- $('totals').innerHTML=series.results(n).map(p=>scoreRow(p,fmt(p.total),p.id===q.id?'receiving':'')).join('')
- const dest=$('totals').querySelector('.receiving')
- $('credit').innerHTML=q.name+' gains '+fmt(q.score)+(q.score===1?' point':' points')
- if(!quiet.matches){
-  const a=origin.querySelector('b').getBoundingClientRect(),b=old.get(String(q.id))
-  const chip=document.createElement('b')
-  chip.className='chip';chip.textContent='+'+fmt(q.score)
-  chip.style.left=a.left+'px';chip.style.top=a.top+'px'
-  $('results').append(chip)
-  chip.animate([{transform:'scale(.8)'},{transform:`translate(${(b.left-a.left)/2}px,${(b.top-a.top)/2-24}px) scale(1.2)`},{transform:`translate(${b.left-a.left}px,${b.top-a.top+10}px)`}],{duration:420,easing:'ease-in-out'}).onfinish=()=>chip.remove()
-  for(const el of $('totals').children){
-   const dy=old.get(el.dataset.key).top-el.getBoundingClientRect().top
-   el.animate([{transform:'translateY('+dy+'px)'},{transform:'none'}],{delay:430,duration:360,easing:'ease',fill:'backwards'})
-  }
-  const amount=dest.querySelector('b')
-  amount.animate([{opacity:0},{opacity:1,transform:'scale(1.45)'},{transform:'none'}],{delay:380,duration:340,fill:'backwards'})
+  `<section id="roundTally" aria-label="Round placements and game totals">
+   <div class="tallyRow tallyHead"><span>#</span><span>Racer</span><span class=earned>Earned</span><span>Total</span></div>
+   ${rows.map(q=>`<div class="tallyRow${q.id===me.id?' mine':''}">
+    <span>${q.rank}</span><div>${face(q)}<span>${q.name}${q.id===me.id?'<small>You</small>':''}</span></div>
+    <span class=earned><b>+${fmt(q.score)}</b></span><strong>${fmt(previous.get(q.id))}</strong>
+   </div>`).join('')}
+  </section><div id=credit role=status></div>`,
+  '<button onclick="finishTally()">Skip count</button>')
+ const panel=$('roundTally')
+ const amounts=[...panel.querySelectorAll('.tallyRow strong')]
+ const gains=[...panel.querySelectorAll('.earned b')]
+ const start=performance.now()
+ const transfer=1450,count=620
+ for(const gain of gains){
+  const a=gain.getBoundingClientRect(),b=gain.parentElement.nextElementSibling.getBoundingClientRect()
+  const dx=b.left+b.width/2-a.left-a.width/2
+  gain.animate([
+   {transform:'scale(.7)',opacity:0},
+   {transform:'scale(1.16)',opacity:1,offset:.16},
+   {transform:'scale(1)',opacity:1,offset:.27},
+   {transform:'scale(1)',opacity:1,offset:.59},
+   {transform:'translate('+dx*.62+'px,-12px) scale(1.08)',opacity:1,offset:.83},
+   {transform:'translateX('+dx+'px) scale(.65)',opacity:0}
+  ],{duration:transfer,fill:'both'})
  }
- scoreTimer=setTimeout(()=>n<rows.length?stepTally(n+1):finishTally(),quiet.matches?720:1070)
+ // All transfers land before any score changes. Never mutate the recorded totals.
+ function update(now){
+  const progress=Math.min(1,(now-start-transfer)/count)
+  if(progress>=0){
+   panel.classList.add('counting')
+   rows.forEach((q,i)=>{
+    const added=Math.floor(q.score*progress)
+    amounts[i].textContent=fmt(previous.get(q.id)+added)
+   })
+  }
+  if(progress>=1)finishTally()
+  else scoreFrame=requestAnimationFrame(update)
+ }
+ scoreFrame=requestAnimationFrame(update)
 }
 function finishTally(){
+ cancelAnimationFrame(scoreFrame)
  clearTimeout(scoreTimer)
- $('results').querySelectorAll('.chip').forEach(el=>el.remove())
- $('places').querySelectorAll('.scoreRow').forEach(el=>el.classList.add('credited'))
- $('totals').innerHTML=series.results().map(p=>scoreRow(p,fmt(p.total),p.rank===1?'top':'')).join('')
+ const panel=$('roundTally')
+ if(!panel)return
+ const results=series.results(),totals=new Map(results.map(q=>[q.id,q.total]))
+ const rows=series.rounds.at(-1).rows
+ panel.querySelectorAll('strong').forEach((amount,i)=>amount.textContent=fmt(totals.get(rows[i].id)))
+ panel.querySelectorAll('.earned').forEach(el=>el.remove())
+ panel.classList.remove('counting')
+ panel.classList.add('settled')
  $('results').querySelector('h2').textContent='Round complete'
- $('credit').textContent=''
- $('results').querySelector('.actions').innerHTML=(scoreDemo?'<button onclick="tally()">Replay count</button>':'')+(series.complete?'<button class=primary onclick="finalScores()">Final standings →</button>':'<button class=primary onclick="nextRound()">Round '+(series.rounds.length+1)+' →</button>')
+ const leaders=results.filter(p=>p.rank===1)
+ $('credit').textContent=series.complete?'':(leaders.length===1?leaders[0].name+' leads overall':'Tied for first')+' · '+fmt(results[0].total)+' pts'
+ $('results').querySelector('.actions').innerHTML=(scoreDemo?'<button onclick="tally()">Replay count</button>':'')+(series.complete?'<button class=primary onclick="finalScores()">Final standings →</button>':online?'':'<button class=primary onclick="nextRound()">Round '+(series.rounds.length+1)+' →</button>')
+ if(series.complete&&!scoreDemo){
+  scoreTimer=setTimeout(function showFinal(){
+   if(document.hidden||$('modal').open)scoreTimer=setTimeout(showFinal,400)
+   else finalScores()
+  },4000)
+ }
 }
 function nextRound(){
- if(series.complete||!game.over)return
- if(online){
-  transmit({type:'ready'})
-  $('results').querySelector('.actions').textContent='Waiting for the other racers…'
-  return
- }
+ if(online||series.complete||!game.over)return
  who=me.id
  const ids=game.players.map(({id,character,name})=>({id,character,name}))
  ids.push(ids.shift())
  start(ids)
 }
-function finalScores(){
+function finalScores(revisit=false){
  const results=series.results(),first=results.filter(p=>p.rank===1)
  const title=first.length>1?'A shared victory!':first[0].id===me.id?'You win the series!':first[0].name+' wins the series!'
  screen('Final standings',title,`<section class=finalTable><div class=roundBreak><span>Racer</span>${series.rounds.map((r,i)=>'<b>R'+(i+1)+'</b>').join('')}<strong>Total</strong></div>${results.map(q=>`<div class="roundBreak ${q.rank===1?'top':''}"><span>#${q.rank} ${face(q)}${q.name}${q.id===me.id?' (you)':''}</span>${q.scores.map(n=>'<b>'+fmt(n)+'</b>').join('')}<strong>${fmt(q.total)}</strong></div>`).join('')}</section>`,
- '<button class=primary onclick="awardsScreen()">Race awards →</button>')
+ revisit?'<button class=primary onclick="allAwards()">Back to awards</button>':'<button class=primary onclick="awardsScreen()">Reveal awards →</button><button onclick="allAwards()">Show all</button>')
+ if(!revisit){
+  const winner=results[0]
+  if(first.length===1)celebrate(winner)
+  scoreTimer=setTimeout(function proceed(){
+   if(document.hidden||$('modal').open)scoreTimer=setTimeout(proceed,400)
+   else awardsScreen()
+  },5500)
+ }
 }
-const awardText=a=>a.label+' · '+(a.detail||a.n+' '+a.unit+(a.n===1?'':'s'))
 const recordLabel=a=>a.personal?'Personal highlight':a.tied?'Shared record':'Series record'
 function awardsScreen(){
  const stars=highlights(series.results())
- screen('Race awards','One highlight for every racer. Awards carry no extra points.',
+ screen('Race awards','Awards don’t affect scores.',
   '<div id="spotlight" aria-live="polite" aria-atomic="true"></div><div id="lineup"></div>',
   '<button onclick="allAwards()">Show all</button><button id="nextAward" class=primary>Next award →</button>')
  let index=0
@@ -100,19 +129,18 @@ function awardsScreen(){
    <div class="portrait">${face(p)}</div>
    <strong>${p.name}${p.id===me.id?' · You':''}</strong>
    <div class="prize"><small>${recordLabel(a)}</small>
-   <h3>${a.title}</h3><p>${awardText(a)}</p></div></section>`
+   <h3>${a.title}</h3><p>${a.detail}</p></div></section>`
   $('lineup').innerHTML=stars.map((q,i)=>`<span class="${i===index?'current':i>index?'waiting':''}">${face(q)}</span>`).join('')
-  if(!quiet.matches){
-   const poses=[
-    ['translateX(40px) rotate(16deg)','translateX(-24px) rotate(-18deg)','translateX(6px) rotate(7deg)'],
-    ['translateY(-18px)','scale(1.14,.8)','translateY(-35px) rotate(12deg)'],
-    ['rotate(-12deg)','rotate(12deg)','rotate(-8deg)'],
-    ['rotate(-18deg) scale(.78)','rotate(15deg) scale(1.17)','rotate(-6deg)'],
-    ['translateY(-25px) scale(1.1)','translateY(-32px) scale(1.13)','translateY(-18px)'],
-    ['scale(1.24,.7)','translateY(-44px) scale(.95,1.18)','translateY(2px) scale(1.2,.78)']
-   ]
-   $('spotlight').querySelector('svg').animate(['none',...poses[p.character],'none'].map(transform=>({transform})),{duration:1050,easing:'ease-in-out'})
-  }
+  const poses=[
+   ['translateX(40px) rotate(16deg)','translateX(-24px) rotate(-18deg)','translateX(6px) rotate(7deg)'],
+   ['translateY(-18px)','scale(1.14,.8)','translateY(-35px) rotate(12deg)'],
+   ['rotate(-12deg)','rotate(12deg)','rotate(-8deg)'],
+   ['rotate(-18deg) scale(.78)','rotate(15deg) scale(1.17)','rotate(-6deg)'],
+   ['translateY(-25px) scale(1.1)','translateY(-32px) scale(1.13)','translateY(-18px)'],
+   ['scale(1.24,.7)','translateY(-44px) scale(.95,1.18)','translateY(2px) scale(1.2,.78)'],
+   ['scale(1.25) rotate(10deg)','scale(.86)','scale(1.35) rotate(-10deg)']
+  ]
+  $('spotlight').querySelector('svg').animate(['none',...poses[p.character%poses.length],'none'].map(transform=>({transform})),{duration:1050,easing:'ease-in-out'})
   index++
   $('nextAward').textContent=index===stars.length?'All awards →':'Next award →'
   scoreTimer=setTimeout(()=>{if($('modal').open||document.hidden)scoreTimer=setTimeout(waitForReturn,300);else reveal()},3200)
@@ -125,16 +153,16 @@ function awardsScreen(){
 }
 function allAwards(){
  const stars=highlights(series.results())
- const text=awardText
- screen('Race awards','One highlight for every racer. Awards carry no extra points.',
- '<div class=awards>'+stars.map((p,i)=>{
-  const [a,...rest]=p.best
+ const actions='<button onclick="finalScores(true)">Standings</button><button onclick="awardsScreen()">Replay awards</button>'+
+  (online?'<span id=rematch></span><button class=plain onclick="confirmLeave()">Leave room</button>':'<button class=primary onclick="setup()">Play again</button>')
+ screen('Achievements','', '<div class=awards>'+stars.map((p,i)=>{
+  const [a]=p.best
   return `<article style="--racer:${racers[p.id][1]};--delay:${i*110}ms"><div>${face(p)}<b>${p.name}${p.id===me.id?' · You':''}</b></div>
   <small>${recordLabel(a)}</small>
-  <h3>${a.title}</h3><p>${text(a)}</p>
-  ${rest.length?'<details><summary>'+rest.length+' more '+(rest.length===1?'record':'records')+'</summary>'+rest.map(r=>'<p><b>'+r.title+(r.tied?' (shared)':'')+'</b><br>'+text(r)+'</p>').join('')+'</details>':''}</article>`
- }).join('')+'</div>',
- '<button onclick="finalScores()">Standings</button><button class=primary onclick="setup()">New game</button>')
+  <h3>${a.title}</h3><p>${a.detail}</p>
+  ${p.records.filter(r=>r.title!==a.title).map(r=>`<section class=record><b>${r.title}</b>${r.tied?' · Shared':''}<p>${r.detail}</p></section>`).join('')}</article>`
+ }).join('')+'</div>',actions)
+ updateRematch()
 }
 function scoresDemo(awardsOnly=false){
  who=5;start(null,true)

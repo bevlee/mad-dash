@@ -1,13 +1,9 @@
-const quiet=matchMedia('(prefers-reduced-motion: reduce)')
 let playback=new Playback(),demo=false
 function capture(msg,info={}){
- events.push({msg,actor:game.current.id,players:game.standings(),...info})
+ events.push({msg,actor:game.current.id,peels:[...game.peels],players:game.standings().map(p=>({...p,bag:p.bag?.slice()})),...info})
 }
 function announce(html){
  $('cue').innerHTML=html
-}
-function skillCard(id,title,msg){
- return `<div class="skill" style="--ink:${racers[id][1]}">${face(player(id))}<div><b>${player(id).name}</b><strong>${title}</strong><span>${msg}</span></div></div>`
 }
 function hop(ids,old){
  for(const id of ids){
@@ -16,27 +12,31 @@ function hop(ids,old){
   const b=token.getBoundingClientRect(),dx=a.left+a.width/2-b.left-b.width/2,dy=a.top+a.height/2-b.top-b.height/2
   const tile=token.closest('.tile')
   tile.style.zIndex=5
-  const duration=quiet.matches?240:670
-  if(!quiet.matches){
-   const h=Math.min(69,tile.clientHeight*.54)
-   const pose=(t,lift,sx,sy)=>({offset:t,transform:`translate(${dx*(1-t)}px,${dy*(1-t)-lift}px) scale(${sx},${sy})`})
-   const s=a.height/b.height
-   token.animate([pose(0,0,s,s),pose(.1,-4,s*1.28,s*.68),pose(.26,h*.74,1.04,1.38),
-    pose(.46,h,1.32,1.32),pose(.58,h*.95,1.28,1.28),pose(.77,h*.32,.94,1.38),
-    pose(.84,-4,1.37,.68),pose(.93,4,.94,1.11),pose(1,0,1,1)],{duration})
-   impact(token,frame.end?'#ffd636':'#fff6af',550,frame.end?10:5)
-  }
+  const duration=670
+  const h=Math.min(69,tile.clientHeight*.54)
+  const pose=(t,lift,sx,sy)=>({offset:t,transform:`translate(${dx*(1-t)}px,${dy*(1-t)-lift}px) scale(${sx},${sy})`})
+  const s=a.height/b.height
+  token.animate([pose(0,0,s,s),pose(.1,-4,s*1.28,s*.68),pose(.26,h*.74,1.04,1.38),
+   pose(.46,h,1.32,1.32),pose(.58,h*.95,1.28,1.28),pose(.77,h*.32,.94,1.38),
+   pose(.84,-4,1.37,.68),pose(.93,4,.94,1.11),pose(1,0,1,1)],{duration})
+  impact(token,frame.end?'#ffd636':'#fff6af',550,frame.end?10:5)
   tile.animate([{outline:'0px solid transparent'},{outline:'4px solid #ffe662',offset:.8},{outline:'2px solid #ffe662'}],{duration,fill:'forwards'})
  }
 }
+let itemChain=[]
+function clearItems(){
+ itemChain=[]
+ $('itemStage').replaceChildren()
+}
 function nextFrame(){
+ $('itemStage').replaceChildren()
  const old=new Map([...$('track').querySelectorAll('[data-id]')].map(el=>[+el.dataset.id,el.getBoundingClientRect()]))
- $('splash').replaceChildren()
- if(frame?.kind==='skill'&&!events.length)events.push({...frame,kind:'explain',msg:'',description:frame.msg})
+ if(!online&&frame?.kind==='skill'&&!events.length)events.push({...frame,kind:'explain',msg:'',description:frame.msg})
  if(!events.length&&!online)playback.resume()
  frame=events.shift()
  if(!frame){
-  if(online)return playbackDone()
+  if(online)return
+  clearItems()
   if(game.current.place&&!game.over){game.advance();choice=null;left=10;wait=1.5}
   announce(choice===null?'':resultHTML(me.id,choice,false))
   draw()
@@ -47,7 +47,7 @@ function nextFrame(){
    const isolated=demo==='gravity'
    demo=false;started=false
    announce('')
-   $('focus').textContent=isolated?'Gravity complete · Landing effects paused.':'Froggy is stunned and will skip the next move.'
+   $('focus').innerHTML=isolated?'Gravity':'Froggy is '+dizzyTerm+' · −3 next move.'
 
   }
   return
@@ -55,81 +55,110 @@ function nextFrame(){
  const {msg,kind,id,title,d,fixed,ids}=frame
 
  draw()
- frame.time=1.45
+ frame.time=stepDuration(frame)/1000
+ const item=kind==='banana'?'Banana':kind==='clear'?'Cleanse':kind==='item'?frame.item:null
+ if(item){
+  const p=player(id??frame.targets[0])
+  const effect=item==='Dizzy Leader'?player(frame.targets[0]).name+' · '+changeMarkup(player(frame.targets[0]),-3)+' next move':itemSummary(item,p,changeMarkup)
+  itemChain.push({p,item,effect})
+  revealItem($('itemStage'),itemChain)
+  if(kind==='banana')bananaCue(frame)
+  else announce('')
+  return
+ }
  switch(kind){
+ case 'aim':
+  for(const x of new Set(frame.aims)){
+   const tile=$('track').querySelector('[data-x="'+x+'"]')
+   const count=frame.aims.filter(n=>n===x).length
+   tile.classList.add('peelTarget')
+   tile.insertAdjacentHTML('beforeend','<span class="peelAim">×'+count+'</span>')
+  }
+  announce('<div class=badge><span><small>Peel targets</small>'+frame.aims.map(x=>x?'Tile '+x:'Start').join(' · ')+'</span></div>')
+  break
+ case 'blocked':
+  showBlocks(frame.targets)
+  announce('<div class=badge>'+itemIcon(frame.item||'Grounded')+msg+'</div>')
+  break
+ case 'peel':
+  bananaCue(frame)
+  break
  case 'finish':{
   const finisher=frame.players.find(q=>q.id===id)
   showWinner(finisher)
   celebrate(finisher)
-  frame.time=finisher.place===1?2.6:1.8
   break
  }
  case 'spin':{
-  frame.time=quiet.matches ? .35:.85
-  announce(`<span>${player(id).name} is rolling…</span><div class="die spin">?</div>`)
-  const die=$('cue').lastChild
-  if(!quiet.matches){
-   const beats=[0,.09,.19,.31,.45,.61,.8,1]
-   die.textContent=''
-   ;[3,6,4,1,5,2,6].forEach((n,i)=>{
-    const digit=document.createElement('i')
-    digit.textContent=n;digit.style.opacity=0
-    die.append(digit)
-    digit.animate([{opacity:1},{opacity:1}],{duration:(beats[i+1]-beats[i])*850,delay:beats[i]*850,fill:i===6?'forwards':'none'})
-   })
-  }
+  const roller=frame.players.find(q=>q.id===id)
+  announce(`<span>${roller.name}</span><div class="die spin" aria-label="Rolling" role=img>${rollingDie(frame.raw??roller.lastRoll,rollSides(roller))}</div>`)
   break
  }
  case 'result':
-  frame.time=1.1
-  announce(resultHTML(id,d,fixed,frame.raw))
-  if(!quiet.matches)$('cue').querySelector('.die').animate([{transform:'scale(.45) rotate(-22deg)'},{transform:'scale(1.55) rotate(8deg)'},{transform:'scale(.87)'},{transform:'scale(1.1)'},{transform:'scale(1)'}],{duration:540})
+  announce(resultHTML(id,frame.base,fixed,frame.raw,frame.dizzy,frame.flipped))
+  if(!fixed)$('cue').querySelector('.die').classList.add('revealed')
   break
  case 'tile':
-  frame.time=2.1
-  boardCue(frame.x)
+  boardCue(frame.x,frame.targets[0],frame.delta)
   break
  case 'hop':
-  if(!$('cue').querySelector('.die'))announce('')
+  if(frame.link){rideLink(frame,old);break}
+  if(!$('cue').querySelector('.die')||$('cue').querySelector('.bananaDice')||frame.gravity!==undefined)announce('')
   if(frame.gravity!==undefined){
-   frame.time=quiet.matches ? .95 : 2.35
    pull(frame,old)
    break
   }
-  frame.time=(quiet.matches ? .34:.72)+(frame.end ? .55:0);hop(ids,old);break
- case 'land':frame.time=.22;break
+  if(frame.pushedBy!==undefined&&ids.includes(me.id)){
+   const n=Math.abs(frame.to-frame.from)
+   announce(`<div class=badge>${face(player(frame.pushedBy))}<span>${player(frame.pushedBy).name} pushed you back ${n} ${n===1?'tile':'tiles'}</span></div>`)
+  }
+  hop(ids,old);break
+ case 'land':break
+ case 'gravityBonus':
+  gravityCount(id,frame.pulls,true)
+  break
+ case 'pickup':
+  if(id!==me.id){
+   announce(`<div class=badge>${giftIcon}<span>${player(id).name} picked up an item</span></div>`)
+   break
+  }
+  const prize=frame.players.find(p=>p.id===id).bag[0]
+  const reel=[...game.availableItems(frame.players.find(p=>p.id===id)).filter(n=>n!==prize).slice(0,3),prize]
+  announce(`<div class="badge pickup"><i><span style="--steps:${reel.length-1}">${reel.map(itemIcon).join('')}</span></i><span><small>${id===me.id?'You':player(id).name} picked up</small><strong>${prize}</strong></span></div>`)
+  break
  case 'skill':
-  frame.time=2.45
-  announce('<span>'+player(id).name+' · '+title+'</span>')
-  $('splash').innerHTML=skillCard(id,title,msg)
+  announce(`<div class="badge skillCue">${face(player(id))}<span><small>${player(id).name}</small><strong>${title}</strong></span></div>`)
   break
  case 'explain':
-  frame.time=player(id).character===4&&!quiet.matches?2.65:1.85
   if(player(id).character===4)gravityField(id,false)
-  announce(`<div class=badge>${face(player(id))}<span><small>${title}${frame.targets.includes(me.id)?' · Includes you':''}</small>${frame.description}</span></div>`)
+  announce(`<div class=badge>${face(player(id))}<span><small>${title}${frame.targets.includes(me.id)?(me.grounded&&[0,4,10].includes(player(id).character)?' · You’re protected':' · Includes you'):''}</small>${frame.description}</span></div>`)
   break
  case 'push':
-  frame.time=1
-  announce('')
+  const pushed=player(frame.targets[0])
+  announce(pushed.id===me.id?`<div class=badge>${face(player(frame.actor))}<span>${player(frame.actor).name} targets you · ${changeMarkup(pushed,-(frame.distance??1))}</span></div>`:pushed.character===6?'<div class=badge>'+face(pushed)+changeMarkup(pushed,-(frame.distance??1))+'</div>':'')
   break
- case 'skip':case 'stun':
-  frame.time=2
-  if(kind==='stun'&&!quiet.matches){
-   const target=$('track').querySelector('[data-id="'+frame.targets[0]+'"]')
-   target.animate(['none','scale(1.34) rotate(-22deg)','scale(1.18) rotate(19deg)','rotate(-10deg)','none'].map(transform=>({transform})),{duration:620})
-   impact(target,'#cd93ff',90,10)
-  }
-  announce(`<div class=badge>${face(player(frame.targets[0]))}<span><small>${kind==='skip'?'Recovery':'Stun · Skip next move'}</small>${msg}</span></div>`)
+ case 'dizzy':
+  const target=$('track').querySelector('[data-id="'+frame.targets[0]+'"]')
+  dizzyImpact(target)
+  impact(target,'#cd93ff',90,10)
+  const hit=player(frame.targets[0])
+  const source=frame.sourceId===undefined?effectText(frame.source):(frame.sourceId===me.id?'Your':player(frame.sourceId).name+'’s')+' '+frame.source
+  announce(`<div class="badge dizzyNotice">${face(hit)}<div><div>${hit.id===me.id?'You’re':hit.name+' is'} ${dizzyTerm} · ${source}</div><div>${changeMarkup(hit,-3)} next move</div></div></div>`)
   break
  default:
   announce(`<div class=badge>${msg}</div>`)
  }
 }
-function resultHTML(id,d,fixed,raw=me.lastRoll??d){
+function resultHTML(id,base,fixed,raw=me.lastRoll??base,dizzy=player(id).dizzy,flipped=false){
+ const d=turnDistance(base,player(id),dizzy)
  const character=player(id).character
- const label=[1,2,3].includes(character)?abilities[character]:fixed?'Move':'Roll'
- const extra=!fixed&&raw!==d?`<span class=rollBonus><small>${d>raw?'+'+(d-raw)+' bonus':'Take Three'}</small>Move ${d}</span>`:''
- return `<span><small>${label}</small>${player(id).name}</span><div class=die>${fixed?d:raw}</div>${extra}`
+ const label=(!fixed&&player(id).rollSkill)||fixed||flipped?abilities[character]:''
+ const face=fixed?base:flipped?7-raw:raw
+ const bonus=base>face?(character===6?changeText(player(id),1):'+'+(base-face))+' bonus':''
+ const changes=[bonus,dizzy?dizzyTerm+' '+changeText(player(id),-3):''].filter(Boolean).join(' · ')
+ const land=frame?.kind==='result'&&frame.committed?movementRoute(frame).to:null
+ const extra=changes||land!==null?`<span class=rollBonus><small>${changes}</small>${land===null?'Move '+d:land===20?'Finish!':'Land on tile '+land}</span>`:''
+ return `<span>${label?'<small>'+label+'</small>':''}${player(id).name}</span><div class=die role=img aria-label="Die ${face}">${face>6?face:dieFace(face)}</div>${extra}`
 }
 function previewRace(isolated=false){
  who=5;start(null,true)
@@ -150,55 +179,60 @@ function previewRace(isolated=false){
  nextFrame()
 }
 
-function stunHalo(moving=false){
- return `<i class="${moving?'dizzy':'stunSymbol'}" aria-hidden="true">
+function dizzyHalo(moving=false){
+ return `<i class="${moving?'dizzyHalo':'dizzySymbol'}" aria-hidden="true">
   <svg viewBox="0 0 30 30">
-   <rect x="1" y="1" width="28" height="28" rx="8" fill="#452660" stroke="#fff8eb" stroke-width="2"/>
-   <path d="M6 8l6 6m0-6-6 6m12-6 6 6m0-6-6 6M7 22q2-5 6-2t6 0q2-2 4 1" fill="none" stroke="#fff6d7" stroke-width="2.7" stroke-linecap="round"/>
+   <circle cx="15" cy="15" r="13.5" fill="#fff7df" stroke="#553581" stroke-width="2"/>
+   <path d="M21 22.5C12 28 3.5 19 7 11.5C10.8 3.6 23.5 6 23 14.5C22.6 21 13 22.5 11.7 16.5C10.8 12.2 16.8 10.8 17 15" fill="none" stroke="#65409c" stroke-width="2.7" stroke-linecap="round"/>
   </svg></i>`
 }
 function piece(p){
  const focus=frame?.ids||frame?.targets||[]
- const selected=frame?.kind!=='skill'&&focus.includes(p.id)
- const stunned=p.stun&&!p.place
- const label=p.name+(p.id===me.id?' (you)':'')+(stunned?' · Stunned · Skip next move':'')
- return `<span data-id="${p.id}" class="piece ${p.id===me.id?'mine':''} ${selected?'target':''}" title="${label}" aria-label="${label}">${face(p)}${stunned?stunHalo(true):''}</span>`
+ const source=['skill','explain','spin','result','gravityBonus'].includes(frame?.kind)?frame.id:frame?.gravity
+ const casting=source===p.id
+ const selected=!casting&&frame?.kind!=='skill'&&focus.includes(p.id)
+ const hasDizzy=p.dizzy&&!p.place
+ const grounded=p.grounded&&!p.place
+ const label=p.name+(p.id===me.id?' (you)':'')+(grounded?' · Grounded':'')+(hasDizzy?' · Dizzy · −'+modifier(p,3)+' next move':'')
+ return `<span data-id="${p.id}" class="piece ${casting?'casting':''} ${frame?.ids?.includes(p.id)?'moving':''} ${p.id===me.id?'mine':''} ${selected?'target':''}" title="${label}" aria-label="${label}">${face(p)}${grounded?itemIcon('Grounded'):''}${hasDizzy?dizzyHalo(true):''}</span>`
 }
 function focusLine(ps,actor,done){
- const {kind,targets,ids,from,to,id,forward,source}=frame||{}
- const group=targets||ids||[]
- const subject=ps.find(q=>q.id===group[0])||actor
- const you=group.includes(me.id)
- const name=subject.name
- let text=actor.id===me.id?(actor.stun?'Stunned · skip next move':choice!==null?'Choose your move':'Your turn'):actor.name+'’s turn'
- switch(kind){
- case 'spin':case 'result': text=actor.name+' starts on tile '+actor.x;break
- case 'explain':text=group.length===1?name+' is affected':group.length+' racers targeted · gold rings';break
- case 'skill':text=frame.title;break
- case 'push':text=name+(forward?' advances 1':' moves back 1');break
- case 'hop':
-  text=ids.length>1?ids.length+' racers move toward '+actor.name:
-   from===undefined?name+' moves toward '+actor.name:name+' · '+from+' → '+to+' · Step <b>'+Math.abs(subject.x-from)+' of '+Math.abs(to-from)+'</b>'
-  break
- case 'finish':text=frame.msg;break
- case 'stun':text=source+' · '+name+' will skip the next move';break
- case 'skip':text=name+' skips movement and recovers';break
- case 'tile':text='Tile '+frame.x+' · '+frame.msg;break
- default:if(frame?.msg)text=frame.msg
+ // The die, item and skill overlays already identify their own actions.
+ let portrait=actor,text=''
+ if(!frame){
+  if(done){portrait=ps[0];text=portrait.name+' · 1st this round'}
+  else if(actor.id!==me.id)text=`<b>${actor.name}’s turn</b><small>${racers[actor.character][0]} · ${abilities[actor.character]}</small>`
+  else if(choice!==null&&actor.retryChoice)text='<b>Reroll ready</b><small>A new roll replaces this one.</small>'
+  else if(actor.dizzy)text='<b>Your turn</b><small>'+dizzyTerm+' · −'+modifier(actor,3)+' this move (min 1)</small>'
+  else{
+   const skill=actor.character
+   const hint=['Push others back 1 tile','Add 1','Choose 1–4 tiles','Keep or flip the die','Pull others closer','Leap 1 tile if you land on another player','Double bonuses and penalties','Even rolls get +2',game.isAlone(actor)?'Alone · add 2':'Another player nearby · no bonus','Roll 1 or 2 to add 3','Push nearby players back 2 tiles','Add 2 if 3+ tiles behind','Make others on your tile Dizzy','Add 4 to your first roll',actor.turnMoves?'Roll 1–4 and add '+actor.turnMoves:'Roll 1–4 · next turn +1','Roll 5 or 6 to add 3','Odd rolls get +2'][skill]
+   text=`<b>Your turn</b><small>${timingKeyword(skill)} · ${effectText(hint)}</small>`
+  }
+ }else if(frame.kind==='hop'||frame.kind==='push'||frame.kind==='land'){
+  const {ids,targets,from,to,gravity,forward}=frame
+  const group=ids||targets||[frame.id]
+  if(group.length===1)portrait=player(group[0])
+  const name=portrait.id===me.id?'You':portrait.name
+  if(gravity!==undefined)text=group.length>1?'Pulled toward '+actor.name:name+' → '+actor.name
+  else if(frame.kind==='push')text=name+(forward?' +1':' −'+modifier(portrait,frame.distance??1))
+  else text='<b>'+name+'</b> · '+signedMove(to-from)+'<span class=routeDescription>'+moveCaption(from,to)+'</span>'
  }
- if(done)text=ps[0].name+' wins!'
- const portrait=kind==='finish'?player(id):done?ps[0]:group.length>1?actor:subject
- $('focus').innerHTML=face(portrait)+'<span>'+text+'</span>'+(you?'<span class=self>'+(group.length>1?'YOU TOO':'YOU')+'</span>':'')
+ $('focus').classList.toggle('myTurn',!frame&&!done&&actor.id===me.id)
+ $('focus').innerHTML=text?face(portrait)+'<span>'+text+'</span>':''
 }
 
-function boardCue(x){
- const delta=track[x],amount=(delta>0?'+':'−')+Math.abs(delta)
+function boardCue(x,id,delta){
+ const base=game.tile(x),doubled=delta!==base
  const tile=$('track').querySelector('[data-x="'+x+'"]')
  const tone=delta>0?'gain':'loss'
- announce(`<div class="boardCue ${tone}"><span><small>BOARD</small>Tile ${x}</span><b>${amount}</b><span>${delta>0?'Forward':'Back'}<small>${x} → ${x+delta}</small></span></div>`)
+ const change=doubled
+  ? `<div class="doubleCue"><strong>${signedMove(base)}</strong>${doubleBadge(base)}<div class="doubleResult">= <b>${signedMove(delta)}</b></div></div>`
+  : `<b>${signedMove(delta)}</b>`
+ const to=Math.min(20,Math.max(0,x+delta))
+ announce(`<div class="boardCue tileMove ${tone}">${id===me.id?'':'<span class="cueName">'+player(id).name+'</span>'}${change}<span class="routeDescription">${moveCaption(x,to)}</span></div>`)
  tile.classList.add('triggered',tone)
- if(quiet.matches)return
- const number=$('cue').querySelector('.boardCue b')
+ const number=$('cue').querySelector(doubled?'.doubleCue strong':'.boardCue b')
  const a=tile.querySelector('strong').getBoundingClientRect(),b=number.getBoundingClientRect()
  const dx=a.left+a.width/2-b.left-b.width/2,dy=a.top+a.height/2-b.top-b.height/2
  number.animate([
@@ -215,7 +249,6 @@ function gravityField(id,release,old){
  const tile=source.closest('.tile')
  tile.classList.add('gravitySource')
  source.classList.add('anchor')
- if(quiet.matches)return
  const b=source.getBoundingClientRect()
  const lift=Math.round(tile.clientHeight*.29)
  const raised=`translateY(-${lift}px) scale(1.29)`
@@ -277,15 +310,40 @@ function gravityField(id,release,old){
 function relativePose(a,b){
  return `translate(${a.left+a.width/2-b.left-b.width/2}px,${a.top+a.height/2-b.top-b.height/2}px) scale(${a.width/b.width},${a.height/b.height})`
 }
+function showBlocks(ids){
+ for(const id of ids){
+  const token=$('track').querySelector('[data-id="'+id+'"]')
+  if(!token)continue
+  token.closest('.tile').style.zIndex=6
+  token.insertAdjacentHTML('beforeend','<span class="shieldHit"><svg viewBox="0 0 40 46"><path d="M20 2L38 9V21Q37 36 20 44Q3 36 2 21V9Z" fill="#6deaff" stroke="#133f50" stroke-width="3"/><path d="M11 22L18 29L30 15" fill="none" stroke="#133f50" stroke-width="4"/></svg><b>BLOCKED</b></span>')
+  impact(token,'#50dcff',160,8)
+ }
+}
+function gravityCount(id,total,final=false){
+ const values=final?[total]:Array.from({length:total},(_,i)=>i+1)
+ const steps=values.map(n=>`<span><small>${n} pulled</small>Gravity +${Math.min(n,3)}${n>=3?' (max)':''}</span>`)
+ announce(`<div class=badge>${face(player(id))}<div class="pullCount ${final?'final':''}">${steps.join('')}</div></div>`)
+ if(final)return
+ // Match the shared pull timeline, including clients seeking into this frame.
+ const delay=Math.min(250,1100/total)
+ $('cue').querySelectorAll('.pullCount span').forEach((el,i)=>{
+  el.animate([{opacity:1},{opacity:1}],{delay:580+i*delay,duration:delay,fill:i===total-1?'forwards':'none'})
+ })
+}
 function pull(frame,old){
+ if(frame.ids.includes(me.id)){
+  const source=player(frame.gravity)
+  const forward=frame.forwardIds?.includes(me.id)
+  announce(`<div class=badge>${face(source)}<span>${source.name} pulled you ${forward?'forward':'back'} 1 tile</span></div>`)
+ }else gravityCount(frame.gravity,frame.ids.length)
+ showBlocks(frame.blocked||[])
  gravityField(frame.gravity,true,old)
  const center=old.get(frame.gravity)
  for(const id of frame.ids){
   const el=$('track').querySelector('[data-id="'+id+'"]')
   const tile=el.closest('.tile')
   tile.style.zIndex=3
-  if(!quiet.matches)tile.classList.add('pulling')
-  if(quiet.matches)continue
+  tile.classList.add('pulling')
   const a=old.get(id),b=el.getBoundingClientRect()
   const x=center.left+center.width/2-a.left-a.width/2,y=center.top+center.height/2-a.top-a.height/2
   const length=Math.hypot(x,y)||1
@@ -340,43 +398,167 @@ function impact(token,color,delay,count){
  }
 }
 
+function statusIcons(q){
+ if(q.place||game.over)return ''
+ const icons=[]
+ function add(label,icon,help){
+  icons.push(`<button type=button class=statusHelp aria-label="${label}" aria-controls="effectHelp" aria-expanded=false data-help="${help}">${icon}</button>`)
+ }
+ if(q.dizzy)add('Dizzy',dizzyHalo(),dizzyHelp(q))
+ if(q.bubble)add('Bubble',itemIcon('Bubble'),items.Bubble)
+ if(q.reroll)add('Reroll',itemIcon('Reroll'),items.Reroll)
+ if(q.grounded)add('Grounded',itemIcon('Grounded'),items.Grounded)
+ if(q.power)add('Power up',itemIcon('Power up'),'+'+modifier(q,1)+' movement each turn. '+countText(q.power,'turn')+' left.')
+ if(q.bag?.length)add('Holding an item',giftIcon,'This racer can use their item on any turn.')
+ return icons.length?'<div class=statusIcons>'+icons.join('')+'</div>':''
+}
+
 function renderScores(players,actor,done){
+ refreshEffects(players)
  const previous=series.rounds.length?series.results():[]
  $('heading').textContent=done?'Round results':demo?'Standings':'Round '+(series.rounds.length+1)+' of '+series.limit
- $('scoreInfo').textContent=done?'Points':players.filter(q=>q.place).length+' / '+game.cut+' finished'
+ const finished=players.filter(q=>q.place).length
+ const remaining=game.cut-finished
+ const ranked=players.some(q=>q.x>0||q.place)
+ $('scoreInfo').textContent=done?'Round points':remaining<=0?'Race complete':finished===0?(game.cut===1?'First finisher ends the race':'First '+game.cut+' finishers end the race'):remaining===1?'1 more finisher ends the race!':remaining+' more finishers end the race'
+ $('scoreInfo').classList.toggle('urgent',!done&&remaining===1&&finished>0)
  const rows=players.map(q=>{
-  const state=q.place===1?'Winner':q.place?'Finished':q.stun?'Stunned':'Tile '+q.x
-  const score=q.place||done?'+'+fmt(q.score)+' pts':previous.length?fmt(previous.find(v=>v.id===q.id).total)+' pts':''
-  return `<button class="row ${q.id===me.id?'mine':''} ${!done&&q.id===actor.id?'active':''} ${q.place===1?'winner':''}" onclick="inspect(${q.id})" title="View ${q.name}’s ability">
-   <small>${q.rank}</small>${face(q)}<span>${q.name}${q.id===me.id?' · You':''}<small>${state}</small></span>
-   <b class=score>${score}</b></button>`
+  const seat=member(q.id)
+  const status=!seat?'':seat.bot||seat.auto?' · Bot':!seat.online?' · Away':online.host===q.id?' · Host':''
+  const state=q.place?'Finished':'Tile '+q.x
+  const score=done?'+'+fmt(q.score)+' pts':previous.length?fmt(previous.find(v=>v.id===q.id).total)+' pts<small>Overall</small>':''
+  return `<div class="row ${q.id===me.id?'mine':''} ${!done&&q.id===actor.id?'active':''} ${q.place===1?'winner':''}">
+   <button class=racerInfo onclick="inspect(${q.id})" title="View ${q.name}’s skill and effects">
+    <small>${ranked?q.rank:''}</small>${face(q)}<span>${q.name}${q.id===me.id?' · You':''}<small>${state}${status}</small></span>
+   </button>${statusIcons(q)}${score?'<b class=score>'+score+'</b>':''}</div>`
  }).join('')
  if($('list').dataset.rows!==rows){
   $('list').innerHTML=rows
   $('list').dataset.rows=rows
  }
 }
-function moveControls(user,can){
- const actions=[]
- if(can){
-  if(choice!==null&&choice!==3)actions.push('<button onclick="play(3)">Move 3</button>')
-  const label=choice!==null?'Move '+choice:user.character===2?'Move 4':'Roll'
-  actions.push(`<button class=primary onclick="roll()">${label} <small id=timer></small></button>`)
+function actionHeading(prompt,automatic='Auto-roll'){
+ return `<div class=actionHeading><b id=actionPrompt>${prompt}</b><small class=turnTimer>${automatic} in <span id=timer></span></small></div>`
+}
+function diePips(n){
+ const corners=[[6,6],[18,18]],others=[[6,18],[18,6]]
+ const dots=[]
+ if(n>=2)dots.push(...corners)
+ if(n>=4)dots.push(...others)
+ if(n%2)dots.push([12,12])
+ if(n===6)dots.push([6,12],[18,12])
+ return dots.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.35" fill="currentColor"/>`).join('')
+}
+function dieFace(n){
+ return `<svg class=dieFace viewBox="0 0 24 24" aria-hidden="true">${diePips(n)}</svg>`
+}
+// Cosmetic faces only. The last frame always matches the committed die.
+function rollingDie(n,sides=6){
+ const offsets=sides===4?[2,1,3,0,2,3,1,0]:[3,1,5,2,4,1,3,0]
+ const strip=offsets.map((offset,i)=>`<g transform="translate(0 ${24*(i-7)})">${diePips((n-1+offset)%sides+1)}</g>`).join('')
+ return `<svg class="dieFace pipCycle" viewBox="0 0 24 24" aria-hidden="true"><g>${strip}</g></svg>`
+}
+function rollButton(){
+ const sides=rollSides(me)
+ return `<button class="primary rollAction" onclick="roll()" aria-label="Roll a random number from 1 to ${sides}"><svg class=randomDie viewBox="0 0 40 42" aria-hidden="true">
+  <g stroke="currentColor" stroke-width="2.5" stroke-linejoin="round">
+   <path fill="white" d="M20 2 38 11V31L20 40 2 31V11Z"/>
+   <path fill="#dce4ff" d="M20 20 38 11V31L20 40Z"/><path fill="#fff9dc" d="M2 11 20 20V40L2 31Z"/>
+  </g>
+  <g fill="currentColor"><ellipse cx="20" cy="11" rx="3" ry="2"/>
+   <g transform="translate(11 25) skewY(26)"><circle cx="-4" cy="-4" r="2"/><circle r="2"/><circle cx="4" cy="4" r="2"/></g>
+   <g transform="translate(29 25) skewY(-26)"><circle cx="-4" cy="-5" r="2"/><circle cx="4" cy="-5" r="2"/><circle r="2"/><circle cx="-4" cy="5" r="2"/><circle cx="4" cy="5" r="2"/></g>
+  </g></svg><small>Roll 1–${sides}</small></button>`
+}
+function landingLabel(user,distance){
+ const x=Math.min(20,user.x+distance)
+ if(x===20)return 'Finish'
+ const t=game.tile(x)
+ let effect=''
+ if(game.peels.includes(x)||t==='dizzy')effect='Dizzy'
+ else if(t==='box'&&!user.bag?.length)effect='Item box'
+ else if(t?.to!==undefined)effect=t.to>x?'Ladder':'Snake'
+ else if(typeof t==='number')effect=signedMove(t)
+ return 'Tile '+x+(effect?' · '+effect:'')
+}
+function highlightSteady(){
+ $('track').querySelector('.steadyTarget')?.classList.remove('steadyTarget')
+ const button=$('turnControls').querySelector('.steadyMoves button:hover')||
+  $('turnControls').querySelector('.steadyMoves button:focus-visible')
+ if(button)$('track').querySelector('[data-x="'+button.dataset.target+'"]')?.classList.add('steadyTarget')
+}
+function steadyControls(user){
+ const buttons=[1,2,3,4].map(steps=>{
+  const distance=turnDistance(game.steady(steps),user)
+  const target=Math.min(20,user.x+distance)
+  return `<button data-target="${target}" onpointerenter="highlightSteady()" onpointerleave="highlightSteady()" onfocus="highlightSteady()" onblur="highlightSteady()" onclick="useSteady(${steps})" aria-label="Steady ${steps}, move ${distance} without rolling. ${landingLabel(user,distance)}">${dieFace(steps)}<small>Tile ${target}</small></button>`
+ }).join('')
+ return `<div class="move charlieActions" role=group aria-labelledby=actionPrompt>
+  ${actionHeading('Choose a move or roll')}
+  <div class=steadyMoves role=group aria-label="Steady">${buttons}</div>
+  <span class=actionOr>or</span>${rollButton()}
+ </div>`
+}
+function daneControls(user){
+ const keep=turnDistance(choice,user),flip=turnDistance(flippedRoll(user),user)
+ const option=(isFlip,d)=>{
+  const n=isFlip?7-user.lastRoll:user.lastRoll
+  return `<button class="${isFlip?'':'primary'}" onclick="${isFlip?'play(flippedRoll(me))':'roll()'}">
+   ${dieFace(n)} ${isFlip?'Flip to':'Keep'} ${n}
+   <small>${d!==n?'Move '+d+' · ':''}${landingLabel(user,d)}</small></button>`
  }
- return actions.length?'<div class=move>'+actions.join('')+'</div>':''
+ if(keep===flip)return actionHeading('Both move '+keep,'Auto-keep')+option(false,keep)
+ return actionHeading(user.retryChoice?'Keep, flip or reroll?':'Keep or flip?','Auto-keep')+option(false,keep)+option(true,flip)
+}
+function renderItemSlot(user){
+ const slot=$('itemSlot'),button=$('useItemButton'),detail=$('itemDetail')
+ slot.hidden=!user.bag||!!user.place||game.over||!!demo
+ if(slot.hidden)return
+ const item=user.bag[0]
+ const leader=item==='Dizzy Leader'?game.active()[0]:null
+ const locked=item==='Bubble'&&user.bubble||item==='Reroll'&&user.reroll||item==='Cleanse'&&!user.dizzy||item==='Grounded'&&user.grounded
+ const disabled=!item||locked||!!online&&!online.connected
+ const summary=!item?'Pass an item box to fill it.':locked?(item==='Cleanse'?'Use when Dizzy':'Already active'):
+  item==='Banana'?'Throw 3 peels behind you. Land on one to become '+dizzyTerm+'.':
+  leader?leaderPreview(leader,user,changeMarkup):itemSummary(item,user,changeMarkup)
+ const copy=`<b><span class=itemLabel>Item:</span> ${item?effectText(item):'Empty'}</b> <span>${leader?face(leader):''}${item==='Bubble'||item==='Cleanse'?effectText(summary):summary}</span>`
+ if(detail.dataset.copy!==copy){
+  detail.innerHTML=copy
+  detail.dataset.copy=copy
+ }
+ slot.classList.toggle('selfHit',leader?.id===user.id)
+ button.title=item?itemDescription(item,user):'Empty item slot'
+ if(button.dataset.item!==(item||'')){
+  button.dataset.item=item||''
+  $('itemTiming').textContent=item==='Cleanse'?'Use before rolling or choosing your move.':item==='Grounded'?'Use before the push or pull begins.':'Use anytime, even on someone else’s turn.'
+  button.innerHTML=item?itemIcon(item)+'<span>Use</span>':giftIcon
+  button.setAttribute('aria-label',item?'Use '+item:'Empty item slot')
+  button.classList.toggle('freshItem',!!item&&frame?.kind==='pickup'&&frame.id===me.id)
+ }
+ button.disabled=disabled
+}
+function turnControlsHTML(user){
+ if(user.character===2&&choice===null)return steadyControls(user)
+ let actions
+ if(choice===null)actions=actionHeading('Your turn')+rollButton()
+ else{
+  actions=user.character===3?daneControls(user):actionHeading('Keep or reroll?','Auto-keep')+`<button class=primary onclick="roll()">Keep ${turnDistance(choice,user)}</button>`
+  if(user.retryChoice)actions+='<button onclick="roll(true)">Reroll</button>'
+ }
+ return `<div class="move turnActions" role=group aria-labelledby=actionPrompt>${actions}</div>`
 }
 function showWinner(q){
  const name=q.id===me.id?'You':q.name
- const heading=q.place===1?(q.id===me.id?'You win!':name+' wins!'):name+' finished #'+q.place
- announce(`<div class="badge podium">${face(q)}<span><small>Place ${q.place} · ${q.score} points</small>${heading}</span></div>`)
+ const heading=q.place===1?name+' · 1st place!':name+' · #'+q.place
+ announce(`<div class="badge podium">${face(q)}<span><small>+${fmt(q.score)} pts</small>${heading}</span></div>`)
 }
 function celebrate(q){
  const layer=$('confetti')
  layer.replaceChildren()
- if(quiet.matches)return
- const rect=$('track').querySelector('[data-x="20"]').getBoundingClientRect()
- const token=$('track').querySelector('[data-id="'+q.id+'"]')
- token.animate([{transform:'none'},{transform:'translateY(-24px) rotate(-14deg) scale(1.32)'},{transform:'none'}],{duration:650})
+ const final=document.querySelector('.finalTable .top')
+ const rect=(final||$('track').querySelector('[data-x="20"]')).getBoundingClientRect()
+ const token=final||$('track').querySelector('[data-id="'+q.id+'"]')
+ token.animate([{transform:'none'},{transform:final?'scale(1.04)':'translateY(-24px) rotate(-14deg) scale(1.32)'},{transform:'none'}],{duration:650})
  const colors=['#ffcd34','#20dab6','#ff638b','#ae8aff','#4abefa','#fffad1']
  for(let i=0;i<(q.place===1?78:32);i++){
   const bit=document.createElement('i')
@@ -384,7 +566,7 @@ function celebrate(q){
   bit.style.left=rect.left+rect.width/2+'px'
   bit.style.top=rect.top+rect.height*.55+'px'
   layer.append(bit)
-  const dx=(Math.random()-.75)*Math.min(innerWidth,930),rise=70+Math.random()*200
+  const dx=(Math.random()-(final ? .5 : .75))*Math.min(innerWidth,930),rise=70+Math.random()*200
   const poses=Array.from({length:21},(_,j)=>{
    const t=j/20
    return {transform:`translate(${dx*t}px,${-rise*4*t*(1-t)+440*t*t}px) rotate(${t*(540+37*i)}deg) scaleY(${Math.cos(t*14)})`,opacity:Math.min(1,5*(1-t))}
@@ -407,4 +589,183 @@ function previewFinish(){
   game.advance()
  }
  nextFrame()
+}
+const peelIcon=`<svg class="peel" viewBox="0 0 36 32" role="img" aria-label="Banana peel"><title>Banana · Land here to get dizzy</title>
+ <g stroke="#27312a" stroke-width="2" stroke-linejoin="round" fill="#ffdb32">
+ <path d="M15 3h6l-1 6q1 11 13 11-3 7-13 2-9 6-18 0 13-3 14-13z"/>
+ <path d="M17 15q1 10-7 13 13 4 12-12" fill="#fff29b"/>
+ <path d="M15 4h6" stroke-width="3"/></g></svg>`
+function bananaCue(f){
+ const rolling=f.kind==='banana'
+ const dice=f.dice.map((d,i)=>`<div class="die ${rolling?'spin':''} ${!rolling&&i!==f.index?'dim':''}" role=img aria-label="Die ${d}">${rolling?rollingDie(d):dieFace(d)}</div>`).join('')
+ announce(`<span>${rolling?player(f.id).name:f.msg}</span><div class=bananaDice>${dice}</div>`)
+ if(rolling){f.time=1.25;return}
+ const tile=x=>$('track').querySelector('[data-x="'+x+'"]')
+ const target=tile(f.to)
+ target.classList.add('peelTarget')
+ const throwing=f.from===f.origin
+ f.time=throwing?1.05:.65
+ const origin=tile(f.from).querySelector(throwing?'[data-id="'+f.id+'"]':'.peel')||tile(f.from)
+ const a=origin.getBoundingClientRect()
+ // Animate in board coordinates so the arc stays attached when the page scrolls.
+ const flying=f.fellOff||f.bounce
+ if(flying)target.insertAdjacentHTML('beforeend',peelIcon)
+ const peel=flying?target.lastElementChild:target.querySelector('.peel')
+ peel.classList.add('inFlight')
+ target.style.zIndex=6
+ const b=peel.getBoundingClientRect()
+ const dx=a.left+a.width/2-b.left-b.width/2,dy=a.top+a.height/2-b.top-b.height/2
+ const height=throwing?65:31
+ const poses=Array.from({length:13},(_,i)=>{
+  const t=i/12,arc=4*t*(1-t)
+  return {transform:`translate(${dx*(1-t)}px,${dy*(1-t)-height*arc}px) rotate(${(t-1)*(throwing?360:90)}deg) scale(${1+arc*.55})`}
+ })
+ poses.push({transform:'scale(1.25,.74)'},!f.fellOff?{transform:'none'}:{transform:'translate(-18px,30px) scale(.4)',opacity:0})
+ peel.animate(poses,{duration:throwing?740:410,fill:'forwards'})
+}
+
+let lastTurn=null,turnAudio
+let soundOn=stored('turnChime')!=='off'
+function showChime(){
+ $('chime').setAttribute('aria-pressed',soundOn)
+ $('chime').title=soundOn?'Mute turn sound':'Enable turn sound'
+ $('chime').innerHTML=`<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l6-5v16l-6-5H3Z"/>${soundOn?'<path d="M16 8q4 4 0 8m3-11q7 7 0 14"/>':'<path d="m17 9 5 6m0-6-5 6"/>'}</svg>`
+}
+function enableChime(){
+ if(!soundOn||!window.AudioContext)return
+ try{
+  turnAudio??=new AudioContext()
+  if(turnAudio.state==='suspended')turnAudio.resume().catch(()=>{})
+ }catch{}
+}
+function toggleChime(){
+ soundOn=!soundOn
+ remember('turnChime',soundOn?'on':'off')
+ enableChime();showChime()
+}
+showChime()
+document.addEventListener('click',enableChime,{capture:true})
+function notifyTurn(){
+ if(lastTurn===game.moves)return
+ lastTurn=game.moves
+ if(online)$('guide').close()
+ if(!soundOn||turnAudio?.state!=='running'||document.hidden)return
+ const ctx=turnAudio
+ for(const [pitch,offset] of [[523,0],[784,.085]]){
+  const note=ctx.createOscillator(),amp=ctx.createGain(),t=ctx.currentTime+offset
+  note.frequency.value=pitch
+  amp.gain.setValueAtTime(0,t)
+  amp.gain.linearRampToValueAtTime(.055,t+.012)
+  amp.gain.exponentialRampToValueAtTime(.0001,t+.22)
+  note.connect(amp).connect(ctx.destination)
+  note.start(t);note.stop(t+.23)
+ }
+}
+
+function setupEffectHelp(){
+ const help=document.createElement('div')
+ help.id='effectHelp'
+ help.hidden=true
+ help.setAttribute('role','region')
+ const trigger='.doubleBadge,.statusHelp,.dizzyTerm,.skillWhen'
+ help.innerHTML='<button type="button" aria-label="Close explanation">×</button><b>Double Trouble</b><p></p><div></div>'
+ document.body.append(help)
+ let source,pinned=false
+ function close(){
+  source?.setAttribute('aria-expanded','false')
+  source=null
+  pinned=false
+  help.hidden=true
+ }
+ function show(button,pin=false){
+  if(pinned&&!pin&&source===button)return
+  close()
+  source=button
+  pinned=pin
+  button.setAttribute('aria-expanded','true')
+  const n=Number(button.dataset.base)
+  const dialog=button.closest('dialog')
+  if(help.parentElement!==(dialog||document.body))(dialog||document.body).append(help)
+  const status=button.matches('.dizzyTerm')?'Move 3 fewer tiles next turn (6 for Max). Minimum 1 tile.':button.dataset.help
+  const label=status?button.getAttribute('aria-label'):'Double Trouble'
+  help.setAttribute('aria-label',label)
+  help.querySelector('b').textContent=label
+  help.querySelector('p').textContent=status?'':signedMove(n)+' × 2 = '+signedMove(2*n)+' tiles'
+  help.querySelector('div').textContent=status||racers[6][2]
+  help.hidden=false
+  const r=button.getBoundingClientRect()
+  help.style.left=Math.max(8,Math.min(innerWidth-help.offsetWidth-8,r.left+(r.width-help.offsetWidth)/2))+'px'
+  const card=button.closest('#ability')?.getBoundingClientRect()
+  const above=card&&card.top>help.offsetHeight+12
+  const top=above?card.top-help.offsetHeight-6:r.bottom+help.offsetHeight+12<=innerHeight?r.bottom+6:r.top-help.offsetHeight-6
+  help.style.top=Math.max(6,top)+'px'
+ }
+ document.addEventListener('close',e=>{
+  if(e.target===help.parentElement&&!e.target.open){close();document.body.append(help)}
+ },true)
+ document.addEventListener('keydown',e=>{
+  if(e.target.matches('.dizzyTerm')&&['Enter',' '].includes(e.key)){e.preventDefault();e.target.click()}
+ })
+ document.addEventListener('pointerover',e=>{
+  const button=e.target.closest(trigger)
+  if(button&&e.pointerType==='mouse'&&!button.contains(e.relatedTarget))show(button)
+ })
+ document.addEventListener('focusin',e=>{
+  if(e.target.matches(trigger))show(e.target)
+  else if(!help.contains(e.target))close()
+ })
+ document.addEventListener('pointerout',e=>{
+  if(!pinned&&source?.contains(e.target)&&!source.contains(e.relatedTarget)&&!source.matches(':focus-visible'))close()
+ })
+ document.addEventListener('click',e=>{
+  const button=e.target.closest(trigger)
+  if(button?.matches('.dizzyTerm'))e.preventDefault()
+  if(button&&(!pinned||source!==button))show(button,true)
+  else if(!help.contains(e.target)||e.target.closest('button'))close()
+ })
+ document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&source)close()
+ })
+ // A tap keeps the explanation readable after the cue leaves the screen.
+ new MutationObserver(()=>{if(source&&!source.isConnected&&(!pinned||source.matches('.statusHelp')))close()})
+  .observe(document.body,{subtree:true,childList:true})
+}
+setupEffectHelp()
+
+function moveCaption(from,to){
+ const distance=Math.abs(to-from)
+ const place=to===0?'Start':to===20?'the finish':'tile '+to
+ if(!distance)return 'Stay on '+place+'.'
+ return 'Move '+(to<from?'back ':'')+distance+(distance===1?' space':' spaces')+'. Land on '+place+'.'
+}
+
+function showRoute(f){
+ const route=movementRoute(f)
+ if(!route)return
+ const {from,to,link}=route
+ const tile=n=>$('track').querySelector('[data-x="'+n+'"]')
+ if(!link){
+  for(let x=Math.min(from,to);x<Math.max(from,to);x++){
+   tile(x).querySelector('.connector').classList.add(to<from?'reverse':'forward')
+   tile(to<from?x:x+1).classList.add('onRoute')
+  }
+ }
+ const destination=tile(to)
+ destination.classList.add('destination')
+ destination.setAttribute('aria-label',destination.getAttribute('aria-label')+' · Destination')
+ if(f.kind==='land'||f.end)destination.classList.add('arrived')
+}
+function dizzyImpact(token){
+ const eyes=token.querySelector('.eyes')
+ // Eye centres in the portrait's 50 × 50 viewBox, in roster order.
+ const [left,right,y]=[
+  [20,30,30],[19,31,26],[18,32,31],[18,32,27],
+  [18,32,30],[16,34,17],[19,31,29],[19,32,24],
+  [18,32,26],[19,31,31],[20,31,25],[17,33,22],
+  [19,31,29],[18,32,23],[18,33,22],[17,32,24],[18,32,26]
+ ][eyes.dataset.character]
+ eyes.innerHTML=[left,right].map(x=>`<g transform="translate(${x} ${y})" stroke="#203237" stroke-width="1.5"><circle r="6" fill="#fffcee"/><path d="M0 0q-1-2-2 0t3 3Q6 2 4-3Q0-8-5-3" fill="none"/></g>`).join('')
+ eyes.animate([{transform:'scale(1)'},{transform:'scale(1.2,.84)'},{transform:'scale(1)'}],{duration:340,iterations:4})
+ token.closest('.tile').classList.add('dizzyHit')
+ token.animate(['none','scale(1.38) rotate(-23deg)','scale(1.24) rotate(22deg)','scale(1.16) rotate(-16deg)','rotate(12deg)','rotate(-7deg)','none'].map(transform=>({transform})),{duration:1080})
 }

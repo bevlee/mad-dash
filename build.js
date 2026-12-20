@@ -4,12 +4,24 @@ const page=read('page.html')
 const fontData=fs.readFileSync(require.resolve('@fontsource/lilita-one/files/lilita-one-latin-400-normal.woff2')).toString('base64')
 const fontCSS='/* '+read('node_modules/@fontsource/lilita-one/LICENSE')+' */\n'+
  `@font-face{font-family:'Lilita One';src:url(data:font/woff2;base64,${fontData}) format('woff2');font-display:swap}`
+// Store each portrait once, shared by the board, picker and animation overlays.
+const portraits=require('./race.js').racers.map(([name],id)=>{
+ const data=fs.readFileSync('portraits/'+name.toLowerCase()+'.webp').toString('base64')
+ return `<image id="portrait-${id}" x="5" y="5" width="40" height="40" href="data:image/webp;base64,${data}"/>`
+}).join('')
 fs.writeFileSync('index.html',page
+ .replace('<!-- PORTRAITS -->',()=>portraits)
+ .replace('/* SKILL_PREVIEW */',()=>read('skill-preview.js'))
+ .replace('/* GUIDE */',()=>read('guide.js'))
+ .replace('/* UX_CSS */',()=>read('ux.css'))
+ .replace('/* ITEMS */',()=>read('item-reveal.js'))
+ .replace('/* ITEM_CSS */',()=>read('item-reveal.css'))
  .replace('/* SERIES */',()=>read('series.js'))
  .replace('/* RESULTS */',()=>read('results.js'))
  .replace('/* RESULTS_CSS */',()=>read('results.css'))
  .replace('/* UI_CSS */',()=>read('ui.css'))
  .replace('/* FONT */',()=>fontCSS)
+ .replace('/* LEVELS */',()=>read('levels.js'))
  .replace('/* NETWORK */',()=>read('network.js'))
  .replace('/* ENGINE */',()=>read('race.js'))
  .replace('/* MOTION_JS */',()=>read('motion.js'))

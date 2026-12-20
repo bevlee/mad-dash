@@ -1,0 +1,22 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: tumble-track
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: tumble-track-https@kubernetescrd
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts: [race.bevsoft.com]
+      secretName: tumble-track-tls
+  rules:
+    - host: race.bevsoft.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: tumble-track
+                port:
+                  number: 80

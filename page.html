@@ -1,24 +1,59 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Tumble Track</title>
 <style>
-.track{display:grid;grid-template-columns:repeat(7,1fr);gap:19px 5px;margin:15px 0}.tile{position:relative;background:#fffcee;color:#223336;border-radius:12px;min-width:0;height:clamp(90px,9vw,118px);box-shadow:0 4px #0005;padding:5px;display:flex;flex-direction:column}.tile small{font-weight:800;font-size:12px}.tile strong{text-align:center;font-size:clamp(13px,2vw,22px);letter-spacing:-.5px}.tile.up{background:#9ce9b4}.tile.down{background:#ffa48d}.tile.stun{background:#ceb5ff}.flag{background:repeating-conic-gradient(#304148 0 25%,white 0 50%) 0/24px 24px}.flag strong,.flag small{background:white;border-radius:6px}.bend:after{content:'↑';color:white;position:absolute;top:-22px;left:43%;font-weight:900}.pack{display:grid;grid-template-columns:repeat(3,1fr);margin:auto 0 0;align-items:end}.pack svg{width:100%;max-height:32px}.pack svg:only-child{grid-column:1/-1;max-height:51px}
+.track{display:grid;grid-template-columns:repeat(7,1fr);gap:19px 5px;margin:15px 0}.tile{position:relative;background:#fffcee;color:#223336;border-radius:12px;min-width:0;height:clamp(90px,9vw,118px);box-shadow:0 4px #0005;padding:5px;display:flex;flex-direction:column}.tile small{font-weight:800;font-size:12px}.tile strong{text-align:center;font-size:clamp(13px,2vw,22px);letter-spacing:-.5px}.tile.up{background:#9ce9b4}.tile.down{background:#ffa48d}.tile.box{background:#ffda55}.tile.dizzy{background:#ceb5ff}.flag{background:repeating-conic-gradient(#304148 0 25%,white 0 50%) 0/24px 24px}.flag strong,.flag small{background:white;border-radius:6px}.bend:after{content:'↑';color:white;position:absolute;top:-22px;left:43%;font-weight:900}.pack{display:grid;grid-template-columns:repeat(3,1fr);margin:auto 0 0;align-items:end}.pack svg{width:100%;max-height:32px}.pack svg:only-child{grid-column:1/-1;max-height:51px}
+/* ITEM_CSS */
 /* MOTION_CSS */
 /* RESULTS_CSS */
 /* UI_CSS */
+/* UX_CSS */
 </style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><!-- PORTRAITS --></defs></svg>
 <main>
-<header><h1><i aria-hidden="true"></i>Tumble Track</h1><button class="plain" onclick="rules()">How to play</button></header><small id=connection role=status></small>
-<div id=results></div><div id=splash></div><div id=confetti aria-hidden=true></div>
+<header><h1><i aria-hidden="true"></i>Tumble Track</h1>
+ <div id=roomTools hidden>
+  <button id=copyCode type=button onclick="copyRoomCode()" title="Copy room code"><span id=codeLabel aria-live=polite>Room</span> <b id=roomCode></b><svg aria-hidden=true width=14 height=16 viewBox="0 0 16 18" fill=none stroke=currentColor stroke-width=1.6><rect x=5 y=5 width=10 height=12 rx=2 /><path d="M3 13H2a1 1 0 0 1-1-1V3a2 2 0 0 1 2-2h7a1 1 0 0 1 1 1v1"/></svg></button>
+  <button id=leaveRace type=button onclick="confirmLeave()">Leave room</button>
+ </div>
+ <div class=bar><button id=chime class=plain onclick="toggleChime()" aria-label="Turn sound"></button><button class=plain onclick="rules()">How to play</button></div></header><div class=raceGoal id=raceGoal></div><small id=connection role=status></small>
+<div hidden id=roundStatus><b id=roundText></b><button type=button hidden id=startNextRound>Start now</button></div>
+<div id=results></div><div id=confetti aria-hidden=true></div>
 <div class=layout>
 <section class=playfield>
- <div class=signal><div id=cue aria-live=polite></div><div id=focus></div></div>
- <div class=board><div class=track id=track></div></div>
- <div id=controls class=controls></div>
+ <div class=signal><div id=cue aria-live=polite></div><div id=focus aria-live=polite></div></div>
+ <div id=boardTip hidden></div><div class=board><div class=itemStage id=itemStage></div><div class=track id=track></div></div>
+ <div id=controls class=controls>
+  <section id=itemSlot aria-label="Item slot" hidden>
+   <button type=button id=useItemButton aria-describedby="itemDetail itemTiming" onclick="requestItem(0,this)" disabled></button>
+   <div class=itemCopy><div id=itemDetail aria-live=polite></div><small id=itemTiming>Use anytime, even on someone else’s turn.</small></div>
+  </section>
+  <div id=turnControls></div>
+ </div>
+ <div id=tileInfo hidden role=region aria-label="Tile details">
+  <button class=plain aria-label="Close tile details" onclick="hideTileInfo(true)">×</button>
+  <div id=tileText aria-live=polite></div><div id=occupants></div>
+ </div>
 </section>
 <aside><div class=bar><b id=heading></b><small id=scoreInfo></small></div><div id=list></div>
-<button id=debugButton class=plain onclick="openDebug()">Debug</button>
+<button hidden id=debugButton class=plain onclick="openDebug()">Debug</button>
 <button class="plain restart" onclick="setup()">New game</button></aside>
 </div></main>
+<dialog id=offline aria-labelledby=offlineTitle>
+ <div class=brand><i></i>Tumble Track</div>
+ <h2 id=offlineTitle></h2>
+ <p id=offlineMessage></p>
+ <button class=primary onclick="$('offline').close()">Keep waiting</button>
+ <button class=plain onclick="backToStart()">Back to start</button>
+</dialog>
+<dialog id=levelEditor aria-labelledby=levelTitle></dialog>
+<dialog id=leavePrompt aria-labelledby=leaveTitle>
+ <h2 id=leaveTitle>Leave room?</h2>
+ <p id=leaveDetail></p>
+ <form method=dialog class=bar><button class=plain autofocus>Stay</button><button id=leaveNow value=leave>Leave room</button></form>
+</dialog>
+<dialog id=profile></dialog>
+<dialog id=guide aria-labelledby=guideTitle></dialog>
 <dialog id=modal></dialog>
+<dialog id=itemSettings aria-labelledby="settingsTitle"></dialog>
 <script>
 /* ENGINE */
 /* SERIES */
@@ -28,80 +63,141 @@ let who=0,soloBots=1,game,me,started=false,left=10,choice=null,wait=0,events=[],
 function player(id){return game.players.find(p=>p.id===id)}
 function face(p){
  const character=p.character??p.id
- const name=p.name??racers[character][0],color=racers[p.id][1],frog=character===5
- return `<svg viewBox="0 0 50 48" role="img" aria-label="${name}"><title>${name} · ${abilities[character]} · ${racers[character][2]}</title><g stroke="#203237" stroke-width="2.4" fill="${color}"><rect x="4" y="9" width="42" height="36" rx="17"/>${frog?'<circle cx="14" cy="12" r="10"/><circle cx="36" cy="12" r="10"/>':['<path d="M8 15L7 3l13 7M30 10L43 3l-1 12"/>','<path d="M12 12Q0 0 5 29ZM38 12Q50 0 45 29Z"/>','<path d="M18 10Q24 -6 33 10Z"/>','<path d="M9 14L18 3l6 6 9-5 6 10Z"/>','<path d="M6 17Q-3 2 17 10M44 17Q53 2 33 10"/>'][character]}<g fill="#203237"><circle cx="15" cy="${frog?12:23}" r="2.5"/><circle cx="35" cy="${frog?12:23}" r="2.5"/></g><path d="M19 30q6 7 12 0" fill="none" stroke-linecap="round"/></g>${''}</svg>`
+ const name=p.name??racers[character][0],color=racers[p.id][1]
+ return `<svg viewBox="0 0 50 50" role="img" aria-label="${name}"><title>${name} · ${abilities[character]} · ${skillSummary(character)}</title><circle cx="25" cy="25" r="24" fill="${color}" stroke="#203237" stroke-width="2"/><use href="#portrait-${character}"/><g class="eyes" data-character="${character}"></g></svg>`
 }
 function popup(html){
+ hideTileInfo()
  $('modal').className=''
  $('modal').innerHTML=html
  if(!$('modal').open)$('modal').showModal()
 }
-const skillHints=['Push rivals','+1 per roll','Fixed 4','Roll or take 3','Pull rivals','Leap +3']
+/* SKILL_PREVIEW */
 function choose(id){
  const picks=$('modal').querySelectorAll('.pick')
+ if(picks[id]?.disabled)return
+ $('pickNotice').textContent=''
  picks.forEach((el,i)=>el.setAttribute('aria-pressed',String(i===id)))
  const ability=$('ability')
  ability.style.setProperty('--tone',racers[id][1])
- ability.innerHTML=`<div class=skillBadge>
-  <small>Skill</small>
-  <b>${abilities[id]}</b>
- </div><span>${racers[id][2]}</span>`
+ ability.innerHTML=`${skillPreview(id)}<div class=skillCopy>
+  <div><b>${abilities[id]}</b> ${timingKeyword(id)}</div>
+  <span>${effectText(racers[id][2])}</span></div>`
  picked=id
 }
+const raceGoal=`Race to <b>tile 20</b>. Earn the most points across <b>${ROUNDS} rounds</b>.`
+$('raceGoal').innerHTML=raceGoal
 function setup(initial=false){
  if(online)return confirmLeave()
- popup(`<div class="brand"><i></i>Tumble Track</div>
+ popup(`<div class=bar><div class=brand><i></i>Tumble Track</div><div class=pickerHelp><button class=plain id=itemGuideButton onclick="browseItems()">${giftIcon}Items</button><button class=plain onclick="rules()">How to play</button></div></div>
+ <div class=raceGoal>${raceGoal}</div>
  <div class=modes id=modes></div>
- <div class=identity><label>Nickname<input id=nick autocomplete=nickname placeholder="Your name"></label>
+ <div class=identity><label>Nickname <span id=optional>(optional)</span><input id=nick autocomplete=nickname placeholder="Your name"></label>
  <label hidden>Room code<input id=code autocapitalize=characters autocomplete=off placeholder="BCDF"></label></div>
  <h2 tabindex="-1" autofocus>Pick your racer</h2>
- <div class=picks>${racers.map(([name,color],id)=>`<button class=pick style="--tone:${color}" onclick="choose(${id})">${face({id})}<b>${name}</b><small>${skillHints[id]}</small></button>`).join('')}</div>
- <div id=ability aria-live=polite></div>
+ <div class=picks>${racers.map(([name,color],id)=>`<button class=pick style="--tone:${color}" onclick="choose(${id})">${face({id})}<b>${name}</b><small>${abilities[id]}</small></button>`).join('')}</div>
+ <details id=options class=options><summary>Game settings <small id=optionInfo></small></summary>
  <div id=soloBotsRow>
  <button id=removeBot aria-label="Remove bot" onclick="changeBots(-1)">−</button>
  <b id=botCount aria-live=polite></b>
  <button id=addBot onclick="changeBots(1)">+ Add bot</button></div>
- <small role=alert id=problem></small><button class=primary id=launch></button>
+ <div id=boardOption></div>
+ <div id=createRules hidden></div></details>
+ <div class=launchBar>
+ <small id=pickNotice role=status></small><div id=ability aria-live=polite></div>
+ <small role=alert id=problem></small><button class=primary id=launch></button></div>
  ${initial?'':'<button class=plain onclick="closeDialog()">Go back</button>'}`)
  $('modal').className='picker'
  $('modal').dataset.initial=initial?'yes':'no'
  configurePicker()
+ $('modal').scrollTop=0
 }
-function closeDialog(){$('modal').close()}
-$('modal').oncancel=e=>{if($('modal').classList.contains('lobby')||$('modal').classList.contains('picker')&&$('modal').dataset.initial==='yes')e.preventDefault()}
-function rules(){
- popup(`<h2>How to play</h2><p>Reach tile 20 first. The round ends when half the racers finish, rounded up. Everyone else ranks by distance.</p>
- <p><b>On your turn</b> · Roll 1–6. After 10 seconds you move automatically. Your ability applies on its own unless you have a choice.</p>
- <p>Green tiles move you forward. Red tiles send you back. ${stunHalo()} skips your next move.</p>
- <p>Tap a racer in the standings to see their ability.</p>
- <details><summary>Points</summary><p>Last earns 1 point, then 1 more per place. First, second and third get 4, 2 and 1 extra. Tied racers split points. Highest total wins.</p></details>
- <button class=primary onclick="closeDialog()">Back to race</button>`)
-}
+function closeDialog(){$('guide').close();$('modal').close()}
+$('modal').oncancel=e=>{if($('modal').classList.contains('lobby')||$('modal').classList.contains('roomClosed')||$('modal').classList.contains('picker')&&$('modal').dataset.initial==='yes')e.preventDefault()}
+const dizzyTerm='<strong class="dizzyTerm" tabindex="0" role="button" aria-label="Dizzy" aria-controls="effectHelp" aria-expanded="false">Dizzy</strong>'
+function dizzyHelp(p){return 'Move '+modifier(p,3)+' fewer tiles next turn, after bonuses. Minimum 1 tile.'}
+function effectText(text){return text.replaceAll('Dizzy',dizzyTerm)}
+/* GUIDE */
 function inspect(id){
- const p=player(id);popup(face(p)+'<h2>'+p.name+'</h2><b>'+racers[p.character][0]+' · '+abilities[p.character]+'</b><p>'+racers[p.character][2]+'</p><button class=primary onclick="closeDialog()">Back to race</button>')
+ const action=!online?'':id===me.id?'<button class=plain onclick="editProfile()">Edit name</button>':
+  online.host===online.id&&!member(id)?.bot?`<button class=plain onclick="removePlayer(${id})">Give seat to bot</button>`:''
+ const p=player(id)
+ const [character,,description]=racers[p.character]
+ popup(`<button class="plain closeRacer" aria-label="Close racer details" onclick="closeDialog()">×</button>
+ <div id=inspectClock role=status></div><div class=racerHeading>${face(p)}<div><h2>${p.name}</h2>${p.name===character?'':'<small>'+character+'</small>'}</div></div>
+ <h3 class=effectHeading>Skill</h3>
+ <b class=skillTitle>${abilities[p.character]}</b> ${timingKeyword(p.character)}
+ <p class=skillDescription>${effectText(description)}</p>
+ <div id=playerEffects data-racer="${id}" aria-live=polite></div>
+ ${action}`)
+ $('modal').className='racerDetails'
+ updateGuideClock()
+ refreshEffects(frame?.players||game.players)
+}
+$('modal').addEventListener('click',e=>{
+ const dialog=e.currentTarget
+ if(e.target!==dialog||!dialog.classList.contains('racerDetails'))return
+ const {left,right,top,bottom}=dialog.getBoundingClientRect()
+ if(e.clientX<left||e.clientX>right||e.clientY<top||e.clientY>bottom)closeDialog()
+})
+function refreshEffects(players){
+ const panel=$('playerEffects')
+ if(!panel||!$('modal').open)return
+ const p=players.find(q=>q.id===Number(panel.dataset.racer))
+ if(!p)return
+ const effects=[]
+ const raw=game.tile(p.x)
+ const tile=tileDetails(p.x,typeof raw==='number'?modifier(me,raw):raw)
+ if(raw==='dizzy')tile[1]=dizzyHelp(me)
+ if(!p.place&&!game.over){
+  if(p.dizzy)effects.push(`<div class=penalty>${dizzyHalo()}<div>${dizzyTerm}<p>${dizzyHelp(p)}</p></div></div>`)
+  for(const name of ['Bubble','Reroll'])if(p[name.toLowerCase()])effects.push(`<div class=bonus>${itemIcon(name)}<div><b>${name}</b><p>${items[name]}</p></div></div>`)
+  if(p.grounded)effects.push(`<div class=bonus>${itemIcon('Grounded')}<div><b>Grounded</b><p>${items.Grounded}</p></div></div>`)
+  if(p.power){
+   const duration=p.power===1?'1 turn left':p.power+' turns left'
+   const bonus=changeText(p,1)+' movement each turn before penalties.'
+   effects.push(`<div class=bonus>${itemIcon('Power up')}<div><b>Power up · ${duration}</b><p>${bonus}</p></div></div>`)
+  }
+ }
+ const html=(effects.length?'<h3 class=effectHeading>Active effects</h3>'+effects.join(''):'')+
+  `<div class=standingTile><b>Tile ${p.x} · ${effectText(tile[0])}</b><p>${effectText(tile[1])}</p></div>`
+ if(panel.dataset.content!==html){
+  panel.innerHTML=html
+  panel.dataset.content=html
+ }
+}
+const debugMode=new URLSearchParams(location.search).has('debug')
+function canDebug(){
+ return debugMode&&!demo&&!game.over&&(!online||online.host===online.id)
 }
 function openDebug(){
+ if(!canDebug())return
  const racersBySeat=[me,...game.players.filter(p=>p!==me)].filter(p=>!p.place)
  popup(`<div class=bar><h2>Debug</h2><button class=plain onclick="closeDialog()">Close</button></div>
  <label>Racer<select id=debugTarget onchange="refreshDebug()">${racersBySeat.map(p=>`<option value="${p.id}">${p.id===me.id?'You · ':''}${p.name} · ${palette[p.id]}</option>`).join('')}</select></label>
  <div id=debugInfo></div>
+ ${game.itemPool.length?'<b id=giveTitle>Give item</b>':''}
+ <div class=debugItems>${game.itemPool.map(item=>`<button onclick="applyDebug('give',this.textContent)">${item}</button>`).join('')}</div>
  <form id=debugMove><label>Tiles<input type=number inputmode=numeric required min=1 step=1 id=debugTiles value=1></label>
  <button class=primary id=pushBack>Push back</button></form>
  <small id=debugStatus role=status></small>`)
  $('modal').className='debugMenu'
- $('debugMove').onsubmit=e=>{e.preventDefault();applyDebug()}
+ $('debugMove').onsubmit=e=>{e.preventDefault();applyDebug('back')}
  refreshDebug()
 }
 function refreshDebug(){
  const p=player(+$('debugTarget').value)
  if(!p||p.place||game.over){closeDialog();return}
- $('debugInfo').innerHTML=face(p)+'<span>'+racers[p.character][0]+' · Tile '+p.x+'</span>'
+ $('debugInfo').innerHTML=face(p)+'<span>'+racers[p.character][0]+' · Tile '+p.x+(p.bag?'<small>'+(p.bag[0]||(p.bag.length?'Holding an item':'No items'))+'</small>':'')+'</span>'
+ if($('giveTitle'))$('giveTitle').textContent=p.bag.length?'Replace item':'Give item'
  $('pushBack').disabled=!p.x
  $('debugStatus').textContent=(p.x?'':'Already at Start. ')
 }
-function applyDebug(){
- const action={type:'debug',target:+$('debugTarget').value,command:'back',tiles:$('debugTiles').valueAsNumber}
- if(!Number.isSafeInteger(action.tiles)){
+function applyDebug(command,item){
+ if(!canDebug())return
+ const action={type:'debug',target:+$('debugTarget').value,command,item,
+  tiles:$('debugTiles').valueAsNumber}
+ if(command==='back'&&!Number.isSafeInteger(action.tiles)){
   $('debugStatus').textContent='Enter a whole number of tiles.'
   return
  }
@@ -117,84 +213,194 @@ function applyDebug(){
  nextFrame()
 }
 /* NETWORK */
+/* LEVELS */
+/* ITEMS */
 /* MOTION_JS */
 /* RESULTS */
 function start(roster=null,unique=false){
- clearResults();scoreDemo=false
- $('confetti').replaceChildren();demo=false;playback=new Playback();$('splash').replaceChildren();announce('')
+ lastTurn=null
+ hideTileInfo()
+ clearResults();scoreDemo=false;clearItems()
+ $('confetti').replaceChildren();demo=false;playback=new Playback();announce('')
 
  function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
  const fresh=!roster
  if(fresh){
-  const picks=unique?racers.map((_,i)=>i):[who,...Array.from({length:soloBots},()=>Math.floor(Math.random()*racers.length))]
+  const picks=unique?racers.slice(0,maxPlayers).map((_,i)=>i):[who,...shuffle(racers.map((_,id)=>id).filter(id=>id!==who)).slice(0,soloBots)]
   // Allocate colours before randomising seats so the picker's colour stays yours.
   roster=shuffle(makeRoster(picks))
   if(!unique&&nickname)roster.find(p=>p.id===who).name=escapeName(nickname)
  }
- game=new Race(roster,Math.random,capture)
+ game=new Race(roster,Math.random,capture,unique?undefined:createItems,unique?undefined:selectedBoard)
  if(fresh)series=new Series(game.players.map(p=>p.id),ROUNDS)
- me=game.players.find(p=>p.id===who);left=10;wait=1;choice=null;events=[];frame=null;started=true;$('modal').close();draw()
+ me=game.players.find(p=>p.id===who);left=10;wait=1;choice=null;events=[];frame=null;started=true;closeDialog();draw()
 }
+let selectedTile=null
+function tileDetails(x,t,board=game.board,itemsOn=game.itemPool.length){
+ if(t?.to!==undefined){
+  const up=t.to>x
+  return [up?'Ladder':'Snake',`End a move here to ${up?'climb':'slide'} to tile ${t.to} and trigger its effect.`]
+ }
+ if(x===0)return ['Start','You can’t move farther back.']
+ if(x===20)return ['Finish','Reach or pass tile 20 to finish.']
+ if(t==='box')return ['Item box','Pass or land here in either direction to collect an item if your slot is empty.']
+ if(t==='dizzy')return ['Dizzy','End a move here and move 3 fewer tiles next turn, after bonuses. You still move at least 1 tile.']
+ if(typeof t==='number'){
+  const n=Math.abs(t),direction=t>0?'forward':'back'
+  const box=itemsOn&&board[x+t]==='box'?' Collect an item there if your slot is empty.':''
+  return [`Move ${direction} ${n}`,`End a move here to reach tile ${Math.min(20,Math.max(0,x+t))}.${box}`]
+ }
+ return ['Regular tile','No effect.']
+}
+function hideTileInfo(restore=false){
+ const tile=$('track').querySelector('[aria-expanded=true]')
+ tile?.setAttribute('aria-expanded','false')
+ selectedTile=null
+ $('tileInfo').hidden=true
+ if(restore)tile?.focus({preventScroll:true})
+}
+function showTileInfo(x){
+ const tile=$('track').querySelector(`[data-x="${x}"]`)
+ const info=$('tileInfo'),t=game.tile(x)
+ const doubled=typeof t==='number'&&me.character===6
+ const [title,help]=t==='dizzy'?['Dizzy',dizzyHelp(me)]:tileDetails(x,doubled?modifier(me,t):t)
+ const peel=(frame?.peels||game.peels).includes(x)
+ if(selectedTile!==x||info.dataset.peel!==String(peel)){
+  const symbol=t?tileFace(x,t):x
+  info.style.setProperty('--tileTone',getComputedStyle(tile).backgroundColor)
+  $('tileText').innerHTML=`<span class=tileBadge aria-hidden=true>${symbol}</span><div><b>Tile ${x} · ${doubled?'Double Trouble · ':''}${effectText(title)}</b><p>${help}</p>${peel?'<p><b>Banana peel</b> · End a move here to become '+dizzyTerm+' and clear the peel.</p>':''}</div>`
+  info.dataset.peel=String(peel)
+ }
+ const group=(frame?.players||game.players).filter(p=>p.x===x)
+ const buttons=group.map(p=>`<button onclick="inspect(${p.id})">${face(p)}<span>${p.name}${p.id===me.id?' · You':''}<small>${abilities[p.character]}</small></span></button>`).join('')
+ if($('occupants').dataset.view!==buttons){
+  $('occupants').innerHTML=buttons
+  $('occupants').dataset.view=buttons
+ }
+ selectedTile=x
+ tile.setAttribute('aria-expanded','true')
+ info.hidden=false
+}
+$('track').onclick=e=>{
+ const racer=e.target.closest('.piece')
+ if(racer&&racer.parentElement.childElementCount===1)return inspect(Number(racer.dataset.id))
+ const tile=e.target.closest('.tile')
+ if(!tile)return
+ const x=Number(tile.dataset.x),same=x===selectedTile
+ hideTileInfo()
+ if(!same){
+  showTileInfo(x)
+  $('tileInfo').scrollIntoView({block:'nearest'})
+ }
+}
+document.addEventListener('click',e=>{
+ if(selectedTile!==null&&!e.target.closest('#tileInfo,.tile'))hideTileInfo()
+})
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&selectedTile!==null)hideTileInfo(true)
+})
 function draw(){
+ const focused=document.activeElement?.dataset.x
  const g=game,ps=frame?.players||g.standings(),done=g.over&&!online?.busy&&!frame&&!events.length,p=frame?ps.find(q=>q.id===frame.actor):g.current,user=ps.find(q=>q.id===me.id)
  $('track').innerHTML=Array.from({length:21},(_,i)=>{
-  let x=i<7?i+14:i<14?20-i:i-14,t=track[x]
-  let label=x===0?'Start':x===20?'Finish':t==='stun'?stunHalo():t>0?'+'+t:t||''
-  return `<div data-x="${x}" class="tile ${x===20?'flag':t>0?'up':t<0?'down':t||''} ${[6,13].includes(x)?'bend':''}"><small>${x} ${x===20||x===6||x===13?'':x>6&&x<14?'←':'→'}</small><strong>${label}</strong><div class=pack>${ps.filter(q=>q.x===x).sort((a,b)=>a.i-b.i).map(piece).join('')}</div></div>`
+  const x=cellNumber(i),t=g.tile(x)
+  const group=ps.filter(q=>q.x===x).sort((a,b)=>Number(a.id===me.id)-Number(b.id===me.id)||a.i-b.i)
+  const label=boardFace(x,t)
+  const peel=(frame?.peels||g.peels).includes(x)
+  return `<button type=button data-x="${x}" aria-controls=tileInfo aria-expanded=false aria-label="Tile ${x} · ${tileDetails(x,t)[0]}${peel?' · Banana peel':''}${group.length?' · '+group.length+' racers. Tap for details.':''}" class="tile ${tileTone(x,t)}">${connector(x)}<small>${x}</small><strong>${label}</strong>${peel?peelIcon:''}<span class=pack>${group.map(piece).join('')}</span></button>`
  }).join('')
- $('debugButton').hidden=!!demo||g.over||!!online&&online.host!==online.id
+ drawLinks($('track'),g.board)
+ showRoute(frame)
+ if(focused!==undefined)$('track').querySelector(`[data-x="${focused}"]`)?.focus({preventScroll:true})
+ if(selectedTile!==null)showTileInfo(selectedTile)
+ $('debugButton').hidden=!canDebug()
  $('debugButton').disabled=!!online&&!online.connected
  if($('modal').open&&$('debugTarget'))refreshDebug()
  renderScores(ps,p,done)
- const can=(!online||online.connected&&!online.busy)&&p===me&&!frame&&!events.length&&!user.stun
+ const can=(!online||online.connected&&!online.busy)&&p===me&&!frame&&!events.length
+ const tip=$('boardTip')
+ tip.hidden=!(can&&!demo&&!done&&!user.place&&!series?.rounds.length&&g.moves<g.players.length&&choice===null)
+ if(!tip.hidden)tip.textContent=(g.itemPool.length&&Object.values(g.board).includes('box')?'Pass a gift to collect it. ':'')+'Land on other tiles to trigger them. Tap a tile for details.'
+ renderItemSlot(user)
  const controls=done?'<button class=primary onclick="tally()">See scores →</button>'+(demo==='finish'?'<button onclick="previewFinish()">Replay finish</button>':''):demo==='finish'?'<button class=primary onclick="previewFinish()">Replay finish</button><button onclick="setup()">Play</button>':
   demo?'<button class=primary onclick="previewRace(true)">Replay Gravity</button><button onclick="previewRace()">Full turn</button><button onclick="setup()">Play</button>':
-  user.place?'<b>You finished #'+user.place+' · '+user.score+' pts</b>':moveControls(user,can)
+  user.place||!can?'':turnControlsHTML(user)
  // Preserve pointer and keyboard focus when only the board changes.
- if($('controls').dataset.view!==controls){
-  $('controls').innerHTML=controls
-  $('controls').dataset.view=controls
+ if($('turnControls').dataset.view!==controls){
+  $('turnControls').innerHTML=controls
+  $('turnControls').dataset.view=controls
  }
+ if(can&&user.character===2)highlightSteady()
  focusLine(ps,p,done)
+ if(can&&started&&!demo)notifyTurn()
  clock()
 }
 function clock(){
+ updateGuideClock()
  const timer=$('timer')
- if(timer)timer.textContent=Math.ceil(Math.max(0,left))+'s'
+ if(!timer)return
+ const value=Math.ceil(Math.max(0,left))+'s'
+ if(timer.textContent!==value)timer.textContent=value
 }
-function play(d){
+function useSteady(steps){
+ if(online)return onlineRoll(false,steps)
+ const base=game.steady(steps)
+ if(base!==null)play(base,true)
+}
+function play(d,fixed=false){
  if(online)return onlineRoll(true)
- const display=choice===null?{}:choice!==d?{fixed:true}:null
+ const display=choice===null?{fixed}:choice!==d?{fixed:true}:null
  playback.start(game.playSteps(d,display))
  choice=null;left=10;wait=1.5
  nextFrame()
 }
-function roll(){
- if(online)return onlineRoll(false)
- if(choice!==null)return play(choice)
- const d=game.roll()
- if(me.character===3&&left>0){
-  choice=d;playback.start(game.showRollSteps(d));nextFrame()
+function requestItem(i,button){
+ if(online)return onlineItem(i,button)
+ useItem(i)
+}
+function roll(retry=false){
+ if(retry&&(choice===null||!me.retryChoice))return
+ if(online)return onlineRoll(false,undefined,retry)
+ if(choice!==null&&!retry)return play(choice)
+ const d=game.roll(retry)
+ choice=null
+ if((me.character===3||me.retryChoice)&&left>0){
+  choice=d;left=10;playback.start(game.showRollSteps(d));nextFrame()
  }else play(d)
+}
+function useItem(i,p=me){
+ const hadPower=p.power
+ if(!playback.start(game.useSteps(p,i)))return
+ if(p===me&&choice!==null&&p.power&&!hadPower)choice+=modifier(p,1)
+ nextFrame()
 }
 function tick(){
  const now=performance.now(),dt=Math.min(.3,(now-last)/1000);last=now
- if(!started||(!online&&$('modal').open)||document.hidden)return
+ if(!started||(!online&&($('modal').open||$('guide').open))||document.hidden)return
+ if(online){
+  if(!online.busy){left=(online.deadline-serverTime())/1000;clock()}
+  return
+ }
  if(frame||events.length){
   if(frame&&(frame.time-=dt)>0)return
   nextFrame();return
  }
- if(online){left=(online.until-now)/1000;clock();return}
  if(game.over)return
  const p=game.current
- if(p===me&&!p.stun){
+ if(p===me){
   left-=dt;clock()
 
   if(left<=0)roll()
   return
  }
  wait-=dt;if(wait>0)return
- play(game.botMove())
+ if(p!==me&&p.bag?.length){
+  const i=game.botItem(p)
+  if(i!==-1){wait=1;useItem(i,p);return}
+ }
+ const steps=game.botSteady()
+ if(steps)useSteady(steps)
+ else play(game.botMove())
 }
 
 if(inviteCode())openInvite();else if(location.hash==='#awards')scoresDemo(true);else if(location.hash==='#scores')scoresDemo();else if(location.hash==='#finish')previewFinish();else if(location.hash==='#gravity')previewRace(true);else if(location.hash==='#demo')previewRace();else{start();setup(true)}

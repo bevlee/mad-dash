@@ -1,0 +1,374 @@
+/* Setup and room */
+body:has(#modal:is(.picker,.lobby)[open]) main{visibility:hidden}
+#modal.lobby::backdrop{background:var(--paper)}
+#modal.picker,#modal.lobby,#guide{max-width:calc(100% - 16px);max-height:calc(100dvh - 16px);overscroll-behavior:contain;scroll-padding-bottom:78px}
+#modal.picker{padding:16px 22px 0}
+.picker .modes,.picker .identity{margin:10px auto}
+.picker h2{margin:10px auto}
+.picker #ability{margin:13px auto 8px;min-height:0;max-width:530px;text-wrap:balance}
+#optional{font-weight:450;color:var(--muted)}
+.options{width:min(100%,390px);margin:4px auto}
+.options summary{font-weight:750;list-style:none;padding:8px 0}
+.options summary:before{content:'＋ ';font-weight:900}
+.options[open] summary:before{content:'− '}
+.options small{margin:1px;font-weight:500}
+#soloBotsRow{margin:6px auto 11px}
+.launchBar{position:sticky;bottom:0;background:var(--paper);padding:9px 0 16px;z-index:3}
+#launch,#startRoom{width:100%;margin:0 auto;padding:12px}
+.lobby .launchBar{background:#fffef8;margin-bottom:-10px}
+.lobby .invite{justify-content:center;flex-wrap:wrap}
+.lobby .invite button{display:block;background:#ddf6ed;border:0;padding:10px 18px}
+.lobby h2{margin:0 0 8px}
+.lobby .bar{margin-bottom:6px}
+.lobby .seats{margin:12px 0}
+.lobby .seats>div{gap:8px}
+.lobby .seats b{min-width:0}
+.waiting{background:#ecf0e5;font-weight:600;padding:12px;border-radius:14px;font-size:14px}
+#lobbyStatus{margin-bottom:4px}
+@media(max-width:790px){
+ #modal.picker{padding:10px 10px 0}
+ .picker .picks{gap:8px 5px}
+ .picker .pick{padding:6px 2px;border-radius:14px}
+ .picker .pick small{font-size:10px;line-height:1.15}
+ .picker .pick svg{width:46px}
+ .picker .brand,.lobby .brand{font-size:17px}
+ .picker h2{font-size:24px}
+ .picker .identity,.picker .modes{margin:8px auto}
+ .picker #ability{font-size:14px}
+ .picker .skillBadge{margin-bottom:8px}
+ .picker .skillBadge b{font-size:21px}
+ .picker .launchBar{padding:6px 0 12px}
+ .picker .raceGoal{margin:0}
+}
+@media(max-width:360px){
+ .picker .pick small{font-size:10px}
+ .picker .brand,.lobby .brand,h1{font-size:16px;gap:5px}
+ .picker .bar button,header button.plain{font-size:12px}
+ .picker .pick svg{width:35px}
+ .picker .identity input{padding:6px 8px}
+ .picker .identity,.picker .modes,.picker h2{margin:5px auto}
+ .picker .raceGoal{font-size:12px}
+ .picker h2{font-size:21px}
+ .picker #ability{margin-top:7px;font-size:13px}
+}
+/* Illustrated guide */
+#guide{width:min(480px,96vw);padding:0 20px 18px;background:var(--paper)}
+.guideHead{position:sticky;top:0;padding:12px 0 8px;background:var(--paper);border-bottom:2px solid var(--ink);z-index:2}
+#guideTitle{margin:0;outline:none}
+.guideHead button{font-size:15px;min-width:52px}
+#guideClock:not(:empty){padding:6px 10px;background:#ffea9e;border-radius:10px;font-size:14px;font-weight:750}
+#guide h3{margin:16px 0 2px;font-size:17px}
+#guide p{margin:2px 0;font-size:14px;line-height:1.35}
+.guideRow{display:flex;align-items:center;gap:12px;margin:13px 0;font-size:15px}
+.guideRow>svg,.guideRow>.itemIcon,.sample{flex:none;width:42px}
+.sample{display:grid;place-items:center;height:42px;border-radius:11px;box-shadow:0 3px var(--ink);font-size:19px;font-weight:900}
+.sample.check{background:repeating-conic-gradient(#fff 0 25%,#dce5de 0 50%) 0/16px 16px;border:2px solid var(--ink)}
+.sample.up{background:#9ce9b4}.sample.down{background:#ffa48d}.sample.gold{background:var(--sun)}.sample.purple{background:#ceb5ff}
+.tilePair,.pointStrip{display:flex;gap:6px}
+.tilePair>div,.pointStrip>span{flex:1}
+.tilePair .guideRow{gap:8px;margin-bottom:3px}
+#guide details{border-top:1px solid #c5d1c8;padding:4px 0}
+#guide summary{color:var(--ink);font-size:15px}
+#guide details>p{margin:4px 0 12px}
+.pointStrip span{text-align:center;border-radius:8px;background:#e4ede4;padding:5px 0;font-size:12px}
+.pointStrip b{display:block;font-size:16px}
+.pointStrip span:first-child{background:var(--sun)}
+/* Turn and inventory */
+#focus.myTurn{width:fit-content;background:#ffea98;border-radius:18px;padding:5px 16px;animation:turnPop .32s ease-out}
+#focus.myTurn b{font:23px/1 'Lilita One',system-ui;letter-spacing:.1px}
+@keyframes turnPop{from{opacity:0;transform:translateY(6px) scale(.88)}65%{transform:scale(1.06)}}
+#chime{padding:8px}
+#chime[aria-pressed=false]{opacity:.65}
+#scoreInfo{text-align:right;font-size:12px}
+#scoreInfo.urgent{color:#963715;font-weight:800}
+.row .score{text-align:right}
+.row .score small{font-size:10px}
+#cue .pickup>i{height:38px;overflow:hidden}
+#cue .pickup>i>span{display:flex;flex-direction:column;animation:reel .55s cubic-bezier(.12,.68,.33,1) forwards}
+#cue .pickup .itemIcon{width:38px;height:38px;box-shadow:none}
+#cue .pickup .itemIcon svg{width:88%}
+@keyframes reel{to{transform:translateY(calc(-38px * var(--steps)))}}
+#cue .pickup strong{display:block;animation:revealName .16s .48s both}
+@keyframes revealName{from{opacity:0;transform:translateY(4px)}}
+#controls .freshItem{animation:slotGlow .65s ease-out}
+@keyframes slotGlow{from{box-shadow:0 0 0 6px #ffce40}to{box-shadow:0 2px var(--ink)}}
+#occupants{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#occupants:not(:empty){margin-top:10px}
+#occupants button{position:static;width:100%;height:auto;display:flex;gap:6px;align-items:center;padding:6px;text-align:left;font:700 13px/1.2 system-ui;background:white}
+#occupants button span{min-width:0;overflow-wrap:anywhere}
+#occupants button svg{width:30px;flex:none}
+#occupants small{font-weight:500;margin-top:3px}
+.pack:has(>:nth-child(3)){display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:0}
+.pack:has(>:nth-child(3)) .piece{width:38%;flex-shrink:0;margin:0 -3%;max-width:34px}
+.pack .piece.mine{z-index:3}
+.pack .moving{z-index:4;scale:1.2}
+@media(max-width:790px){
+ .pack:has(>:nth-child(3)){display:grid;grid-template-columns:repeat(3,1fr);margin: auto -1px 5px;row-gap:6px}
+ .pack:has(>:nth-child(3)) .piece{width:155%;max-width:25px;margin:0 -28%;justify-self:center}
+ #focus.myTurn b{font-size:20px}
+ #focus.myTurn{max-width:100%;padding:5px 10px}
+ #focus span{min-width:0;overflow-wrap:anywhere}
+ #focus small{font-size:12px}
+ .signal{min-width:0;grid-template-columns:minmax(0,1fr)}
+ .controls{gap:6px}
+ .row .score small{font-size:9px}
+ .layout,.playfield{min-width:0}
+}
+@media(max-height:670px) and (max-width:790px){
+ .picker .raceGoal{font-size:12px}
+ .picker .skillBadge{margin-bottom:5px}
+ .picker .skillBadge small{display:none}
+ .picker .options summary{padding:5px 0}
+ .picker .launchBar{padding:4px 0 9px}
+ .picker #launch{padding:9px}
+ .picker .pick svg{width:34px}
+ #raceGoal{display:none}
+ .signal{height:58px}
+ .tile{height:78px}
+ .controls .steadyMoves button{min-height:44px;padding:3px}
+ .controls .steadyMoves small{font-size:11px}
+ .tile:has(.pack .piece:nth-child(3)) .pack{row-gap:3px}
+}
+
+/* Track addresses sit in the corner. Movement and effects share the centre. */
+#track{--lane:14px;gap:20px var(--lane)}
+#track .tile{height:clamp(99px,13vh,116px);padding:5px;align-items:center;justify-content:center}
+#track .tile>small{position:absolute;top:4px;left:6px;font:750 11px/1 system-ui}
+#track .tile>strong{display:grid;justify-items:center;font:normal 30px/1 'Lilita One',system-ui;color:#173331}
+#track .tile>strong:empty{width:7px;height:7px;border-radius:50%;background:#adbbb3}
+#track .tile>strong em{font:800 12px/1.1 system-ui;letter-spacing:0}
+#track .flag>small{padding:2px 3px}
+#track .tile.flag>strong,#track .tile.flag:has(.piece)>strong{padding:2px 3px;font:850 clamp(10px,2.5vw,16px)/1.2 system-ui;letter-spacing:-.4px}
+#track .tile[data-x="0"] strong{font-size:20px}
+#track .tile>strong svg,#track .dizzySymbol{width:36px;height:36px}
+#track .dizzySymbol{visibility:visible}
+#track .dizzySymbol circle{fill:#ede1ff;stroke-width:1.5}
+#track .dizzySymbol path{stroke:#502676;stroke-width:3}
+#track .pack{width:100%}
+#track .pack:empty{display:none}
+#track .tile:has(.piece)>strong{margin-top:9px;font-size:22px}
+#track .tile:has(.piece)>strong:empty,#track .tile:has(.piece)>strong em{display:none}
+#track .tile:has(.piece)>strong svg,#track .tile:has(.piece) .dizzySymbol{width:23px;height:23px}
+#track .tile:has(.piece:nth-child(3))>strong{margin-top:4px;font-size:16px}
+#track .tile:has(.piece:nth-child(3)) .piece{max-width:23px}
+#track .tile:has(.piece:nth-child(3)) .pack{row-gap:5px}
+.giftIcon{width:30px}
+#levelGrid .giftIcon{width:24px;margin:auto}
+.connector{position:absolute;pointer-events:none;display:grid;place-items:center;width:var(--lane);height:18px;top:calc(50% - 9px);color:#9bbfb1;z-index:3}
+.connector.right{left:100%}
+.connector.left{right:100%;transform:rotate(180deg)}
+.connector.turn{top:-20px;height:20px;left:50%;transform:translateX(-50%) rotate(-90deg)}
+.connector:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:3px 3px 0 0;transform:translateX(-1px) rotate(45deg)}
+.connector.forward,.connector.reverse{color:#ffe152}
+.connector.reverse:after{transform:translateX(1px) rotate(225deg)}
+#track .onRoute{box-shadow:0 3px #0004,inset 0 -5px #ffda48}
+#track .destination{outline:3px solid #ffdb52;outline-offset:1px}
+#track .destination>small{background:#ffdb52;color:#173331;padding:2px 4px;top:0;left:0;border-radius:6px}
+#track .destination:not(:has(.piece)):has(>strong:empty){background:#ffef96}
+#track .destination:not(:has(.piece)):has(>strong:empty)>small{position:static;background:none;font:normal 26px/1 'Lilita One',system-ui}
+#track .destination:not(:has(.piece))>strong:empty{display:none}
+#track .arrived{animation:arrival .34s ease-out both}
+@keyframes arrival{from{box-shadow:inset 0 0 0 8px #ffdf52}to{box-shadow:inset 0 0 0 3px #ffdf52}}
+#track .dizzyHit{z-index:6;animation:dizzyPulse .56s ease-out 2}
+@keyframes dizzyPulse{40%{box-shadow:inset 0 0 0 5px #944ad2,0 0 12px #d8aeff}}
+.eyes{transform-origin:center;transform-box:fill-box}
+.routeDescription{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#cue .tileMove{display:flex;justify-content:center;gap:10px;font-size:14px}
+#cue .tileMove .cueName{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cue .tileMove b{font-size:32px;line-height:40px}
+#cue .tileMove .doubleBadge{font-size:26px}
+@media(max-width:790px){
+ #track{--lane:9px}
+ #track .tile{height:clamp(78px,11vh,94px);padding:3px}
+ #track .tile>small{top:3px;left:4px;font-size:10px}
+ #track .tile>strong{font-size:22px}
+ #track .tile>strong em{font-size:10px}
+ #track .tile>strong svg,#track .dizzySymbol{width:26px;height:26px}
+ #track .tile[data-x="0"] strong{font-size:13px}
+ #track .tile:has(.piece)>strong{font-size:17px}
+ #track .tile:has(.piece)>strong svg,#track .tile:has(.piece) .dizzySymbol{width:17px;height:17px}
+ #track .tile:has(.piece:nth-child(3))>strong{margin-top:9px;font-size:13px}
+ #track .tile:has(.piece:nth-child(3)) .piece{max-width:17px}
+ #track .tile:has(.piece:nth-child(3)) .pack{margin-bottom:2px}
+ #track .piece:only-child{max-width:28px}
+ .connector:after{width:4px;height:4px;border-width:2px 2px 0 0}
+ #cue .tileMove{font-size:12px;gap:5px}
+ #cue .tileMove b{font-size:24px;line-height:30px}
+ #cue .tileMove .doubleBadge{font-size:21px}
+}
+#track .tile.dizzy:has(.dizzyHalo)>strong{visibility:hidden}
+#track .tile.dizzy:has(.dizzyHalo) .dizzySymbol{visibility:hidden}
+#cue .dizzyNotice{font-size:14px;gap:8px;padding:5px 12px}
+#cue .dizzyNotice>div{min-width:0}
+.dizzyNotice>div>div:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dizzyNotice>div>div:last-child{color:#ffe36b;margin-top:3px}
+#cue .rollBonus{font-size:15px;max-width:calc(50% - 56px)}
+#cue .rollBonus small{letter-spacing:0}
+@media(max-width:550px){
+ #cue .rollBonus{font-size:13px}
+ #track .pack:has(.piece:nth-child(2)):not(:has(.piece:nth-child(3))) .piece{width:135%;max-width:24px}
+ #track .pack:has(.piece:nth-child(2)):not(:has(.piece:nth-child(3))){margin-bottom:8px}
+}
+
+#list .row{border-radius:13px;gap:5px;padding-block:3px}
+.racerInfo{display:flex;align-items:center;gap:6px;flex:1;min-width:0;background:none;border:0;padding:5px 0;text-align:left}
+.racerInfo span{flex:1}
+.statusIcons{display:grid;grid-template-columns:repeat(2,26px);align-items:center}
+.statusIcons:has(>:only-child){grid-template-columns:26px}
+.statusHelp{display:grid;place-items:center;padding:0;background:none;border:none;cursor:help;width:26px;height:29px}
+.statusHelp:hover,.statusHelp[aria-expanded=true]{background:#fffdf8;box-shadow:0 0 0 1px var(--ink)}
+.statusHelp .itemIcon,.statusHelp .dizzySymbol,.statusHelp>svg,.statusHelp .dizzySymbol svg{width:22px}
+.statusHelp .itemIcon svg{width:100%}
+.statusHelp .itemIcon{border-width:1.5px}
+#list .row .score{margin-left:0}
+@media(max-width:520px){
+ #list:has(.statusIcons){grid-template-columns:1fr}
+ #list .row{min-height:43px}
+ .statusIcons{display:flex}
+ .statusHelp{width:32px;height:34px}
+}
+.randomDie{width:34px;height:36px}
+.turnActions .rollAction{display:flex;align-items:center;justify-content:center;gap:10px;padding:5px}
+.turnActions .rollAction small{font-size:18px;font-weight:800}
+.dieFace{background:#fffef8;border:2px solid var(--ink);border-radius:7px}
+.turnActions .dieFace{display:inline-block;width:26px;vertical-align:middle;margin-right:3px}
+.turnActions button:has(.dieFace){padding:7px 3px;line-height:1.3}
+.turnActions button:has(.dieFace) small{margin-top:4px;white-space:normal}
+#track .steadyTarget{outline:3px solid var(--sun);outline-offset:1px;z-index:2}
+#track .steadyTarget>small{background:var(--sun);color:var(--ink);padding:2px 4px;border-radius:6px}
+.steadyMoves button:is(:hover,:focus-visible){background:var(--sun)}
+.charlieActions .rollAction{align-content:center}
+
+#roomTools:not([hidden]){display:flex;align-items:center;gap:8px}
+#roomTools button{font-size:14px;min-height:39px;padding:6px 10px;white-space:nowrap}
+#copyCode{display:flex;gap:6px;align-items:center;background:#ddf6ed;border:0;border-radius:11px}
+#roomCode{letter-spacing:1px;font-weight:900;user-select:all}
+#codeLabel{font-size:12px;color:#315e53}
+#leaveRace{color:#8d3928;border:none;background:none}
+#leaveRace:hover{text-decoration:underline}
+@media(max-width:620px){
+ header:has(#roomTools:not([hidden])) h1{display:none}
+ header:has(#roomTools:not([hidden])){flex-wrap:wrap;gap:4px}
+ #roomTools:not([hidden]),header .bar{gap:3px}
+ #roomTools button{font-size:13px;padding:6px}
+}
+@media(max-width:400px){
+ #codeLabel{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #copyCode.copied svg{display:none}
+ #copyCode.copied #roomCode{display:none}
+ #copyCode.copied #codeLabel{position:static;clip-path:none;width:auto;height:auto}
+}
+
+/* The item button stays anchored below the board while turn actions change. */
+.playfield{container-type:inline-size}
+#controls{align-items:flex-start;gap:12px}
+#turnControls{display:flex;flex:1;min-width:0;justify-content:center;gap:8px;flex-wrap:wrap}
+#turnControls:empty{display:none}
+#itemSlot:not([hidden]){display:flex;align-items:flex-start;gap:10px;width:43%;margin-right:auto;padding:8px;border-radius:15px;background:#edf0e6}
+#useItemButton{flex:none;width:58px;height:64px;display:grid;align-content:center;justify-items:center;gap:4px;border:2px dashed #91a69a;border-radius:12px;padding:0;background:transparent}
+#useItemButton[data-item=""]{opacity:1;cursor:default}
+#useItemButton .giftIcon{opacity:.58}
+#useItemButton:not([data-item=""]){border:2px solid var(--ink);background:#c6f4e4;box-shadow:0 2px var(--ink);font-size:12px;font-weight:850}
+#useItemButton .itemIcon{width:32px}
+.itemCopy{min-width:0;align-self:center;font-size:13px;line-height:1.3;overflow-wrap:anywhere}
+#itemDetail>b{display:block;font-size:15px;margin-bottom:2px}
+.itemLabel{font-weight:800;color:#445c53}
+#itemDetail>span{display:block;font-weight:650}
+#itemDetail>span>svg{display:inline-block;vertical-align:middle;width:19px;margin-right:4px}
+#itemTiming{font-size:12px;color:#455d54;margin-top:3px}
+#itemSlot.selfHit{background:#ffdbbc;color:#862c16}
+#itemSlot.selfHit #useItemButton{background:#ffb89b}
+#itemSlot .doubleBadge{padding:2px 5px}
+@container(max-width:650px){
+ #controls{gap:8px}
+ #itemSlot:not([hidden]){width:100%}
+ #turnControls{flex-basis:100%}
+}
+
+.picker .pick{padding:7px 2px;font-size:clamp(12px,2vw,15px)}
+.picker .pick svg{max-width:56px;margin-bottom:3px}
+.picker .pick:disabled[title="Taken"]{filter:grayscale(1);opacity:.72}
+.picker .pick:disabled[title="Taken"]:before{content:"Taken";white-space:nowrap;position:absolute;top:32%;left:50%;transform:translateX(-50%);background:var(--ink);color:white;font-size:11px;border-radius:6px;padding:2px 6px}
+
+.pickerHelp,#itemGuideButton{display:flex;align-items:center;gap:5px}
+#itemGuideButton .giftIcon{width:19px;height:19px}
+.pickerHelp .plain{padding:6px;font-size:14px;white-space:nowrap}
+#guide .itemIntro{margin-top:12px}
+#guide .itemGroup h3{background:#e4ebdf;border-radius:8px;padding:5px 10px;font-size:15px}
+.itemGroup .guideRow{margin:12px 5px}
+@media(max-width:420px){
+ .pickerHelp{gap:1px}
+ .pickerHelp .plain{font-size:12px;padding:5px 3px}
+ .picker .brand i{display:none}
+}
+
+#boardTip:not([hidden]),#inspectClock:not(:empty){background:#fff0ac;padding:6px 10px;font-size:13px;font-weight:700;line-height:1.35;border-radius:10px;margin:4px 0 8px;text-align:center}
+#inspectClock:not(:empty){margin-right:32px;position:sticky;top:0;z-index:1}
+.standingTile{margin-top:12px;border-top:1px solid #afc2b7;padding-top:10px;font-size:14px}
+.standingTile p{margin:3px 0}
+.offItem{display:inline-block;border-radius:6px;background:#e3e2de;color:#494d4a;padding:2px 6px;font-weight:800}
+.dizzyTerm[role=button]{cursor:help;text-decoration:underline dotted;text-underline-offset:2px}
+#modal.picker{scroll-padding-bottom:190px}
+.picker .launchBar{border-top:1px solid #bdccc0;box-shadow:0 -6px 9px -8px #17333166}
+.picker #ability{display:flex;align-items:center;gap:12px;margin:0 auto 9px;text-align:left;text-wrap:pretty;line-height:1.24;font-size:14px}
+.skillCopy{flex:1;min-width:0}
+.skillCopy b{font:21px/1.1 'Lilita One',system-ui}
+button.skillWhen{display:block;width:fit-content;max-width:100%;background:none;border:0;box-shadow:none;padding:0;margin:3px 0 4px;font:850 13px/1.3 system-ui;color:#19574f;text-align:left;letter-spacing:normal;text-decoration:underline dotted;text-underline-offset:3px;cursor:help}
+button.skillWhen:is(:hover,:focus-visible,[aria-expanded=true]){background:#cff1e0;transform:none}
+#focus .skillWhen{display:inline;margin:0;font-size:inherit}
+#focus.myTurn:has(.skillWhen){text-wrap:balance}
+.skillCopy span{margin-top:3px}
+.skillScene{background:color-mix(in srgb,var(--tone) 50%,white);border:2px solid var(--ink);border-radius:13px;text-align:center;flex:none;width:116px;padding:5px 4px 6px;overflow:hidden}
+.skillScene small{display:block;font-size:12px;font-weight:850}
+.sampleMath>div,.miniRoad{height:36px;position:relative;margin-top:4px}
+.sampleMath>div{display:flex;justify-content:center;align-items:center;gap:6px;font:22px/1 'Lilita One',system-ui}
+.sampleMath i{font:900 17px system-ui}
+.sampleMath b{display:grid;place-items:center;background:var(--ink);color:white;border-radius:9px;min-width:34px;height:34px;font-weight:400}
+.sampleMath .dieFace{width:29px;height:29px;background:white;border:2px solid var(--ink);border-radius:8px;display:block;color:var(--ink)}
+.miniRoad{height:46px;display:grid;grid-template-columns:1fr 1fr;gap:3px}
+.miniRoad>div:not(.miniToken){background:#fffdf4;border-radius:7px}
+.miniToken{position:absolute;width:21%;top:55%;left:var(--to);transform:translate(-50%,-50%)}
+.miniToken svg{display:block;width:100%}
+.miniRoad.sting .miniToken{margin-top:4px}
+.miniSting{position:absolute;bottom:96%;left:50%;transform:translateX(-50%);width:20px;line-height:0;filter:drop-shadow(0 1px 1px #49206655)}
+.miniTrail{position:absolute;right:104%;top:45%;width:90%;height:2px;background:#183831;border-radius:4px;opacity:0;pointer-events:none}
+.miniTrail.leftward{right:auto;left:104%}
+.miniTrail:before,.miniTrail:after{content:"";position:absolute;right:0;top:-5px;height:2px;background:inherit;border-radius:4px;width:70%}
+.miniTrail:after{top:5px;width:55%}
+.miniTrail.leftward:before,.miniTrail.leftward:after{left:0}
+.miniRoad.pull .miniTrail{background:#96285b}
+@keyframes miniTrail{0%,29%,58%,100%{opacity:0}35%,52%{opacity:1}}
+@keyframes miniDazed{0%,54%,95%,100%{background:#fffdf4}60%,89%{background:#ddc0ff}}
+@keyframes miniSwirl{0%,55%{transform:rotate(0)}94%,100%{transform:rotate(360deg)}}
+@keyframes miniPull{0%,23%{left:var(--from);top:55%}39%{left:69%;top:50%}55%,94%{left:var(--to);top:55%;opacity:1}100%{left:var(--to);opacity:0}}
+.miniSting .dizzySymbol,.miniSting svg{display:block;width:100%;height:auto}
+@keyframes previewHop{
+ 0%,25%{left:var(--from);top:55%}
+ 40%{top:31%}
+ 55%,94%{left:var(--to);top:55%;opacity:1}
+ 100%{left:var(--to);opacity:0}
+}
+@keyframes previewSting{0%,55%,100%{opacity:0}62%,94%{opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+ .miniToken.travelling{animation:previewHop 3s ease-in-out infinite}
+ .miniSting{animation:previewSting 3s linear infinite}
+ .miniSting svg{animation:miniSwirl 3s ease-out infinite}
+ .miniRoad.sting>div:nth-child(2){animation:miniDazed 3s linear infinite}
+ .miniTrail{animation:miniTrail 3s linear infinite}
+ .miniRoad.pull .travelling{animation-name:miniPull}
+}
+@media(max-width:480px){
+ .picker #ability{font-size:13px;gap:8px}
+ .skillScene{width:106px}
+ .skillCopy b{font-size:18px}
+}
+@media(max-height:450px){
+ .picker .launchBar{position:static}
+}
+#modal.picker,#guide{overflow-y:auto}
+#playerEffects>.standingTile{display:block;padding:10px 0;border-radius:0}
+
+#pickNotice:not(:empty){display:block;font-weight:750;margin-bottom:6px;color:#814116}
+
+/* Keep the player's colour ring while giving Dane a charcoal mask and white muzzle. */
+use[href="#portrait-3"]{filter:grayscale(1) contrast(1.65)}

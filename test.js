@@ -1,16 +1,16 @@
-const {Race,points,track}=require('./race')
+const {Race,points,track,flippedRoll}=require('./race')
 const assert=require('node:assert/strict')
 const make=(ids=[0,1,2,3,4,5])=>new Race(ids,()=>.99)
 let g=make(),[a,b,c,d,e,f]=g.players
 assert.deepEqual(g.players.map(p=>points(6,p.i+1)),[10,7,5,3,2,1])
 a.x=4;g.move(a,-2);assert.equal(a.x,4)
-b.x=8;g.move(f,11);assert.equal(f.x,11)
-g.move(c,7);assert(c.stun);g.turn=2;g.play(4);assert(!c.stun);assert.equal(c.x,7)
+b.x=8;g.move(f,11);assert.equal(f.x,12) // Back to Bob, leap to 9, then take the +3.
+g.move(c,7);assert(c.dizzy);g.turn=2;g.play(4);assert(!c.dizzy);assert.equal(c.x,8)
 g.move(b,12);g.move(d,25);assert.equal(g.finished,2)
 g.move(e,20);assert(g.over)
 assert.deepEqual(g.standings().map(p=>p.score),[10,7,5,3,2,1])
-g=make();g.players[1].x=7;g.play(3);assert.equal(g.players[1].x,6);assert.equal(g.players[0].x,4)
-assert.equal(g.roll(),7);g.turn=2;assert.equal(g.roll(),4)
+g=make();g.players[1].x=7;g.play(3);assert.equal(g.players[1].x,6);assert.equal(g.players[0].x,3)
+assert.equal(g.roll(),7);g.turn=2;assert.equal(g.roll(),6)
 g.turn=4;g.play(6);assert.equal(g.players[0].x,4);assert.equal(g.players[2].x,1)
 g=make([1,3,5,4]);g.move(g.players[0],20);g.move(g.players[1],20)
 assert.deepEqual(g.standings().map(p=>p.score),[8,5,2,2])
@@ -43,19 +43,78 @@ const skill=beats.findIndex(b=>b.title==='Gravity')
 assert.deepEqual(beats.slice(0,skill).filter(b=>b.kind==='hop').map(b=>b.positions[4]),[5,6,7,8,9,10,11,12])
 assert.equal(beats[skill+1].kind,'hop')
 assert.deepEqual(beats[skill+1].positions,[2,5,11,12,12,16])
-assert.deepEqual(demo.players.map(p=>p.x),[4,4,8,12,12,16])
-assert(demo.players[5].stun)
-// A stun survives forced movement and the skip announcement. Cleanse clears it immediately.
+assert.deepEqual(demo.players.map(p=>p.x),[4,4,8,12,15,16])
+assert(demo.players[5].dizzy)
+// Forced movement leaves Dizzy pending until the next turn move.
 const status=[]
-const race=new Race([1,2,3],()=>0,(_,info)=>status.push([info?.kind,race.players[0].stun]))
+const race=new Race([1,2,3],()=>0,(_,info)=>status.push([info?.kind,race.players[0].dizzy]))
 const racer=race.current
 race.move(racer,7)
 race.move(racer,1)
-assert(racer.stun)
+assert(racer.dizzy)
+status.length=0
 race.play(5)
-assert.deepEqual(status.at(-1),['skip',true])
-assert(!racer.stun)
-assert.equal(racer.x,8)
+assert.deepEqual(status.filter(([kind])=>kind==='hop'),[['hop',false],['hop',false]])
+assert.equal(racer.stats.dizzyLoss,3)
+assert(!racer.dizzy)
+assert.equal(racer.x,10)
+// The die stays raw for awards. Apply bonuses first and clamp the move,
+// including fixed moves, without changing any subsequent board effects.
+for(const [character,die,power,base,expected] of [
+ [3,1,0,1,1],[3,6,0,6,3],[1,6,1,8,5],[2,1,0,1,1],[2,4,1,5,2]
+]){
+ const frames=[]
+ const testRace=new Race([character,4],()=>(die-.5)/6,(_,event)=>frames.push(event))
+ const p=testRace.current
+ testRace.applyDizzy(p);testRace.applyDizzy(p)
+ p.power=power
+ const roll=testRace.roll()
+ assert.equal(roll,base)
+ testRace.play(roll,{})
+ const result=frames.find(f=>f.kind==='result')
+ assert.equal(result.d,expected)
+ assert.equal(result.raw,die)
+ assert.equal(p.stats.dizzyHits,1)
+ assert.equal(p.stats.dizzyLoss,base-expected)
+ assert.equal(p.power,0)
+ assert(!p.dizzy)
+ if(expected===2)assert.equal(p.x,4)
+}
+{
+ const r=new Race([3,4],()=>.99,()=>{},{enabled:true})
+ const p=r.current
+ r.dizzy(p,'Banana')
+ p.bag.push('Boost')
+ r.use(p,0)
+ assert.equal(p.x,3)
+ assert(p.dizzy)
+ const roll=r.roll()
+ for(const step of r.showRollSteps(roll)){}
+ assert(p.dizzy)
+ assert(r.debug({command:'give',target:p.id,item:'Cleanse'}))
+ r.use(p,0)
+ assert(!p.dizzy)
+ r.play(roll)
+ assert.equal(p.x,12) // Full six onto +3.
+}
+{
+ const r=make([5,2])
+ const p=r.current
+ r.players[1].x=1
+ r.applyDizzy(p)
+ r.play(3)
+ assert.equal(p.x,4) // Land on 1, leap to 2, then take the +2.
+}
+{
+ const r=make([3,2])
+ const p=r.current
+ const turn=r.playSteps(6,{})
+ turn.next()
+ r.applyDizzy(p)
+ for(const step of turn){}
+ assert.equal(p.x,6)
+ assert(p.dizzy) // A hit after the roll starts affects the following move.
+}
 const {Series,highlights}=require('./series')
 const series=new Series([0,1,2,3],2)
 for(const order of [[0,1,2,3],[1,0,3,2]]){
@@ -74,29 +133,56 @@ assert(highlights(series.results()).every(p=>p.best.length>0))
 assert(highlights(series.results())[2].best[0].personal)
 assert.equal(demo.players[4].stats.pulled,3)
 assert.equal(demo.players[4].stats.pushed,2)
-assert.equal(demo.players[5].stats.stuns,1)
+assert.equal(demo.players[5].stats.dizzyHits,1)
 assert.equal(demo.players[2].stats.back,3)
-// Only actual die faces count, including Dane's original roll before Take Three.
+// Charlie chooses before rolling. The selected move never draws a die.
+for(const steps of [1,2,3,4]){
+ const frames=[]
+ const r=new Race([2,1],()=>assert.fail('Unexpected roll'),(_,event)=>frames.push(event))
+ const p=r.current
+ for(const invalid of [0,-1,5,1.5,'2',null])assert.equal(r.steady(invalid),null)
+ r.play(r.steady(steps),{fixed:true})
+ assert.equal(frames[0].kind,'result')
+ assert.equal(frames[0].raw,null)
+ assert.equal(frames[0].d,steps)
+ assert.equal(p.x,steps===2?4:steps)
+ assert.equal(p.stats.rolls,0)
+ assert.equal(r.steady(2),null)
+}
+{
+ const r=make([2,4])
+ const p=r.current
+ p.power=2;p.dizzy=true
+ assert.equal(r.steady(3),4)
+ r.play(r.steady(3),{fixed:true})
+ assert.equal(p.x,1)
+ assert.equal(p.power,1)
+ assert(!p.dizzy)
+}
+// Only actual die faces count, including Dane's original roll before Sneaky Flip.
 const dice=new Race([1,2,3,5],()=>0)
 assert.equal(dice.roll(),2)
 assert.equal(dice.current.stats.ones,1)
-dice.current.stun=true
-assert.equal(dice.botMove(),0)
-assert.equal(dice.current.stats.rolls,1)
+dice.current.dizzy=true
+assert.equal(dice.botMove(),2)
+assert.equal(dice.current.stats.rolls,2)
 dice.turn=1
-assert.equal(dice.roll(),4)
-assert.equal(dice.current.stats.rolls,0)
+assert.equal(dice.roll(),1)
+assert.equal(dice.current.stats.rolls,1)
 dice.turn=2
 dice.random=()=>.99
 assert.equal(dice.roll(),6)
-dice.play(3)
+dice.play(flippedRoll(dice.current))
 assert.equal(dice.players[2].stats.sixes,1)
 assert.equal(dice.players[2].stats.ones,0)
 const lucky=highlights([[1,1,4],[1,1,6],[6,6,6],[1]].map(([...values])=>({
  ranks:[1],scores:[1],stats:{rolls:values.length,rollSum:values.reduce((a,b)=>a+b),ones:values.filter(v=>v===1).length,sixes:values.filter(v=>v===6).length}
 })))
-assert(lucky[0].best[0].tied)
-assert.equal(lucky[0].best[1].title,'Cold Dice')
+assert.equal(lucky[0].best[0].title,'Cursed')
+assert.equal(lucky[1].best[0].title,'Low Roller')
+assert(lucky[1].best[0].tied)
+assert(lucky[0].records.some(a=>a.title==='Low Roller'&&a.tied))
+assert(lucky[1].records.some(a=>a.title==='Low Roller'&&a.tied))
 assert.equal(lucky[2].best[0].title,'High Roller')
 assert(lucky[3].best[0].personal)
 for(let face=1;face<=6;face++){
@@ -132,7 +218,7 @@ for(const x of [3,8,13,17]){
  plain.move(plain.current,x)
  assert.equal(track[x],undefined)
  assert.equal(plain.current.x,x)
- assert(!plain.current.stun)
+ assert(!plain.current.dizzy)
  assert(!('bag' in plain.current))
 }
 const debugRace=new Race([0,0,1],()=>.2)
@@ -142,8 +228,439 @@ const push={target:subject.id,command:'back',tiles:3}
 for(const tiles of [-1,0,1.2,Infinity,'3'])assert(!debugRace.debug({...push,tiles}))
 assert(debugRace.debug(push))
 assert.equal(subject.x,7)
-assert(subject.stun)
+assert(subject.dizzy)
 assert(debugRace.debug({...push,tiles:1000}))
 assert.equal(subject.x,0)
 assert.equal(debugRace.moves,0)
 assert(!debugRace.debug(push))
+
+const {itemNames}=require('./race')
+for(const name of itemNames){
+ const game=new Race([2,1],()=>0,()=>{},{enabled:true,selected:[name]})
+ assert.equal(game.tile(3),'box')
+ game.current.dizzy=name==='Cleanse'
+ game.move(game.current,4)
+ game.move(game.current,-1)
+ assert.deepEqual(game.current.bag,[name])
+ assert.equal(game.current.stats.pickups,1)
+ assert(!game.debug({command:'give',target:game.current.id,slot:0,item:itemNames.find(n=>n!==name)}))
+ game.use(game.current,0)
+ assert.equal(game.current.stats.used,1)
+}
+{
+ const game=new Race([5,2,1,4],undefined,undefined,undefined,{5:1})
+ const [frog,a,b,c]=game.players
+ a.x=2;b.x=3;c.x=4
+ game.move(frog,2)
+ assert.equal(frog.stats.leaps,3)
+ assert.equal(frog.x,6) // The printed +1 still fires after the chain.
+}
+{
+ const game=new Race([5,2],undefined,undefined,undefined,{5:-1})
+ const [frog,a]=game.players
+ a.x=4
+ game.move(frog,4)
+ assert.equal(frog.stats.leaps,1)
+ assert.equal(frog.x,4) // Returning to the same racer ends this chain.
+ game.move(frog,1)
+ assert.equal(frog.stats.leaps,2) // A new move can use that racer again.
+ assert.equal(frog.x,5)
+}
+const limited=new Race([2,1,4,5],()=>0,()=>{},{enabled:true,selected:['Catch up']})
+limited.move(limited.current,3)
+assert.deepEqual(limited.current.bag,[])
+limited.draw(limited.players[3])
+assert.deepEqual(limited.players[3].bag,['Catch up'])
+for(const rules of [{enabled:false,selected:['Boost']},{enabled:true,selected:[]}]){
+ const game=new Race([1,2],undefined,undefined,rules)
+ assert.equal(game.tile(3),undefined)
+ assert.equal(game.botItem(game.current),-1)
+ assert(!game.debug({command:'give',target:1,item:'Boost'}))
+}
+
+// Tied records can only be revealed once. Even identical results get six titles.
+function checkAwards(players){
+ const before=JSON.stringify(players),stars=highlights(players)
+ assert.equal(new Set(stars.map(p=>p.best[0].title)).size,players.length)
+ for(const p of stars){
+  assert.equal(p.best.length,1)
+  assert(!/NaN|undefined|Infinity/.test(p.best[0].detail))
+ }
+ assert.deepEqual(stars,highlights(players))
+ assert.equal(JSON.stringify(players),before)
+ return stars
+}
+const twins=Array.from({length:6},(_,id)=>({id,ranks:[1,1,1],scores:[3,3,3],stats:{ones:3}}))
+const tied=checkAwards(twins)
+assert.equal(tied.filter(p=>p.best[0].tied).length,1)
+assert.equal(tied.filter(p=>p.best[0].personal).length,5)
+checkAwards(twins.map(p=>({...p,stats:{}})))
+const contested=checkAwards([{...twins[0],stats:{ones:2,sixes:1}},{...twins[1],stats:{ones:2}}])
+assert.deepEqual(contested.map(p=>p.best[0].title),['High Roller','Low Roller'])
+const swing=new Race([5,1,3,2],undefined,undefined,undefined,{4:3,7:3})
+swing.players[1].x=3;swing.players[2].x=6
+swing.play(3)
+assert.equal(swing.players[0].stats.maxForward,10)
+assert.equal(swing.players[0].stats.maxGain,2)
+assert.equal(swing.players[0].stats.maxChain,3)
+const bounced=new Race([2,1])
+bounced.current.x=8
+bounced.play(3)
+assert.equal(bounced.players[0].stats.maxBack,3)
+assert.equal(bounced.players[0].stats.noProgress,6)
+assert.equal(bounced.players[0].stats.badTiles,1)
+const shove=new Race([0,1,2])
+shove.players[1].x=8;shove.players[2].x=4
+shove.play(1)
+assert.equal(shove.players[0].stats.maxTargets,2)
+assert.equal(shove.players[0].stats.hits,1)
+assert.equal(shove.players[1].stats.forcedBack,1)
+assert.equal(shove.players[1].stats.targeted,2)
+const trap=new Race([2,1],()=>0,()=>{},{enabled:true})
+trap.current.x=5;trap.current.bag=['Banana']
+trap.use(trap.current,0)
+trap.advance()
+trap.play(4)
+assert.equal(trap.players[0].stats.hits,1)
+assert.equal(trap.players[1].stats.targeted,1)
+const records=new Series([1,2],2)
+for(const x of [17,19]){
+ const close=new Race([1,2])
+ close.players[1].x=x
+ close.current.x=x===17?14:12
+ close.play(8)
+ records.record(close)
+}
+const [winner,runnerUp]=records.results()
+assert.equal(winner.stats.maxForward,8)
+assert.equal(winner.recordRounds.maxForward,2)
+assert.equal(runnerUp.stats.finishGap,1)
+assert.equal(runnerUp.stats.oneShort,1)
+assert.equal(runnerUp.recordRounds.finishGap,2)
+for(const enabled of [true,false]){
+ for(let n=2;n<=6;n++){
+  const ids=Array.from({length:n},(_,i)=>i)
+  const series=new Series(ids,3)
+  for(let i=0;i<3;i++){
+   const race=new Race(ids,rand,()=>{},{enabled})
+   for(let t=0;!race.over&&t<500;t++){
+    const p=race.current,k=race.botItem(p)
+    if(k<0)race.play(race.botMove())
+    else{race.use(p,k);if(p.place)race.advance()}
+   }
+   assert(series.record(race))
+   ids.push(ids.shift())
+  }
+  const stars=checkAwards(series.results())
+  if(!enabled)assert(stars.every(p=>!['Quick Recovery','Treasure Hunter','Gadget Fan'].includes(p.best[0].title)))
+ }
+}
+
+// Links only fire on landing and bypass every intervening pickup.
+{
+ const {classicBoard,snakesBoard,cleanBoard}=require('./race')
+ assert.deepEqual(cleanBoard({0:1,20:-1,21:3,2:{to:4},3:{to:21},5:7,6:'junk',8:{to:1,id:'x'}}),{8:{to:1}})
+ for(const x of Object.keys(classicBoard))assert.equal(snakesBoard[x],classicBoard[x])
+ const events=[]
+ const g=new Race([2,3],()=>0,(_,e)=>events.push(e),{enabled:true,selected:['Boost']},snakesBoard)
+ const p=g.current
+ g.move(p,1)
+ assert.equal(p.x,12)
+ assert.equal(p.stats.forward,12)
+ assert.deepEqual(p.bag,[])
+ assert.equal(events.filter(e=>e.kind==='hop').length,2)
+ assert(events.find(e=>e.link&&e.from===1&&e.to===12))
+ g.move(p,6)
+ assert.equal(p.x,8)
+ assert.equal(p.stats.back,10)
+ assert.equal(p.stats.badTiles,1)
+ assert.deepEqual(p.bag,['Boost'])
+ const chain=new Race([2,3],undefined,undefined,undefined,{2:{to:10},10:{to:3},3:1,4:'dizzy'})
+ chain.move(chain.current,2)
+ assert.equal(chain.current.x,4)
+ assert(chain.current.dizzy)
+ const loop=new Race([2,3],undefined,undefined,undefined,{1:{to:7},7:{to:1}})
+ loop.move(loop.current,1)
+ assert.equal(loop.current.x,1)
+ const win=new Race([2,3],undefined,undefined,undefined,{4:{to:20}})
+ win.play(4)
+ assert(win.over)
+ const pass=new Race([2,3],undefined,undefined,undefined,snakesBoard)
+ pass.play(3)
+ assert.equal(pass.players[0].x,3)
+}
+
+// Double Trouble scales modifiers, never the base die or Gravity.
+{
+ const frames=[]
+ const race=new Race([6,1],()=>.99,(_,e)=>frames.push(e),{enabled:true},{2:3,8:-2})
+ const max=race.current
+ assert.equal(race.roll(),6)
+ race.move(max,2)
+ assert.equal(max.x,4)
+ assert.deepEqual(frames.filter(e=>e.kind==='tile').map(e=>e.delta),[6,-4])
+ for(const item of ['Power up','Boost']){
+  race.debug({command:'give',target:max.id,item})
+  race.use(max,0)
+ }
+ assert.equal(max.x,10)
+ assert.equal(race.roll(),8)
+ race.applyDizzy(max)
+ race.play(8)
+ assert.equal(max.x,12)
+ assert.equal(max.power,2)
+ assert.equal(max.stats.dizzyLoss,6)
+ const catchup=new Race([6,6],undefined,undefined,{enabled:true,selected:['Catch up']},{})
+ assert.notEqual(catchup.current.id,catchup.players[1].id)
+ catchup.draw(catchup.current)
+ catchup.use(catchup.current,0)
+ assert.equal(catchup.current.x,10)
+ catchup.applyDizzy(catchup.current)
+ catchup.play(3)
+ assert.equal(catchup.players[0].x,11)
+}
+{
+ const race=new Race([0,4,6],undefined,undefined,{enabled:true},{})
+ const [alice,edward,max]=race.players
+ max.x=10
+ race.play(2)
+ assert.equal(max.x,8)
+ race.play(3)
+ assert.equal(max.x,7)
+ race.debug({command:'give',target:max.id,item:'Grounded'})
+ race.use(max,0)
+ assert(max.grounded)
+ race.play(1)
+ assert(max.grounded)
+ race.play(1)
+ assert.equal(max.x,8)
+ assert(max.grounded)
+ race.play(1)
+ assert.equal(max.x,8)
+ assert(!max.grounded)
+ assert.equal(max.stats.forcedBack,2)
+ assert.equal(alice.stats.pushed,2) // Max on the first push and Edward on the second.
+ assert.equal(edward.stats.pushed,1) // Only Max on the first pull.
+}
+for(const character of [0,4]){
+ let frame
+ const race=new Race([character,6],undefined,(_,e)=>frame=e,{enabled:true},{})
+ const max=race.players[1]
+ max.x=9
+ race.debug({command:'give',target:max.id,item:'Grounded'})
+ const turn=race.playSteps(3)
+ while(frame.kind!==(character===0?'push':'skill'))assert(!turn.next().done)
+ race.use(max,0)
+ for(const step of turn){}
+ assert.equal(max.x,9)
+ assert.equal(max.stats.forcedBack,0)
+ assert(!max.grounded)
+}
+
+for(let face=1;face<=6;face++){
+ const r=new Race([3,1],()=>(face-.5)/6,undefined,undefined,{})
+ const p=r.current
+ assert.equal(r.roll(),face)
+ assert.equal(flippedRoll(p),7-face)
+ p.power=3
+ assert.equal(flippedRoll(p),8-face)
+ p.dizzy=true
+ r.play(flippedRoll(p))
+ assert.equal(p.x,Math.max(1,8-face-3))
+ assert.equal(p.stats.rolls,1)
+ assert.equal(p.power,2)
+}
+{
+ const r=new Race([2,1],undefined,undefined,undefined,require('./race').snakesBoard)
+ r.current.x=13
+ assert.equal(r.botSteady(),4)
+ r.current.x=12
+ assert.notEqual(r.botSteady(),2) // +1 to 15 slides back to 13.
+}
+for(const count of [0,1,2,3,4,5]){
+ const r=new Race([4,1,1,1,1,1],undefined,undefined,undefined,{})
+ const source=r.current
+ source.x=10
+ r.players.slice(1).forEach((p,i)=>{p.x=i<count?3:10})
+ r.gravity(source)
+ assert.equal(source.x,10+Math.min(3,count))
+}
+
+{
+ const r=new Race([2,1],()=>0,undefined,{enabled:true,selected:['Cleanse']},{})
+ const p=r.current
+ r.draw(p)
+ assert.deepEqual(p.bag,[])
+ r.applyDizzy(p)
+ r.draw(p)
+ assert.deepEqual(p.bag,['Cleanse'])
+ r.play(r.steady(4))
+ assert.deepEqual(p.bag,[])
+ assert.deepEqual(p.itemIds,[])
+ assert.equal(p.stats.used,0)
+ assert.equal(p.x,1)
+}
+{
+ const frames=[]
+ const r=new Race([4,2,1,1,1,1],()=>0,(_,e)=>frames.push(e),{enabled:true},{})
+ r.current.x=5
+ r.players[1].grounded=true
+ r.gravity(r.current)
+ assert.deepEqual(frames.find(e=>e.kind==='hop').blocked,[2])
+ assert.equal(frames.find(e=>e.kind==='gravityBonus').pulls,4)
+ assert.equal(r.current.x,8)
+ assert.equal(r.players[1].x,0)
+}
+for(const character of [0,4]){
+ const frames=[]
+ const r=new Race([character,1],()=>0,(_,e)=>frames.push(e),{enabled:true},{})
+ r.players[1].x=5
+ r.players[1].grounded=true
+ r.play(2)
+ assert.deepEqual(frames.find(e=>e.kind==='blocked').targets,[1])
+ assert.equal(r.players[1].x,5)
+ assert.equal(r.players[0].x,2)
+}
+{
+ const frames=[]
+ const r=new Race([2,1],()=>0,(_,e)=>frames.push(e),{enabled:true},{})
+ r.current.x=2
+ r.throwBananas(r.current)
+ assert.deepEqual(frames[1].aims,[1,1,1])
+ assert.equal(frames[2].kind,'peel')
+ assert(frames[3].bounce)
+ assert(frames.at(-1).fellOff)
+ assert.deepEqual(r.peels,[1,0])
+}
+{
+ const fs=require('node:fs')
+ const source=file=>fs.readFileSync(file,'utf8')
+ const ui=require('node:vm').runInNewContext(source('race.js')+'\n'+source('item-reveal.js')+'\n;({leaderPreview,itemSummary,changeMarkup})')
+ const user={id:1,character:2},max={id:0,character:6,name:'Sam'}
+ assert.equal(ui.leaderPreview(max,user),'Hits Sam · −3 × 2 → −6 next move')
+ assert.equal(ui.leaderPreview(user,user),'Hits YOU · −3 next move')
+ assert.equal(ui.leaderPreview({...max,dizzy:true},user),'Hits Sam · Already Dizzy')
+ assert.equal(ui.itemSummary('Power up',user),'+1 movement on your next 3 turns')
+ assert.match(ui.changeMarkup(max,3),/\+3 .*Double Trouble.*×2.*= \+6/)
+ assert.match(ui.changeMarkup(max,-3),/−3 .*Double Trouble.*×2.*= −6/)
+ assert.equal(ui.changeMarkup(user,3),'+3')
+ assert.equal(ui.itemSummary('Boost',max),'+3 × 2 → +6 tiles')
+}
+
+// Only committed rolls preview a destination. Crossing a box keeps the same route.
+{
+ const {movementRoute}=require('./race')
+ const frames=[]
+ const r=new Race([3,1],()=>.8,(_,event)=>frames.push({...event,players:structuredClone(r.players)}),{enabled:true},{3:'box'})
+ for(const step of r.showRollSteps(5)){}
+ assert.equal(movementRoute(frames.at(-1)),undefined)
+ r.play(5,{fixed:false})
+ assert.deepEqual(movementRoute(frames.filter(f=>f.kind==='result').at(-1)),{from:0,to:5})
+ assert.deepEqual(movementRoute(frames.find(f=>f.kind==='pickup')),{from:0,to:5,link:false})
+ const players=[{id:6,character:6,x:3}]
+ assert.deepEqual(movementRoute({kind:'tile',targets:[6],players,delta:-6}),{from:3,to:0})
+ assert.deepEqual(movementRoute({kind:'push',targets:[6],players}),{from:3,to:1})
+ assert.deepEqual(movementRoute({kind:'tile',targets:[6],players:[{...players[0],x:11}],delta:-6}),{from:11,to:5})
+ assert.deepEqual(movementRoute({kind:'item',item:'Boost',targets:[6],players:[{...players[0],x:17}]}),{from:17,to:20})
+ assert.equal(movementRoute({kind:'hop',gravity:4,ids:[6]}),undefined)
+}
+
+// New racers use automatic skills and preserve the raw die for the reveal.
+{
+ const rollFor=(id,raw=1)=>new Race([id,0],()=> (raw-.5)/6,()=>{},undefined,{})
+ for(const [id,raw,want] of [[7,4,6],[7,3,3],[8,2,2],[9,1,4],[9,3,3],[15,5,8],[15,4,4],[16,1,3],[16,4,4],[16,5,7]]){
+  const race=rollFor(id,raw)
+  assert.equal(race.roll(),want)
+  assert.equal(race.current.lastRoll,raw)
+ }
+ const pig=rollFor(8)
+ pig.current.x=6
+ for(const x of [4,5,6,7,8]){
+  pig.players[1].x=x
+  assert.equal(pig.roll(),Math.abs(x-6)>1?3:1)
+ }
+ const turtle=new Race([14,1],()=>.999,()=>{},{enabled:true},{})
+ const t=turtle.current
+ assert.equal(turtle.roll(),4)
+ assert.equal(t.lastRoll,4)
+ turtle.random=()=>0
+ assert.equal(turtle.roll(true),1)
+ turtle.play(1)
+ turtle.play(1)
+ turtle.move(t,2)
+ assert.equal(turtle.roll(),2)
+ assert.equal(turtle.roll(true),2)
+ turtle.play(2)
+ turtle.play(1)
+ assert.equal(turtle.roll(),3)
+ assert.equal(t.lastRoll,1)
+ assert.equal(t.turnMoves,2)
+ assert.equal(new Race([14,1],()=>0).roll(),1)
+ const eagle=rollFor(11);eagle.players[1].x=3;assert.equal(eagle.roll(),3)
+ const beaver=rollFor(13);assert.equal(beaver.roll(),5);assert.equal(beaver.roll(),1)
+ const stampede=new Race([10,6,1,2,3],Math.random,()=>{},undefined,{})
+ stampede.players.forEach((p,i)=>p.x=[0,6,7,6,8][i])
+ stampede.players[3].grounded=true
+ stampede.play(5)
+ assert.deepEqual(stampede.players.map(p=>p.x),[5,2,5,6,8])
+ const sting=rollFor(12);sting.players[1].x=4;sting.play(4)
+ assert(sting.players[1].dizzy)
+}
+
+{
+ const r=new Race([2,6,4],()=>0,()=>{},{enabled:true},{4:2,7:-3})
+ const [p,max,ed]=r.players
+ function use(q,item){q.bag=[item];r.use(q,0)}
+ p.x=3
+ use(p,'Feather')
+ assert.equal(p.x,6)
+ use(p,'Bubble')
+ use(p,'Backstep')
+ assert.equal(p.x,5)
+ assert(p.bubble)
+ r.move(p,2)
+ assert.equal(p.x,7)
+ assert(!p.bubble)
+ r.move(p,-1)
+ use(p,'Bubble')
+ r.peels.push(7)
+ r.move(p,1)
+ assert.equal(p.x,6) // Peel pops Bubble, then −3 lands on +2.
+ assert(!p.dizzy)
+ assert(!p.bubble)
+ max.x=10
+ use(max,'Backstep')
+ assert.equal(max.x,8)
+ use(max,'Feather')
+ assert.equal(max.x,10)
+ use(max,'Bubble')
+ use(ed,'Dizzy Leader')
+ assert(!max.dizzy&&!max.bubble)
+ use(max,'Bubble')
+ ed.x=6
+ r.gravity(ed)
+ assert.equal(max.x,10)
+ assert(!max.bubble)
+ use(p,'Reroll')
+ r.play(r.steady(1))
+ assert(p.reroll)
+ r.turn=0
+ r.roll()
+ assert(p.retryChoice&&!p.reroll)
+ r.roll(true)
+ assert(!p.retryChoice)
+}
+{
+ const rolls=[0,.8]
+ const r=new Race([3,1],()=>rolls.shift(),()=>{},{enabled:true},{})
+ const p=r.current
+ p.bag=['Reroll']
+ r.use(p,0)
+ assert.equal(r.roll(),1)
+ assert(p.retryChoice)
+ assert.equal(r.roll(true),5)
+ assert(!p.retryChoice)
+ r.play(require('./race').flippedRoll(p))
+ assert.equal(p.x,2)
+ assert.equal(r.moves,1)
+}

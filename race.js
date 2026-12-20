@@ -1,19 +1,114 @@
 const racers = [
- ['Alice','#ff967e','At turn end, push every other racer back 1, then advance 1.'],
+ ['Alice','#ff967e','Push every other player back 1 tile.'],
  ['Bob','#ffc953','Add 1 to every roll.'],
- ['Charlie','#a59bff','Move 4 without rolling.'],
- ['Dane','#6fcdf7','After rolling, take the result or move exactly 3.'],
- ['Edward','#ffa2d4','At turn end, pull everyone else 1 tile toward you.'],
- ['Froggy','#9adb78','Land with another racer to leap 3. Can chain.']
+ ['Charlie','#a59bff','You can choose to move 1, 2, 3 or 4 tiles.'],
+ ['Dane','#6fcdf7','Keep your roll or flip the die. Opposite sides add up to 7.'],
+ ['Edward','#ffa2d4','Pull every other player 1 tile closer. Move forward 1 tile per player pulled, up to 3 tiles.'],
+ ['Froggy','#9adb78','If you land on another player, skip the tile’s effect and leap 1 tile forward. Once per tile per move.'],
+ ['Max','#69e1d6','Double movement bonuses and penalties from tiles, items, Dizzy and pushes. Gravity still moves you 1 tile.'],
+ ['Seal','#93ddef','Add 2 to every even roll.'],
+ ['Piglet','#ffb6bb','Add 2 to your roll if no other player is on your tile or 1 tile ahead or behind you.'],
+ ['Donkey','#c2bdcc','Add 3 when you roll a 1 or 2.'],
+ ['Elephant','#97b7ff','Push anyone who is 1 or 2 tiles ahead of you back 2 tiles.'],
+ ['Eagle','#ffdb87','Add 2 if the leading active racer is at least 3 tiles ahead.'],
+ ['Scorpion','#d8a0ed','Make every other player on your tile Dizzy.'],
+ ['Beaver','#dfac7b','Add 4 to your first roll each round.'],
+ ['Turtle','#a7d796','Roll 1–4. Add 1 for each turn you’ve already taken this round.'],
+ ['Horse','#eda17a','Add 3 when you roll a 5 or 6.'],
+ ['Cat','#aebfdb','Add 2 to every odd roll.']
 ]
-const abilities=['Move Back!','One More','Steady','Take Three','Gravity','Leap Frog']
-const track={2:2,5:-1,7:'stun',9:3,11:-3,14:1,16:'stun',19:-2}
+const abilities=['Move Back!','One More','Steady','Sneaky Flip','Gravity','Leap Frog','Double Trouble','Slide','Dirt Scramble','Kick','Stampede','Dive','Sting','Head Start','Slow and Steady','Gallop','Pounce']
+const maxPlayers=6
+// Flip the raw die, then apply the same roll bonus to either face.
+function rollSides(p){return p.character===14?4:6}
+function flippedRoll(p){return 7-p.lastRoll+Number(p.power>0)}
+function modifier(p,amount){return p.character===6?amount*2:amount}
+// Only the regular turn move is reduced. Keep the full roll until the
+// player commits so Cleanse or a new hit can still change Dane's choice.
+function turnDistance(d,p,dizzy=p.dizzy){return dizzy?Math.max(1,d-modifier(p,3)):d}
+const track={2:2,5:-1,7:'dizzy',9:3,11:-3,14:1,16:'dizzy',19:-2}
+const itemMoves={'Boost':3,'Catch up':5,Feather:1,Backstep:-1}
+const items={
+ 'Dizzy Leader':'Makes the leading racer Dizzy, even if it’s you.',
+ 'Boost':'Move 3 now.',
+ 'Power up':'+1 movement on your next 3 turns.',
+ 'Banana':'Roll 3 dice to throw 3 peels behind you. Each die sets one distance. Peels bounce back to a free tile or stop at Start. Extras fall off. Land on a peel to become Dizzy and clear it.',
+ 'Cleanse':'Clear Dizzy before you roll or choose a move. Expires when you commit to moving.',
+ 'Grounded':'Block all pushes and pulls from other players until your next turn starts. Tiles still work.',
+ 'Catch up':'Move 5 now. Only drawn in the bottom three.',
+ Feather:'Move forward 1 tile.',
+ Backstep:'Move back 1 tile.',
+ Bubble:'Block one Dizzy hit or forced backward move, including a tile or snake.',
+ Reroll:'On your next roll, keep the result or roll again once.'
+}
+const itemNames=Object.keys(items)
+function itemRules(input){
+ const selected=Array.isArray(input?.selected)?itemNames.filter(n=>input.selected.includes(n)):itemNames.slice()
+ return {enabled:input?.enabled===true&&selected.length>0,selected}
+}
+const classicBoard={...track,3:'box',8:'box',13:'box',17:'box'}
+const snakesBoard={...classicBoard,1:{to:12},4:{to:10},15:{to:13},18:{to:8}}
+const boardRow=x=>Math.floor(x/7)
+function validLink(x,to){
+ return Number.isInteger(to)&&to>=0&&to<=20&&boardRow(to)!==boardRow(x)
+}
+// Board data crosses both the room boundary and browser storage.
+function cleanBoard(input){
+ if(!input||typeof input!=='object'||Array.isArray(input))return {...classicBoard}
+ const board={}
+ for(let x=1;x<20;x++){
+  const t=input[x]
+  if(t==='box'||t==='dizzy'||Number.isInteger(t)&&t!==0&&Math.abs(t)<=3)board[x]=t
+  else if(validLink(x,t?.to))board[x]={to:t.to}
+ }
+ return board
+}
+// Derive the route from each snapshot so an interrupted move can resume
+// from a different tile without leaving an old destination on the board.
+function movementRoute(f){
+ if(!f)return
+ if(f.kind==='pickup')return f.route
+ if(f.kind==='hop'||f.kind==='land')return f.gravity===undefined?f:undefined
+ const p=f.players.find(q=>q.id===(f.targets?.[0]??f.id))
+ if(!p)return
+ let d
+ if(f.kind==='result'&&f.committed)d=f.d
+ else if(f.kind==='tile')d=f.delta
+ else if(f.kind==='push')d=modifier(p,-(f.distance??1))
+ else if(f.kind==='gravityBonus')d=f.bonus
+ else if(f.kind==='item'&&itemMoves[f.item])d=modifier(p,itemMoves[f.item])
+ else if(f.kind==='explain'&&p.character===5&&f.id===p.id)d=1
+ else return
+ return {from:p.x,to:Math.min(20,Math.max(0,p.x+d))}
+}
+function stepDuration(frame){
+ switch(frame.kind){
+ case 'aim':return 1350
+ case 'blocked':return 1150
+ case 'pickup':return 1100
+ case 'peel':return frame.from===frame.origin?1050:650
+ case 'spin':return 850
+ case 'result':return 1100
+ case 'hop':
+  if(frame.link)return 1550
+  if(frame.gravity!==undefined)return 2350
+  return 720+(frame.end?550:0)
+ case 'land':return 220
+ case 'tile':return 2100
+ case 'skill':return 2450
+ case 'explain':return frame.players.find(p=>p.id===frame.id).character===4?2650:1850
+ case 'push':return 1000
+ case 'dizzy':return 2000
+ case 'finish':return frame.place===1?2600:1800
+ default:return 1450
+ }
+}
 function points(n,rank){
  const base=n-rank+1
  return base+([4,2,1][rank-1] ?? 0)
 }
 // Player IDs are stable palette slots. Character IDs select powers and face shapes.
-const palette=['Coral','Gold','Lilac','Blue','Pink','Green']
+const palette=['Coral','Gold','Lilac','Blue','Pink','Green','Teal','Ice','Rose','Grey','Sky','Honey','Violet','Tan','Jade','Copper','Slate']
 // Names are interpolated into HTML text and quoted SVG attributes.
 function escapeName(value){
  if(typeof value!=='string')return ''
@@ -35,6 +130,7 @@ function makeRoster(picks){
  })
 }
 // Simulations run to completion. Live games pause at each visible event.
+// An item starts on top of the current action, which resumes from the updated board.
 function finishSteps(steps){
  let result
  do{result=steps.next()}while(!result.done)
@@ -42,10 +138,10 @@ function finishSteps(steps){
 }
 class Playback{
  constructor(){this.stack=[]}
- start(steps){
+ start(steps,depth=this.stack.length){
   const result=steps.next()
   if(result.done)return false
-  this.stack.push(steps)
+  this.stack.splice(depth,0,steps)
   return true
  }
  resume(){
@@ -57,11 +153,57 @@ class Playback{
  }
 }
 class Race{
- constructor(ids,random=Math.random,emit=()=>{}){
-  this.random=random; this.emit=emit
-  this.players=makeRoster(ids).map((player,i)=>({...player,i,x:0,stats:{rolls:0,rollSum:0,ones:0,sixes:0,forward:0,back:0,pushed:0,pulled:0,stuns:0,leaps:0,skips:0},stun:false,place:0}))
+ #nextItem=0
+ // These working sets stay on the simulation side. Only the numbers travel
+ // with the players, including in a snapshot after a reconnect.
+ #turnStart
+ #peelOwners=new Map()
+ #beginTurn(){
+  if(this.#turnStart)return
+  this.#turnStart=this.players.map(p=>({
+   forward:p.stats.forward,back:p.stats.back,rank:this.#rank(p),targets:new Set()
+  }))
+ }
+ #rank(p){
+  return p.place||1+this.players.filter(q=>q.x>p.x).length
+ }
+ #endTurn(){
+  if(!this.#turnStart)return
+  for(const p of this.players){
+   const start=this.#turnStart[p.i],s=p.stats
+   const forward=s.forward-start.forward,back=s.back-start.back
+   s.maxForward=Math.max(s.maxForward,forward)
+   s.maxBack=Math.max(s.maxBack,back)
+   s.maxGain=Math.max(s.maxGain,start.rank-this.#rank(p))
+   if(forward===back)s.noProgress=Math.max(s.noProgress,forward+back)
+  }
+  this.#turnStart=null
+ }
+ #affected(actor,target,harmful){
+  if(!actor||actor===target)return
+  const targets=this.#turnStart[actor.i].targets
+  targets.add(target.id)
+  actor.stats.maxTargets=Math.max(actor.stats.maxTargets,targets.size)
+  if(harmful)target.stats.targeted++
+ }
+ #trigger(chain){
+  chain.count++
+  chain.owner.stats.maxChain=Math.max(chain.owner.stats.maxChain,chain.count)
+ }
+ #creditDizzy(actor,target){
+  if(!actor||actor===target||target.dizzy||target.bubble)return
+  this.#affected(actor,target,true)
+  actor.stats.hits++
+ }
+ constructor(ids,random=Math.random,emit=()=>{},rules,board){
+  this.board=cleanBoard(board)
+  const {enabled,selected}=itemRules(rules)
+  this.itemPool=enabled?selected:[]
+  this.random=random; this.emit=emit; this.peels=[]
+  this.players=makeRoster(ids).map((player,i)=>({...player,i,x:0,turnMoves:0,stats:{rolls:0,rollSum:0,ones:0,sixes:0,forward:0,back:0,pushed:0,pulled:0,dizzyHits:0,hits:0,used:0,pickups:0,leaps:0,cleanses:0,dizzyLoss:0,maxForward:0,maxBack:0,maxGain:0,maxTargets:0,maxChain:0,noProgress:0,badTiles:0,forcedBack:0,targeted:0},...(enabled?{bag:[],itemIds:[],power:0}:{}),dizzy:false,grounded:false,place:0}))
   this.cut=Math.ceil(ids.length/2);this.finished=0;this.turn=0;this.moves=0
  }
+ tile(x){return this.board[x]==='box'&&!this.itemPool.length?undefined:this.board[x]}
  get over(){return this.finished>=this.cut}
  get current(){return this.players[this.turn]}
  active(){return this.players.filter(p=>!p.place).sort((a,b)=>b.x-a.x||a.i-b.i)}
@@ -74,142 +216,359 @@ class Race{
    return {...p,rank,score}
   })
  }
+ availableItems(p){
+  const last=this.active().slice(-3).some(q=>q.id===p.id)
+  return this.itemPool.filter(item=>(last||item!=='Catch up')&&(p.dizzy||item!=='Cleanse')&&!(item==='Bubble'&&p.bubble||item==='Reroll'&&p.reroll))
+ }
+ draw(p){return finishSteps(this.drawSteps(p))}
+ *drawSteps(p,route){
+  if(!p.bag||p.bag.length)return
+  const pool=this.availableItems(p)
+  if(!pool.length)return
+  const item=pool[Math.floor(this.random()*pool.length)]
+  p.stats.pickups++;p.bag.push(item);p.itemIds.push(++this.#nextItem);yield this.emit(p.name+' picked up an item',{kind:'pickup',id:p.id,route})
+ }
  move(...args){return finishSteps(this.moveSteps(...args))}
- *moveSteps(p,d,seen=new Set()){
+ *moveSteps(p,d,seen=new Set(),chain={owner:p,count:0},link=false,pushedBy){
   if(this.over||p.place||!d)return
+  this.#beginTurn()
   const direction=Math.sign(d)
   let from=p.x,to=Math.max(0,Math.min(20,from+d))
   if(from===to)return
-  for(let remaining=Math.abs(to-from);remaining>0;remaining--){
+  for(let remaining=link?1:Math.abs(to-from);remaining>0;remaining--){
    if(p.place||this.over)return
-   const x=p.x+direction
+   const x=link?to:p.x+direction
    if(x<0||x>20)return
+   p.stats[direction>0?'forward':'back']+=Math.abs(x-p.x)
    p.x=x
-   p.stats[direction>0?'forward':'back']++
-   if(x===20)p.place=++this.finished
-   yield this.emit('',{kind:'hop',ids:[p.id],from,to,end:x===to})
+   if(x===20){
+    p.place=++this.finished
+    if(p.place===1){
+     for(const q of this.active())q.stats.finishGap=20-q.x
+    }
+    if(this.over)this.#endTurn()
+   }
+   yield this.emit('',{kind:'hop',ids:[p.id],from,to,end:x===to,link,pushedBy})
    if(x===20){
     yield this.emit(p.name+' finished #'+p.place,{kind:'finish',id:p.id,place:p.place})
     return
    }
+   if(this.tile(x)==='box'&&!p.place&&!this.over)yield* this.drawSteps(p,{from,to,link})
    if(p.place||this.over)return
-   // A debug push during a hop shifts the starting point for any remaining steps.
+   // A boost during a hop shifts the starting point for any remaining steps.
    if(p.x!==x){
     if(remaining===1)return
     from=p.x;to=Math.max(0,Math.min(20,from+direction*(remaining-1)))
    }
   }
-  yield this.emit(p.name+' '+(d>0?'+':'')+(to-from)+' → tile '+to,{kind:'land'})
+  yield this.emit(p.name+' '+(d>0?'+':'')+(to-from)+' → tile '+to,{kind:'land',id:p.id,from,to})
   if(p.place||this.over||p.x!==to)return
-  yield* this.landSteps(p,seen)
+  yield* this.landSteps(p,seen,chain)
  }
  land(...args){return finishSteps(this.landSteps(...args))}
- *landSteps(p,seen){
+ *landSteps(p,seen,chain={owner:p,count:0}){
+  this.#beginTurn()
   const to=p.x
+  const peel=this.peels.indexOf(to)
+  if(peel!==-1){
+   this.peels.splice(peel,1)
+   this.#trigger(chain)
+   const owner=this.#peelOwners.get(to)
+   this.#creditDizzy(owner,p)
+   this.#peelOwners.delete(to)
+   yield* this.dizzySteps(p,'Banana',owner?.id)
+  }
+  if(p.place||this.over||p.x!==to)return
   // A leap leaves the tile before its printed effect resolves.
   if(seen.has(to))return
   seen.add(to)
   if(p.character===5&&to>0&&this.active().some(q=>q!==p&&q.x===to)){
+   this.#trigger(chain)
    p.stats.leaps++
-   yield this.emit(p.name+' leaps 3 tiles!',{kind:'skill',id:p.id,title:abilities[p.character],targets:[p.id]});yield* this.moveSteps(p,3,seen);return
+   const t=this.tile(to)
+   const skipped=t==='dizzy'?'Dizzy':t?.to!==undefined?(t.to>to?'ladder':'snake'):typeof t==='number'?(t>0?'+':'')+t:''
+   yield this.emit(p.name+' leaps 1 tile'+(skipped?' and skips the '+skipped+' effect.':'!'),{kind:'skill',id:p.id,title:abilities[p.character],targets:[p.id]});yield* this.moveSteps(p,1,seen,chain);return
   }
-  const t=track[to]
-  if(t==='stun')yield* this.stunSteps(p,'Tile '+to)
+  const t=this.tile(to)
+  if(p.bubble&&(t<0||t?.to<to))return yield* this.popSteps(p)
+  if(t?.to!==undefined){
+   this.#trigger(chain)
+   if(t.to<to)p.stats.badTiles++
+   yield* this.moveSteps(p,t.to-to,seen,chain,true)
+   return
+  }
+  if(t==='dizzy'||t<0)p.stats.badTiles++
+  if(t==='dizzy'&&peel===-1){
+   this.#trigger(chain)
+   this.#creditDizzy(chain.owner,p)
+   yield* this.dizzySteps(p,'Tile '+to)
+  }
   if(typeof t==='number'){
-   yield this.emit(p.name+(t>0?' moves forward ':' moves back ')+Math.abs(t)+(Math.abs(t)===1?' tile':' tiles'),{kind:'tile',x:to,targets:[p.id]})
-   yield* this.moveSteps(p,t,seen)
+   const delta=modifier(p,t)
+   this.#trigger(chain)
+   yield this.emit(p.name+(delta>0?' moves forward ':' moves back ')+Math.abs(delta)+(Math.abs(delta)===1?' tile':' tiles'),{kind:'tile',x:to,delta,targets:[p.id]})
+   yield* this.moveSteps(p,delta,seen,chain)
   }
+ }
+ *popSteps(p){
+  p.bubble=false
+  yield this.emit(p.name+' blocked a hit',{kind:'blocked',item:'Bubble',id:p.id,targets:[p.id]})
+ }
+ *blockedSteps(p,targets){
+  yield this.emit('Grounded blocked '+abilities[p.character],{kind:'blocked',id:p.id,targets:targets.map(q=>q.id)})
  }
  gravity(...args){return finishSteps(this.gravitySteps(...args))}
  *gravitySteps(p){
+  this.#beginTurn()
   let group=this.players.filter(q=>!q.place&&q.x!==p.x)
   if(!group.length)return
-  yield this.emit('Everyone moves 1 tile closer to '+p.name+'.',{kind:'skill',id:p.id,title:abilities[p.character],targets:group.map(q=>q.id)})
+  yield this.emit('Pull other players 1 tile closer. Gain 1 tile per player, up to 3.',{kind:'skill',id:p.id,title:abilities[p.character],targets:group.map(q=>q.id)})
   if(p.place||this.over)return
   group=group.filter(q=>!q.place&&q.x!==p.x)
-  if(!group.length)return
-  // Land together before resolving landing effects in seat order.
+  const popped=group.filter(q=>!q.grounded&&q.bubble&&q.x>p.x)
+  for(const q of popped)q.bubble=false
+  group=group.filter(q=>!popped.includes(q))
+  const blocked=group.filter(q=>q.grounded)
+  group=group.filter(q=>!q.grounded)
+  if(!group.length){
+   if(popped.length)yield this.emit('Bubble blocked Gravity',{kind:'blocked',item:'Bubble',id:p.id,targets:popped.map(q=>q.id)})
+   if(blocked.length)yield* this.blockedSteps(p,blocked)
+   return
+  }
+  const forwardIds=group.filter(q=>q.x<p.x).map(q=>q.id)
+  // Land together before resolving pickups and landing effects in seat order.
   for(const q of group){
    const delta=Math.sign(p.x-q.x)
+   this.#affected(p,q,delta<0)
+   if(delta<0)q.stats.forcedBack++
    q.x+=delta
    q.stats[delta>0?'forward':'back']++
    p.stats[delta>0?'pulled':'pushed']++
   }
   const landed=new Map(group.map(q=>[q,q.x]))
-  yield this.emit('',{kind:'hop',ids:group.map(q=>q.id),gravity:p.id,end:true})
+  yield this.emit('',{kind:'hop',ids:group.map(q=>q.id),gravity:p.id,forwardIds,blocked:[...blocked,...popped].map(q=>q.id),end:true})
+  for(const q of group)if(!q.place&&this.tile(landed.get(q))==='box')yield* this.drawSteps(q)
   for(const q of group){
    if(this.over)break
-   if(!q.place&&q.x===landed.get(q))yield* this.landSteps(q,new Set())
+   if(!q.place&&q.x===landed.get(q))yield* this.landSteps(q,new Set(),{owner:p,count:1})
+  }
+  if(!p.place&&!this.over){
+   const bonus=Math.min(group.length,3)
+   yield this.emit('Gravity +'+bonus,{kind:'gravityBonus',id:p.id,targets:[p.id],bonus,pulls:group.length})
+   yield* this.moveSteps(p,bonus,new Set(),{owner:p,count:1})
   }
  }
- applyStun(p){
-  if(!p.stun)p.stats.stuns++
-  p.stun=true
+ applyDizzy(p){
+  if(!p.dizzy)p.stats.dizzyHits++
+  p.dizzy=true
  }
- stun(p,source){return finishSteps(this.stunSteps(p,source))}
- *stunSteps(p,source){
-  this.applyStun(p)
-  yield this.emit(p.name+' is stunned',{kind:'stun',source,targets:[p.id]})
+ dizzy(p,source){return finishSteps(this.dizzySteps(p,source))}
+ *dizzySteps(p,source,sourceId){
+  if(p.bubble)return yield* this.popSteps(p)
+  this.applyDizzy(p)
+  yield this.emit(p.name+' is dizzy',{kind:'dizzy',source,sourceId,targets:[p.id]})
  }
  debug(...args){return finishSteps(this.debugSteps(...args))}
- *debugSteps({target,command,tiles}){
+ *debugSteps({target,command,item,tiles}){
   const p=this.players.find(q=>q.id===target)
   if(this.over||!p||p.place)return false
   const info={kind:'debug',id:p.id,targets:[p.id]}
-  if(command!=='back'||!Number.isSafeInteger(tiles)||tiles<1||!p.x)return false
-  const distance=Math.min(tiles,p.x)
-  yield this.emit('Debug · '+p.name+' moves back '+distance,info)
-  yield* this.moveSteps(p,-distance)
-  if(p.place&&p===this.current)this.advance()
+  if(command==='give'){
+   if(!this.itemPool.includes(item))return false
+   p.bag[0]=item
+   p.itemIds[0]=++this.#nextItem
+   yield this.emit('Debug · '+p.name+' received an item',info)
+  }else if(command==='back'){
+   if(!Number.isSafeInteger(tiles)||tiles<1||!p.x)return false
+   const distance=Math.min(tiles,p.x)
+   yield this.emit('Debug · '+p.name+' moves back '+distance,info)
+   yield* this.moveSteps(p,-distance)
+   if(p.place&&p===this.current)this.advance()
+  }else return false
   return true
  }
- roll(){
+ throwBananas(...args){return finishSteps(this.throwBananasSteps(...args))}
+ *throwBananasSteps(p){
+  // Item dice are independent of movement bonuses and roll awards.
+  const dice=Array.from({length:3},()=>1+Math.floor(this.random()*6))
+  const origin=p.x
+  const info={id:p.id,targets:[p.id],dice,origin}
+  yield this.emit(p.name+' throws three peels',{...info,kind:'banana'})
+  if(this.over)return
+  const aims=dice.map(d=>Math.max(0,origin-d))
+  yield this.emit('Peel targets',{...info,kind:'aim',aims})
+  for(const [index,aim] of aims.entries()){
+   if(this.over)return
+   let from=origin,to=aim
+   while(to>0&&this.peels.includes(to)){
+    yield this.emit('Bounce on tile '+to,{...info,kind:'peel',index,from,to,bounce:true})
+    if(this.over)return
+    from=to;to--
+   }
+   const fellOff=to===0&&this.peels.includes(0)
+   if(!fellOff){this.peels.push(to);this.#peelOwners.set(to,p)}
+   const msg=fellOff?'Peel fell off':to===0?'Peel on Start':'Peel on tile '+to
+   yield this.emit(msg,{...info,kind:'peel',index,from,to,fellOff})
+  }
+ }
+ botItem(p){
+  if(!p.bag)return -1
+  if(p.dizzy&&p.bag.includes('Cleanse'))return p.bag.indexOf('Cleanse')
+  return p.bag.findIndex(t=>t!=='Cleanse'&&!(t==='Bubble'&&p.bubble||t==='Reroll'&&p.reroll)&&(t!=='Grounded'||!p.grounded)&&(t!=='Dizzy Leader'||this.active()[0]!==p))
+ }
+ use(...args){return finishSteps(this.useSteps(...args))}
+ *useSteps(p,index){
+  if(this.over||p.place||index!==0||!this.itemPool.includes(p.bag?.[index]))return
+  if(p.bag[index]==='Cleanse'&&!p.dizzy)return
+  if(p.bag[index]==='Bubble'&&p.bubble||p.bag[index]==='Reroll'&&p.reroll)return
+  if(p.bag[index]==='Grounded'&&p.grounded)return
+  this.#beginTurn()
+  p.stats.used++
+  const [item]=p.bag.splice(index,1)
+  p.itemIds.splice(index,1)
+  if(item==='Banana')return yield* this.throwBananasSteps(p)
+  if(item==='Cleanse'){p.stats.cleanses++;p.dizzy=false;yield this.emit(p.name+' used Cleanse and recovered',{kind:'clear',targets:[p.id]});return}
+  const target=item==='Dizzy Leader'?this.active()[0]:p
+  const shielded=item==='Dizzy Leader'&&target.bubble
+  if(shielded)target.bubble=false
+  if(item==='Dizzy Leader'&&!shielded){
+   this.#creditDizzy(p,target)
+   this.applyDizzy(target)
+  }
+  if(item==='Power up')p.power+=3
+  if(item==='Grounded')p.grounded=true
+  if(item==='Bubble')p.bubble=true
+  if(item==='Reroll')p.reroll=true
+  yield this.emit(p.name+' used '+item,{kind:'item',targets:[target.id],id:p.id,item})
+  if(this.over)return
+  if(item==='Dizzy Leader'){
+   if(shielded)return yield this.emit(target.name+' blocked a hit',{kind:'blocked',item:'Bubble',id:target.id,targets:[target.id]})
+   if(target.dizzy&&!target.place)yield this.emit(target.name+' is dizzy',{kind:'dizzy',source:item,sourceId:p.id,targets:[target.id]})
+  }else if(itemMoves[item])yield* this.moveSteps(p,modifier(p,itemMoves[item]),new Set(),{owner:p,count:1})
+ }
+ isAlone(p){
+  return !this.players.some(q=>q.id!==p.id&&!q.place&&Math.abs(q.x-p.x)<=1)
+ }
+ roll(retry=false){
   const p=this.current
-  if(this.over||p.stun)return 0
-  if(p.character===2)return 4
-  const raw=1+Math.floor(this.random()*6)
+  if(this.over)return 0
+  const bonus=(p.power>0?modifier(p,1):0)
+  if(!retry){
+   p.retryChoice=!!p.reroll
+   p.reroll=false
+  }else p.retryChoice=false
+  const raw=1+Math.floor(this.random()*rollSides(p))
   p.lastRoll=raw
   p.stats.rolls++
   p.stats.rollSum+=raw
   if(raw===1)p.stats.ones++
   if(raw===6)p.stats.sixes++
-  return raw+(p.character===1?1:0)
+  let skill=0
+  switch(p.character){
+   case 1: skill=1;break
+   case 7: if(raw%2===0)skill=2;break
+   case 8: if(this.isAlone(p))skill=2;break
+   case 9: if(raw<=2)skill=3;break
+   case 11: if(this.active()[0].x>=p.x+3)skill=2;break
+   case 13: if(p.stats.rolls===1)skill=4;break
+   case 14: skill=p.turnMoves;break
+   case 15: if(raw>=5)skill=3;break
+   case 16: if(raw%2===1)skill=2;break
+  }
+  p.rollSkill=skill
+  return raw+skill+bonus
+ }
+ steady(steps){
+  if(this.over||this.current.character!==2||!Number.isInteger(steps)||steps<1||steps>4)return null
+  return steps+Number(this.current.power>0)
+ }
+ // Charlie and Dane can compare known moves without drawing a die or an item.
+ #landingValue(base){
+  const p=this.current,seen=new Set()
+  let x=Math.min(20,p.x+turnDistance(base,p)),dizzy=false
+  while(x>0&&x<20&&!seen.has(x)){
+   seen.add(x)
+   const t=this.tile(x)
+   if(this.peels.includes(x)||t==='dizzy')dizzy=true
+   if(t?.to!==undefined)x=t.to
+   else if(typeof t==='number')x=Math.max(0,Math.min(20,x+t))
+   else break
+  }
+  return x===20?20:x-(dizzy?2:0)
+ }
+ botSteady(){
+  const p=this.current
+  if(p.character!==2)return
+  let best,score=p.x
+  for(const steps of [4,3,2,1]){
+   const value=this.#landingValue(this.steady(steps))
+   if(value===20)return steps
+   if(value>score){best=steps;score=value}
+  }
+  if(score-p.x>=turnDistance(this.steady(4),p))return best
  }
  botMove(){
-  const p=this.current,d=this.roll()
-  return p.character===3&&p.x+3<20&&p.x+d<20&&track[p.x+3]>0&&3+track[p.x+3]>d?3:d
- }
- *showRollSteps(d,fixed=false){
+  const steps=this.botSteady()
+  if(steps)return this.steady(steps)
   const p=this.current
-  fixed=fixed||p.character===2
-  if(!fixed)yield this.emit('',{kind:'spin',id:p.id})
+  let d=this.roll()
+  if(p.retryChoice&&this.#landingValue(d)-p.x<3)d=this.roll(true)
+  if(p.character!==3)return d
+  const flip=flippedRoll(p)
+  return this.#landingValue(flip)>this.#landingValue(d)?flip:d
+ }
+ *showRollSteps(base,fixed=false,dizzy=this.current.dizzy,flipped=false,committed=false){
+  const p=this.current,d=turnDistance(base,p,dizzy)
+  if(!fixed)yield this.emit('',{kind:'spin',id:p.id,raw:p.lastRoll??base})
   if(this.over||p.place)return
-  yield this.emit(p.name+' moves '+d,{kind:'result',id:p.id,d,raw:fixed?null:p.lastRoll??d,fixed})
+  yield this.emit(p.name+' moves '+d,{kind:'result',id:p.id,d,base,dizzy,committed,raw:fixed?null:p.lastRoll??base,fixed,flipped})
  }
  play(...args){return finishSteps(this.playSteps(...args))}
- *playSteps(d,display=null){
+ *playSteps(base,display=null){
   if(this.over)return
   const p=this.current
-  const skip=p.stun
+  this.#beginTurn()
+  // Commit before yielding. A hit during the animation affects the next move.
+  p.retryChoice=false
+  const dizzy=p.dizzy,d=turnDistance(base,p,dizzy)
+  p.dizzy=false
+  if(dizzy&&p.bag?.[0]==='Cleanse'){
+   p.bag.shift()
+   p.itemIds.shift()
+  }
+  p.stats.dizzyLoss+=base-d
+  const flipped=p.character===3&&p.lastRoll!==undefined&&base===flippedRoll(p)
+  if(p.power)p.power--
+  p.turnMoves++
   this.moves++
-  if(display&&!skip)yield* this.showRollSteps(d,display.fixed)
+  if(display)yield* this.showRollSteps(base,display.fixed,dizzy,flipped,true)
   if(p.place||this.over)return
-  if(skip){
-   p.stats.skips++
-   yield this.emit(p.name+' skips movement',{kind:'skip',targets:[p.id]})
-   p.stun=false
-  }
-  else{
-   yield* this.moveSteps(p,d)
-  }
+  yield* this.moveSteps(p,d)
   if(!p.place&&!this.over){
-   if(p.character===0){
-    yield this.emit('Others move back 1. '+p.name+' moves forward 1.',{kind:'skill',id:p.id,title:abilities[p.character],targets:this.active().filter(q=>q===p||q.x>0).map(q=>q.id)})
-    for(const q of [...this.players.filter(q=>q!==p),p]){
-     if(this.over||q.place||(q!==p&&!q.x))continue
-     if(q!==p)p.stats.pushed++
-     yield this.emit('',{kind:'push',targets:[q.id],forward:q===p})
-     yield* this.moveSteps(q,q===p?1:-1)
+   if(p.character===12){
+    const rivals=this.active().filter(q=>q!==p&&q.x===p.x&&!q.dizzy)
+    if(rivals.length)yield this.emit('Make other players on your tile Dizzy.',{kind:'skill',id:p.id,title:abilities[p.character],targets:rivals.map(q=>q.id)})
+    for(const q of rivals){
+     if(this.over||p.place||q.place||q.x!==p.x||q.dizzy)continue
+     this.#creditDizzy(p,q)
+     yield* this.dizzySteps(q,'Sting',p.id)
+    }
+   }
+   if(p.character===0||p.character===10){
+    const stampede=p.character===10,distance=stampede?2:1
+    const canPush=q=>q!==p&&!q.place&&q.x>0&&(!stampede||(q.x>p.x&&q.x<=p.x+2))
+    const rivals=this.players.filter(canPush)
+    if(rivals.length)yield this.emit(stampede?'Push players 1–2 tiles ahead of you back 2 tiles.':'Push other players back 1 tile.',{kind:'skill',id:p.id,title:abilities[p.character],targets:rivals.map(q=>q.id)})
+    for(const q of rivals){
+     if(this.over||!canPush(q))continue
+     if(!q.grounded)yield this.emit('',{kind:'push',distance,targets:[q.id]})
+     if(this.over||!canPush(q))continue
+     if(q.grounded){yield* this.blockedSteps(p,[q]);continue}
+     if(q.bubble){yield* this.popSteps(q);continue}
+     this.#affected(p,q,true)
+     p.stats.pushed++
+     q.stats.forcedBack++
+     yield* this.moveSteps(q,modifier(q,-distance),new Set(),{owner:p,count:1},false,p.id)
     }
    }
    if(p.character===4)yield* this.gravitySteps(p)
@@ -217,8 +576,10 @@ class Race{
   if(this.current===p)this.advance()
  }
  advance(){
+  this.#endTurn()
   if(this.over)return
   do{this.turn=(this.turn+1)%this.players.length}while(this.current.place)
+  this.current.grounded=false
  }
 }
-if(typeof module!=='undefined')module.exports={Race,Playback,points,track,makeRoster,escapeName}
+if(typeof module!=='undefined')module.exports={Race,modifier,movementRoute,flippedRoll,racers,maxPlayers,itemRules,itemNames,Playback,stepDuration,points,track,cleanBoard,classicBoard,snakesBoard,makeRoster,escapeName}

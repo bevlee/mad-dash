@@ -1,0 +1,262 @@
+{
+ "n": 4,
+ "games": 17000,
+ "result": [
+  {
+   "selected": [
+    "Dizzy Leader",
+    "Boost",
+    "Power up",
+    "Banana",
+    "Cleanse",
+    "Grounded",
+    "Catch up"
+   ],
+   "uses": {
+    "Banana": 105734,
+    "Boost": 105257,
+    "Catch up": 72943,
+    "Power up": 105182,
+    "Grounded": 105572,
+    "Dizzy Leader": 90993,
+    "Cleanse": 5958
+   },
+   "rows": [
+    {
+     "name": "Alice",
+     "wins": 1104.666666666667,
+     "points": 54144,
+     "count": 4000
+    },
+    {
+     "name": "Bob",
+     "wins": 971.1666666666667,
+     "points": 50839,
+     "count": 4000
+    },
+    {
+     "name": "Charlie",
+     "wins": 570.5,
+     "points": 44493,
+     "count": 4000
+    },
+    {
+     "name": "Dane",
+     "wins": 1653.4999999999998,
+     "points": 59999,
+     "count": 4000
+    },
+    {
+     "name": "Edward",
+     "wins": 2129.1666666666665,
+     "points": 65414,
+     "count": 4000
+    },
+    {
+     "name": "Froggy",
+     "wins": 720.1666666666667,
+     "points": 47448,
+     "count": 4000
+    },
+    {
+     "name": "Max",
+     "wins": 1011.1666666666667,
+     "points": 50141,
+     "count": 4000
+    },
+    {
+     "name": "Seal",
+     "wins": 1065.3333333333333,
+     "points": 51993,
+     "count": 4000
+    },
+    {
+     "name": "Piglet",
+     "wins": 894.0000000000002,
+     "points": 50758,
+     "count": 4000
+    },
+    {
+     "name": "Donkey",
+     "wins": 954.6666666666667,
+     "points": 51254,
+     "count": 4000
+    },
+    {
+     "name": "Elephant",
+     "wins": 442.66666666666663,
+     "points": 41506,
+     "count": 4000
+    },
+    {
+     "name": "Eagle",
+     "wins": 991.5,
+     "points": 52050,
+     "count": 4000
+    },
+    {
+     "name": "Scorpion",
+     "wins": 490.99999999999994,
+     "points": 42574,
+     "count": 4000
+    },
+    {
+     "name": "Beaver",
+     "wins": 865.0000000000002,
+     "points": 49133,
+     "count": 4000
+    },
+    {
+     "name": "Turtle",
+     "wins": 931.5000000000001,
+     "points": 50553,
+     "count": 4000
+    },
+    {
+     "name": "Horse",
+     "wins": 1265.1666666666667,
+     "points": 53995,
+     "count": 4000
+    },
+    {
+     "name": "Cat",
+     "wins": 938.8333333333335,
+     "points": 50706,
+     "count": 4000
+    }
+   ]
+  },
+  {
+   "selected": [
+    "Dizzy Leader",
+    "Boost",
+    "Power up",
+    "Banana",
+    "Cleanse",
+    "Grounded",
+    "Catch up",
+    "Feather",
+    "Backstep",
+    "Bubble",
+    "Reroll"
+   ],
+   "uses": {
+    "Backstep": 66467,
+    "Boost": 66709,
+    "Power up": 66858,
+    "Bubble": 62200,
+    "Catch up": 48040,
+    "Reroll": 66618,
+    "Dizzy Leader": 58233,
+    "Feather": 66962,
+    "Grounded": 66805,
+    "Banana": 66915,
+    "Cleanse": 3484
+   },
+   "rows": [
+    {
+     "name": "Alice",
+     "wins": 1176.8333333333333,
+     "points": 55344,
+     "count": 4000
+    },
+    {
+     "name": "Bob",
+     "wins": 943.0,
+     "points": 50544,
+     "count": 4000
+    },
+    {
+     "name": "Charlie",
+     "wins": 474.66666666666663,
+     "points": 42697,
+     "count": 4000
+    },
+    {
+     "name": "Dane",
+     "wins": 1537.0,
+     "points": 59133,
+     "count": 4000
+    },
+    {
+     "name": "Edward",
+     "wins": 2399.5,
+     "points": 68472,
+     "count": 4000
+    },
+    {
+     "name": "Froggy",
+     "wins": 777.0000000000001,
+     "points": 48542,
+     "count": 4000
+    },
+    {
+     "name": "Max",
+     "wins": 845.8333333333333,
+     "points": 47160,
+     "count": 4000
+    },
+    {
+     "name": "Seal",
+     "wins": 1041.6666666666667,
+     "points": 51969,
+     "count": 4000
+    },
+    {
+     "name": "Piglet",
+     "wins": 954.1666666666666,
+     "points": 52028,
+     "count": 4000
+    },
+    {
+     "name": "Donkey",
+     "wins": 849.0000000000001,
+     "points": 49903,
+     "count": 4000
+    },
+    {
+     "name": "Elephant",
+     "wins": 420.66666666666663,
+     "points": 41274,
+     "count": 4000
+    },
+    {
+     "name": "Eagle",
+     "wins": 1016.3333333333333,
+     "points": 52872,
+     "count": 4000
+    },
+    {
+     "name": "Scorpion",
+     "wins": 476.1666666666667,
+     "points": 42018,
+     "count": 4000
+    },
+    {
+     "name": "Beaver",
+     "wins": 964.8333333333335,
+     "points": 50147,
+     "count": 4000
+    },
+    {
+     "name": "Turtle",
+     "wins": 772.5000000000001,
+     "points": 48651,
+     "count": 4000
+    },
+    {
+     "name": "Horse",
+     "wins": 1382.1666666666665,
+     "points": 55398,
+     "count": 4000
+    },
+    {
+     "name": "Cat",
+     "wins": 968.6666666666667,
+     "points": 50848,
+     "count": 4000
+    }
+   ]
+  }
+ ]
+}

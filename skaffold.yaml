@@ -1,0 +1,24 @@
+apiVersion: skaffold/v4beta14
+kind: Config
+metadata:
+  name: tumble-track
+build:
+  tagPolicy:
+    gitCommit:
+      variant: Tags
+  platforms: [linux/arm64]
+  local:
+    push: true
+    useDockerCLI: true
+    useBuildkit: true
+  artifacts:
+    - image: docker.io/bevdev1/tumble-track
+      docker:
+        dockerfile: Dockerfile
+manifests:
+  kustomize:
+    paths: [k8s]
+deploy:
+  kubectl:
+    defaultNamespace: tumble-track
+  statusCheckDeadlineSeconds: 900

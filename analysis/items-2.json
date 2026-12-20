@@ -1,0 +1,262 @@
+{
+ "n": 2,
+ "games": 17000,
+ "result": [
+  {
+   "selected": [
+    "Dizzy Leader",
+    "Boost",
+    "Power up",
+    "Banana",
+    "Cleanse",
+    "Grounded",
+    "Catch up"
+   ],
+   "uses": {
+    "Banana": 43566,
+    "Dizzy Leader": 30837,
+    "Power up": 43753,
+    "Catch up": 44211,
+    "Boost": 44025,
+    "Grounded": 43971,
+    "Cleanse": 1798
+   },
+   "rows": [
+    {
+     "name": "Alice",
+     "wins": 1137,
+     "points": 27864,
+     "count": 2000
+    },
+    {
+     "name": "Bob",
+     "wins": 1101,
+     "points": 27624,
+     "count": 2000
+    },
+    {
+     "name": "Charlie",
+     "wins": 853,
+     "points": 26154,
+     "count": 2000
+    },
+    {
+     "name": "Dane",
+     "wins": 1405,
+     "points": 29526,
+     "count": 2000
+    },
+    {
+     "name": "Edward",
+     "wins": 777,
+     "points": 25656,
+     "count": 2000
+    },
+    {
+     "name": "Froggy",
+     "wins": 632,
+     "points": 24834,
+     "count": 2000
+    },
+    {
+     "name": "Max",
+     "wins": 1054,
+     "points": 27249,
+     "count": 2000
+    },
+    {
+     "name": "Seal",
+     "wins": 1061,
+     "points": 27321,
+     "count": 2000
+    },
+    {
+     "name": "Piglet",
+     "wins": 1261,
+     "points": 28566,
+     "count": 2000
+    },
+    {
+     "name": "Donkey",
+     "wins": 1079,
+     "points": 27462,
+     "count": 2000
+    },
+    {
+     "name": "Elephant",
+     "wins": 704,
+     "points": 25206,
+     "count": 2000
+    },
+    {
+     "name": "Eagle",
+     "wins": 868,
+     "points": 26235,
+     "count": 2000
+    },
+    {
+     "name": "Scorpion",
+     "wins": 802,
+     "points": 25698,
+     "count": 2000
+    },
+    {
+     "name": "Beaver",
+     "wins": 1044,
+     "points": 27213,
+     "count": 2000
+    },
+    {
+     "name": "Turtle",
+     "wins": 1017,
+     "points": 27240,
+     "count": 2000
+    },
+    {
+     "name": "Horse",
+     "wins": 1116,
+     "points": 27741,
+     "count": 2000
+    },
+    {
+     "name": "Cat",
+     "wins": 1089,
+     "points": 27411,
+     "count": 2000
+    }
+   ]
+  },
+  {
+   "selected": [
+    "Dizzy Leader",
+    "Boost",
+    "Power up",
+    "Banana",
+    "Cleanse",
+    "Grounded",
+    "Catch up",
+    "Feather",
+    "Backstep",
+    "Bubble",
+    "Reroll"
+   ],
+   "uses": {
+    "Catch up": 29392,
+    "Feather": 29316,
+    "Cleanse": 947,
+    "Boost": 29669,
+    "Banana": 29399,
+    "Power up": 29533,
+    "Grounded": 29339,
+    "Bubble": 27643,
+    "Reroll": 29724,
+    "Backstep": 29617,
+    "Dizzy Leader": 20956
+   },
+   "rows": [
+    {
+     "name": "Alice",
+     "wins": 1270,
+     "points": 28590,
+     "count": 2000
+    },
+    {
+     "name": "Bob",
+     "wins": 1042,
+     "points": 27282,
+     "count": 2000
+    },
+    {
+     "name": "Charlie",
+     "wins": 777,
+     "points": 25614,
+     "count": 2000
+    },
+    {
+     "name": "Dane",
+     "wins": 1388,
+     "points": 29409,
+     "count": 2000
+    },
+    {
+     "name": "Edward",
+     "wins": 753,
+     "points": 25590,
+     "count": 2000
+    },
+    {
+     "name": "Froggy",
+     "wins": 641,
+     "points": 24765,
+     "count": 2000
+    },
+    {
+     "name": "Max",
+     "wins": 962,
+     "points": 26718,
+     "count": 2000
+    },
+    {
+     "name": "Seal",
+     "wins": 1140,
+     "points": 27756,
+     "count": 2000
+    },
+    {
+     "name": "Piglet",
+     "wins": 1306,
+     "points": 28797,
+     "count": 2000
+    },
+    {
+     "name": "Donkey",
+     "wins": 1089,
+     "points": 27510,
+     "count": 2000
+    },
+    {
+     "name": "Elephant",
+     "wins": 647,
+     "points": 24891,
+     "count": 2000
+    },
+    {
+     "name": "Eagle",
+     "wins": 949,
+     "points": 26721,
+     "count": 2000
+    },
+    {
+     "name": "Scorpion",
+     "wins": 762,
+     "points": 25575,
+     "count": 2000
+    },
+    {
+     "name": "Beaver",
+     "wins": 1046,
+     "points": 27429,
+     "count": 2000
+    },
+    {
+     "name": "Turtle",
+     "wins": 1013,
+     "points": 27012,
+     "count": 2000
+    },
+    {
+     "name": "Horse",
+     "wins": 1151,
+     "points": 28017,
+     "count": 2000
+    },
+    {
+     "name": "Cat",
+     "wins": 1064,
+     "points": 27324,
+     "count": 2000
+    }
+   ]
+  }
+ ]
+}

@@ -1,28 +1,172 @@
+const debugQuery=debugMode?'?debug':''
 let online=null,picked=0,modeId=0,nickname=''
 try{nickname=localStorage.getItem('nickname')||''}catch{}
 const inviteCode=()=>location.pathname.match(/^\/r\/([a-z]{4})\/?$/i)?.[1].toUpperCase()
 function changeBots(delta){
- soloBots=Math.min(racers.length-1,Math.max(1,soloBots+delta))
+ soloBots=Math.min(maxPlayers-1,Math.max(1,soloBots+delta))
  $('botCount').textContent=soloBots===1?'1 bot':soloBots+' bots'
  $('removeBot').disabled=soloBots===1
- $('addBot').disabled=soloBots===racers.length-1
+ $('addBot').disabled=soloBots===maxPlayers-1
+ updateOptions()
 }
+let createItems=itemRules({enabled:true})
+function updateOptions(){
+ const info=$('optionInfo')
+ if(!info)return
+ const rules=online?.items||createItems
+ const count=modeId===0&&!online?soloBots+(soloBots===1?' bot · ':' bots · '):''
+ info.textContent=count+boardName(online?.board||selectedBoard)+' · Items '+(rules.enabled?'on':'off')
+}
+function renderItemOptions(container,rules,editable){
+ const count=rules.selected.length
+ const summary=rules.enabled?(count===itemNames.length?'All '+itemNames.length:count+' of '+itemNames.length):'Off'
+ if(!editable){
+  container.innerHTML=`<b>Items · ${summary}</b>${rules.enabled?'<small>'+rules.selected.join(' · ')+'</small>':''}`
+  return
+ }
+ container.innerHTML=`<div class=ruleLine>
+  <label>Items <input class=switch type=checkbox role=switch ${rules.enabled?'checked':''}></label>
+  <button type=button class=plain>Customise · ${summary} ›</button></div>`
+ container.querySelector('input').onchange=e=>saveItems({enabled:e.target.checked,selected:count?rules.selected:itemNames})
+ container.querySelector('button').onclick=()=>openItemSettings(rules)
+}
+function saveItems(rules){
+ const clean=itemRules(rules)
+ if(online){
+  if(!online.connected){$('lobbyStatus').textContent='Reconnecting…';return}
+  transmit({type:'settings',items:clean})
+ }else{
+  createItems=clean
+  updateOptions()
+  renderItemOptions($('createRules'),clean,true)
+ }
+}
+function openItemSettings(rules){
+ const panel=$('itemSettings')
+ const effects={...itemEffects,'Dizzy Leader':'Make the leader Dizzy, even yourself','Catch up':'+5 tiles for the bottom three','Banana':'Throw 3 peels behind you','Cleanse':'Only drawn while Dizzy'}
+ panel.innerHTML=`<div class=bar><h2 id=settingsTitle>Item settings</h2><button class=plain id=cancelRules>Cancel</button></div>
+ <label class=masterRule>Enable items <input class=switch id=enableItems type=checkbox role=switch ${rules.enabled?'checked':''}></label>
+ <div class=bar><small id=enabledCount aria-live=polite></small><button class=plain id=selectAll>Select all</button></div>
+ <div class=itemOptions>${itemNames.map(name=>`<label>${itemIcon(name)}<span><b>${effectText(name)}</b><small>${effectText(effects[name])}</small></span><input type=checkbox role=switch class=switch value="${name}" ${rules.enabled&&rules.selected.includes(name)?'checked':''}></label>`).join('')}</div>
+ <button id=saveRules class=primary>Save settings</button>`
+ let remembered=rules.selected
+ const checks=[...panel.querySelectorAll('.itemOptions input')]
+ const selected=()=>checks.filter(box=>box.checked).map(box=>box.value)
+ function refresh(){
+  const count=selected().length
+  $('enabledCount').textContent=$('enableItems').checked?count+' of '+checks.length+' enabled':'Items off'
+  $('selectAll').disabled=count===checks.length&&$('enableItems').checked
+  panel.querySelector('.itemOptions').classList.toggle('inactive',!$('enableItems').checked)
+ }
+ function all(){checks.forEach(box=>box.checked=true);$('enableItems').checked=true;refresh()}
+ $('enableItems').onchange=()=>{
+  const enabled=$('enableItems').checked
+  if(!enabled)remembered=selected()
+  checks.forEach(box=>box.checked=enabled&&(!remembered.length||remembered.includes(box.value)))
+  refresh()
+ }
+ checks.forEach(box=>box.onchange=()=>{
+  remembered=selected()
+  $('enableItems').checked=remembered.length>0
+  refresh()
+ })
+ $('selectAll').onclick=all
+ $('cancelRules').onclick=()=>panel.close()
+ $('saveRules').onclick=()=>{
+  panel.close()
+  saveItems({enabled:$('enableItems').checked,selected:$('enableItems').checked?selected():remembered})
+ }
+ refresh()
+ panel.showModal()
+}
+let pickSocket,pickRetry
+function markTaken(ids){
+ const buttons=$('modal').querySelectorAll('.pick')
+ if(!buttons.length)return
+ buttons.forEach((button,i)=>{
+  button.disabled=ids.includes(i)
+  button.title=button.disabled?'Taken':skillSummary(i)
+  button.setAttribute('aria-label',racers[i][0]+(button.disabled?' · Taken':' · '+abilities[i]))
+ })
+ if(buttons[picked]?.disabled){
+  const previous=picked
+  choose([...buttons].findIndex(b=>!b.disabled))
+  $('pickNotice').dataset.taken=previous
+  $('pickNotice').textContent=racers[previous][0]+' is taken. '+racers[picked][0]+' selected.'
+ }else if(!ids.includes(Number($('pickNotice').dataset.taken)))$('pickNotice').textContent=''
+}
+function stopPicks(){
+ clearTimeout(pickRetry)
+ const old=pickSocket
+ pickSocket=null
+ old?.close()
+}
+function refreshPicks(reset=false){
+ stopPicks()
+ if(online||!$('modal').open||!$('code'))return
+ if(reset){markTaken([]);$('launch').disabled=false;$('problem').textContent=''}
+ const code=$('code').value
+ if(modeId!==2||!/^[BCDFGHJKLMNPQRSTVWXYZ]{4}$/.test(code)||stored('seat-'+code))return
+ const socket=pickSocket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/picks/'+code)
+ socket.onmessage=e=>{
+  if(pickSocket!==socket||online)return
+  const data=JSON.parse(e.data)
+  if(data.type!=='picks')return
+  markTaken(data.taken)
+  $('launch').disabled=data.started
+  if(data.started)$('problem').textContent='This race has started. Wait for the next lobby.'
+  else if($('problem').textContent.startsWith('This race has started'))$('problem').textContent=''
+ }
+ socket.onclose=()=>{
+  if(socket!==pickSocket)return
+  pickSocket=null
+  pickRetry=setTimeout(refreshPicks,1500)
+ }
+}
+$('modal').addEventListener('close',()=>{if(!$('modal').open)stopPicks()})
 function mode(id){
  modeId=id
+ refreshPicks(true)
  document.querySelectorAll('.modes button').forEach((b,i)=>b.setAttribute('aria-pressed',i===id))
  $('code').parentElement.hidden=id!==2
+ $('optional').hidden=id!==0
+ $('options').hidden=id===2
+ $('options').open=false
  $('soloBotsRow').hidden=id!==0
+ $('boardOption').hidden=$('createRules').hidden=id===2
+ if(id!==2)boardOption($('boardOption'),selectedBoard)
+ if(id!==2)renderItemOptions($('createRules'),createItems,true)
  changeBots(0)
  $('launch').textContent=['Start race →','Create room →','Join room →'][id]
  $('problem').textContent=''
 }
+function stored(key){
+ for(const storage of ['localStorage','sessionStorage']){
+  try{const value=window[storage].getItem(key);if(value)return value}catch{}
+ }
+}
+function remember(key,value){
+ for(const storage of ['localStorage','sessionStorage']){
+  try{if(value)window[storage].setItem(key,value);else window[storage].removeItem(key)}catch{}
+ }
+}
+function forgetRoom(code){
+ remember('seat-'+code,null)
+ if(stored('lastRoom')===code)remember('lastRoom',null)
+ try{sessionStorage.removeItem(code)}catch{}
+}
 function configurePicker(){
+ const lastRoom=stored('lastRoom')
+ if(!inviteCode()&&/^[BCDFGHJKLMNPQRSTVWXYZ]{4}$/.test(lastRoom)&&stored('seat-'+lastRoom)){
+  $('modes').insertAdjacentHTML('afterend',`<a class=plain href="/r/${lastRoom}${debugQuery}">Rejoin ${lastRoom} →</a>`)
+ }
  $('modes').innerHTML=location.protocol==='file:'?'<a href="http://localhost:4173/">Open multiplayer</a>':['Solo','Create room','Join room'].map((label,i)=>`<button onclick="mode(${i})">${label}</button>`).join('')
  $('nick').value=nickname
  $('code').value=inviteCode()||''
  $('code').oninput=e=>{
   const raw=e.target.value.toUpperCase()
   e.target.value=raw.match(/\/R\/([A-Z]{4})/)?.[1]||raw.replace(/[^A-Z]/g,'').slice(0,4)
+  refreshPicks(true)
  }
  for(const input of [$('nick'),$('code')])input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('launch').click()}
  mode(inviteCode()?2:0)
@@ -38,84 +182,266 @@ function configurePicker(){
   try{localStorage.setItem('nickname',name)}catch{}
   who=picked
   if(!modeId){
-   if(inviteCode())history.replaceState(null,'','/')
+   if(inviteCode())history.replaceState(null,'','/'+debugQuery)
    return start()
   }
-  connect({type:modeId===1?'create':'join',code,name,character:who})
+  const token=modeId===2&&stored('seat-'+code)
+  if(token)return connect({type:'resume',code,token})
+  connect({type:modeId===1?'create':'join',code,name,character:who,board:modeId===1?selectedBoard:undefined,items:modeId===1?createItems:undefined})
  }
 }
 function openInvite(){
  start();setup(true)
  const code=inviteCode()
- let token
- try{token=sessionStorage.getItem(code)}catch{}
+ let token=stored('seat-'+code)
+ if(!token)try{token=sessionStorage.getItem(code)}catch{}
  if(token)connect({type:'resume',code,token})
 }
 function transmit(data){
- if(online?.socket.readyState===1)online.socket.send(JSON.stringify({seq:online.seq,...data}))
+ if(online?.socket.readyState!==1)return false
+ online.socket.send(JSON.stringify({seq:online.seq,roundId:online.roundId,requestId:++online.requestId,...data}))
+ return true
 }
-function confirmLeave(){
- if(!online.token||confirm('Leave this room? You’ll give up your seat.')){
-  transmit({type:'leave'})
-  try{sessionStorage.removeItem(online.code)}catch{}
+// Compare monotonic clocks. Prefer recent samples with low round-trip delay.
+function serverTime(){return performance.now()+online.offset}
+function sampleClock(){
+ if(online?.connected)transmit({type:'clock',sent:performance.now()})
+}
+function updateClock(room,data){
+ const now=performance.now(),delay=now-data.sent
+ room.samples.push({delay,offset:data.serverTime-(now+data.sent)/2})
+ if(room.samples.length>5)room.samples.shift()
+ room.offset=room.samples.reduce((a,b)=>a.delay<b.delay?a:b).offset
+}
+setInterval(()=>{
+ if(!online?.connected||document.hidden)return
+ if(performance.now()-online.lastSeen>15000)return reconnect()
+ sampleClock()
+},5000)
+function reconnect(){
+ if(!online?.token||online.finished||online.handoff)return
+ const room=online
+ clearTimeout(room.retry)
+ room.connected=false
+ $('connection').textContent='Reconnecting…'
+ room.socket.close()
+ connect({type:'resume',code:room.code,token:room.token})
+}
+function wake(){
+ if(!online?.token||online.finished||online.handoff||document.hidden)return
+ if(!online.connected||online.socket.readyState!==1||performance.now()-online.lastSeen>10000)return reconnect()
+ online.samples=[]
+ sampleClock();transmit({type:'sync'})
+}
+window.addEventListener('online',wake)
+window.addEventListener('pageshow',e=>{if(e.persisted)wake()})
+window.addEventListener('pagehide',()=>{if(online?.connected)transmit({type:'away'})})
+function stopOutageNotice(room){
+ clearTimeout(room.outage)
+ room.outage=null
+ $('offline').close()
+}
+let codeTimer
+function showRoomTools(code=''){
+ clearTimeout(codeTimer)
+ $('copyCode').classList.remove('copied')
+ $('roomTools').hidden=!code
+ $('roomCode').textContent=code
+ $('codeLabel').textContent='Room'
+ $('copyCode').setAttribute('aria-label','Copy room code '+code)
+ document.querySelector('.restart').hidden=!!code
+}
+async function copyRoomCode(){
+ const code=$('roomCode').textContent
+ if(!code)return
+ let label='Copied'
+ try{await navigator.clipboard.writeText(code)}
+ catch{
+  const selection=window.getSelection()
+  selection.selectAllChildren($('roomCode'))
+  label='Copy'
+  try{if(document.execCommand('copy')){selection.removeAllRanges();label='Copied'}}catch{}
+ }
+ if(code!==$('roomCode').textContent)return
+ $('codeLabel').textContent=label
+ clearTimeout(codeTimer)
+ $('copyCode').classList.toggle('copied',label==='Copied')
+ codeTimer=setTimeout(()=>{
+  $('codeLabel').textContent='Room'
+  $('copyCode').classList.remove('copied')
+ },1800)
+}
+function backToStart(){
+ if(online){
+  stopOutageNotice(online)
+  clearTimeout(online.retry)
   online.socket.close()
   online=null
-  location.replace('/')
  }
+ $('guide').close();$('levelEditor').close();$('itemSettings').close();$('profile').close()
+ $('roundStatus').hidden=true
+ history.replaceState(null,'','/'+debugQuery)
+ $('connection').textContent=''
+ showRoomTools()
+ start();setup(true)
+}
+function showOutage(){
+ const panel=$('offline')
+ const unreachable=navigator.onLine&&performance.now()-online.disconnectedAt>=15000
+ $('offlineTitle').textContent=unreachable?'Can’t reach the server':'Connection lost'
+ $('offlineMessage').textContent=unreachable?'Still trying. You can also choose Rejoin later if the room is open.':'Reconnecting automatically…'
+ if(!panel.open)panel.showModal()
+}
+function watchOutage(room){
+ if(room.outage)return
+ room.disconnectedAt=performance.now()
+ room.outage=setTimeout(()=>{
+  if(online!==room||room.connected||room.handoff||series.complete)return
+  showOutage()
+  room.outage=setTimeout(()=>{
+   if(online===room&&$('offline').open)showOutage()
+  },13000)
+ },2000)
+}
+function confirmLeave(){
+ if(!online||online.finished)return backToStart()
+ const racing=online.roundId!==undefined&&!series?.complete
+ $('leaveDetail').textContent=racing?'A bot will take your place. You won’t be able to rejoin this game.':
+  online.host===online.id&&online.members.some(m=>m.id!==online.id&&m.online&&!m.bot)?'Another player will become host.':'You’ll return to the start screen.'
+ const prompt=$('leavePrompt')
+ prompt.returnValue=''
+ const room=online
+ prompt.onclose=()=>{
+  if(prompt.returnValue!=='leave'||online!==room)return
+  transmit({type:'leave'})
+  forgetRoom(room.code)
+  clearTimeout(room.retry)
+  room.socket.close()
+  online=null
+  location.replace('/'+debugQuery)
+ }
+ prompt.showModal()
 }
 function connect(request){
- const socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host)
- const room=online??={busy:true}
+ stopPicks()
+ const socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/'+debugQuery)
+ const room=online??={busy:true,requestId:0,attempt:0}
+ if(request.type==='resume')Object.assign(room,{token:request.token,code:request.code})
  room.socket=socket
  if($('launch')){
   $('problem').textContent=request.type==='resume'?'Reconnecting…':'Connecting…'
   $('modal').querySelectorAll('input,button,select').forEach(b=>b.disabled=true)
  }
  const timeout=setTimeout(()=>{if(!room.connected)socket.close()},7000)
- socket.onopen=()=>transmit(request)
+ socket.onopen=()=>{if(online?.socket===socket)transmit({...request,key:stored('playerKey')})}
+ function closed(unavailable){
+  stopOutageNotice(room)
+  clearTimeout(timeout)
+  socket.close()
+  showRoomTools()
+  if(room.code)forgetRoom(room.code)
+  $('connection').textContent=''
+  if(room.roundId!==undefined&&series.complete){
+   room.connected=false;room.finished=true
+   updateRematch()
+   return
+  }
+  online=null
+  started=false
+  $('roundStatus').hidden=true
+  clearResults();clearItems();$('levelEditor').close();$('itemSettings').close();$('profile').close()
+  $('confetti').replaceChildren()
+  popup(`<div class=brand><i></i>Tumble Track</div>
+   <h2>${unavailable?'Server unavailable':'This room has closed'}</h2>
+   <p>${unavailable?'Play solo or try multiplayer later.':'Create a new room and share its code to race again.'}</p>
+   <button class=primary onclick="backToStart()">Back to start</button>`)
+  $('modal').className='roomClosed'
+  $('modal').querySelector('button').focus()
+ }
  function fail(message,expired=false){
+  showRoomTools()
+  stopOutageNotice(room)
   online=null
   socket.close()
-  if(expired)try{sessionStorage.removeItem(request.code)}catch{}
-  if(!$('launch'))return location.replace('/')
+  if(expired)forgetRoom(request.code)
+  if(!$('launch')){
+   $('roundStatus').hidden=true
+   started=false;clearResults();$('levelEditor').close();$('itemSettings').close();$('profile').close()
+   popup('<h2>Room closed</h2><p id=failedRoom></p><a href="/">Back to start</a>')
+   $('failedRoom').textContent=message
+   $('modal').oncancel=e=>e.preventDefault()
+   return
+  }
   $('modal').querySelectorAll('input,button,select').forEach(b=>b.disabled=false)
   $('problem').textContent=message
+  refreshPicks()
  }
  socket.onclose=e=>{
   clearTimeout(timeout)
   if(online?.socket!==socket)return
+  if(room.finished)return
+  if(e.code===4010)return closed(true)
   if(e.code===4001)return fail('Your seat is open in another tab.')
-  if(!room.token)return fail('Could not connect. Reload to retry.')
+  if(e.code===4004){forgetRoom(room.code);return fail('You were removed from the lobby.')}
+  if(e.code===4003){
+   started=false;clearTimeout(scoreTimer)
+   room.connected=false;room.handoff=true
+   $('guide').close();$('levelEditor').close();$('itemSettings').close();$('profile').close()
+   popup('<h2>A bot took over</h2><p>Rejoin anytime to take back control.</p><button class=primary id=reclaim>Rejoin race</button><button class=plain onclick="confirmLeave()">Leave</button>')
+   $('modal').className='lobby'
+   $('reclaim').onclick=()=>{room.handoff=false;reconnect()}
+   return
+  }
+  if(!room.token)return navigator.onLine?closed(true):fail('You’re offline. Check your connection and try again.')
   room.connected=false
   $('connection').textContent='Reconnecting…'
   if($('lobbyStatus'))$('lobbyStatus').textContent='Reconnecting…'
   if($('startRoom'))$('startRoom').disabled=true
   if(started&&!frame)draw()
-  setTimeout(()=>{if(online===room)connect({type:'resume',code:room.code,token:room.token})},1200)
+  watchOutage(room)
+  room.retry=setTimeout(()=>{if(online===room)reconnect()},Math.min(6000,700*2**room.attempt++))
  }
  socket.onmessage=e=>{
   if(online?.socket!==socket)return
+  room.lastSeen=performance.now()
   const data=JSON.parse(e.data)
   switch(data.type){
+  case 'noRematch':
+   room.noRematch=true
+   updateRematch()
+   break
   case 'error':
-   if(!room.connected)return fail(data.message,request.type==='resume')
+   if(data.reason==='roomGone')return closed(false)
+   if(!room.connected){
+    fail(data.message,request.type==='resume')
+    if(data.taken)markTaken(data.taken)
+    return
+   }
    if($('lobbyStatus'))$('lobbyStatus').textContent=data.message
    else $('connection').textContent=data.message
    break
+  case 'clock':updateClock(room,data);break
   case 'seat':
+   stopOutageNotice(room)
    clearTimeout(timeout)
-   Object.assign(room,data,{connected:true})
-   try{sessionStorage.setItem(room.code,room.token)}catch{}
-   history.replaceState(null,'','/r/'+room.code)
+   Object.assign(room,data,{connected:true,requestId:data.lastRequest,attempt:0,samples:[],offset:undefined})
+   sampleClock()
+   remember('playerKey',room.key)
+   remember('seat-'+room.code,room.token)
+   remember('lastRoom',room.code)
+   if(document.hidden)transmit({type:'away'})
+   history.replaceState(null,'','/r/'+room.code+debugQuery)
    $('connection').textContent=''
-   document.querySelector('.restart').textContent='Leave room'
+   showRoomTools(room.code)
    started=false
    break
   case 'lobby':showLobby(data);break
+  case 'presence':presenceChanged(data);break
   case 'state':receiveState(data);break
+  case 'itemRejected':draw();break
   case 'turn':
    if(data.seq===room.seq){
-    frame=null;events=[];$('splash').replaceChildren()
+    frame=null;events=[]
     setOnlineGame(data)
     unlockTurn(data)
    }
@@ -123,30 +449,70 @@ function connect(request){
   }
  }
 }
-function showLobby({members,host,rounds}){
- const mine=host===online.id,enough=members.filter(m=>m.bot||m.online).length>=2
+function refreshRepick(){
+ const select=$('repick')
+ for(const option of select.options){
+  const id=+option.value
+  option.disabled=online.members.some(m=>m.id!==online.id&&m.character===id)
+  option.textContent=racers[id][0]+' · '+abilities[id]+(option.disabled?' (taken)':'')
+ }
+ if(select.selectedOptions[0]?.disabled){
+  select.value=member(online.id).character
+  $('profileError').textContent='That racer was just taken. Choose another.'
+ }
+}
+function showLobby({members,host,rounds,items:rules,board,seq}){
+ if(online.roundId!==undefined)$('guide').close()
+ if(online.roundId!==undefined){
+  clearResults();clearItems();$('profile').close()
+ }
+ started=false
+ Object.assign(online,{members,host,items:rules,board,roundId:undefined,seq,nextRoundAt:0})
+ if($('profile').open&&$('repick'))refreshRepick()
+ $('roundStatus').hidden=true
+ const mine=host===online.id,enough=members.length>=2
+ const expanded=$('options')?.open&&$('modal').classList.contains('lobby')
+ const scroll=expanded?$('modal').scrollTop:0
  function seatAction(m){
   if(m.bot&&mine)return `<button class=plain aria-label="Remove ${m.name}" onclick="transmit({type:'removeBot',id:${m.id}})">Remove</button>`
-  return `<small>${m.bot?'Bot':!m.online?'Offline':m.id===host?'Host':''}</small>`
+  const status=m.bot?'Bot':!m.online?'Away':m.id===host?'Host':''
+  const action=m.id===online.id?'<button class=plain onclick="editProfile()">Edit</button>':mine?`<button class=plain onclick="removePlayer(${m.id})">Remove</button>`:''
+  return `<small>${status}</small>${action}`
  }
- popup(`<div class=brand><i></i>Tumble Track</div>
+ popup(`<div class=bar><div class=brand><i></i>Tumble Track</div><button class=plain onclick="confirmLeave()">Leave</button></div>
  <small>Room code</small><h2>${online.code}</h2>
- <div class=invite><input readonly aria-label="Invite link" id=invite onclick="this.select()"><button onclick="copyInvite(this)">Copy link</button></div>
- <div class=seats>${members.map(m=>`<div>${face(m)}<b>${m.name}${m.id===online.id?' · You':''}<small>${racers[m.character][0]}</small></b>${seatAction(m)}</div>`).join('')}</div>
- ${mine&&members.length<6?`<button id=addRoomBot onclick="transmit({type:'addBot'})">+ Add bot</button>`:''}
- <small id=lobbyStatus>${members.length}/6 racers · ${rounds} rounds${mine?'':' · Waiting for host'}</small>
- ${mine?'<button class=primary id=startRoom '+(enough?'':'disabled')+'>Start race →</button>':''}
- <button class=plain onclick="confirmLeave()">Leave room</button>`)
+ <div class=invite><input hidden readonly aria-label="Invite link" id=invite onclick="this.select()"><button onclick="copyInvite(this)">Copy invite link</button></div>
+ <div class=seats>${members.map(m=>`<div>${face(m)}<b>${m.name}${m.id===online.id?' · You':''}<small>${racers[m.character][0]} · ${abilities[m.character]}</small></b>${seatAction(m)}</div>`).join('')}</div>
+ ${mine&&members.length<maxPlayers?`<button id=addRoomBot onclick="transmit({type:'addBot'})">+ Add bot</button>`:''}
+ ${mine?'<details class=options id=options><summary>Game settings <small id=optionInfo></small></summary>':''}
+ <div id=lobbyBoard></div><div id=lobbyRules></div>${mine?'</details>':''}
+ <button class=plain onclick="rules()">How to play</button>
+ <small id=lobbyStatus>${members.length}/${maxPlayers} racers · ${rounds} rounds${mine?'':' · Waiting for host'}</small>
+ ${mine?(enough?'<div class=launchBar><button class=primary id=startRoom>Start race →</button></div>':'<p class=waiting>Invite a friend or add a bot to start.</p>'):''}`)
  $('modal').className='lobby'
- if(mine)$('startRoom').onclick=()=>transmit({type:'start'})
- const link=new URL(location.href)
+ if(!mine){$('levelEditor').close();$('itemSettings').close()}
+ if(mine)boardOption($('lobbyBoard'),board)
+ else $('lobbyBoard').textContent='Board · '+boardName(board)
+ renderItemOptions($('lobbyRules'),rules,mine)
+ if(mine){
+  $('options').open=!!expanded
+  updateOptions()
+  $('modal').scrollTop=scroll
+ }
+ if(mine&&enough)$('startRoom').onclick=()=>transmit({type:'start'})
+ const link=new URL('/r/'+online.code,location.origin)
  if(['localhost','127.0.0.1','[::1]'].includes(link.hostname))link.hostname=online.lanHost
  $('invite').value=link.href
 }
 async function copyInvite(button){
  const input=$('invite')
  try{await navigator.clipboard.writeText(input.value);button.textContent='Copied!'}
- catch{input.select();button.textContent=document.execCommand('copy')?'Copied!':'Select & copy'}
+ catch{
+  input.hidden=false
+  input.select()
+  if(document.execCommand('copy')){input.hidden=true;button.textContent='Copied!'}
+  else button.textContent='Select & copy'
+ }
 }
 function setOnlineGame(s){
  game=Object.assign(Object.create(Race.prototype),s.game)
@@ -154,48 +520,133 @@ function setOnlineGame(s){
  choice=game.current===me?s.choice:null
 }
 function receiveState(s){
- const first=online.seq===undefined||s.rounds.length!==series.rounds.length||!s.game.moves&&game.over
+ const joining=!started||online.seq===undefined
+ const first=s.roundId!==online.roundId||s.rounds.length!==series.rounds.length
+ if(first){lastTurn=null;$('profile').close();$('guide').close()}
  if(first||$('modal').classList.contains('lobby')||$('launch')){
-  clearResults();closeDialog();$('modal').replaceChildren()
+  $('levelEditor').close();$('itemSettings').close();clearItems();clearResults();closeDialog();$('modal').replaceChildren()
   $('confetti').replaceChildren();demo=false;scoreDemo=false
  }
- online.host=s.host;online.seq=s.seq;online.busy=s.busy
+ online.offset??=s.serverTime-performance.now()
+ Object.assign(online,{roundId:s.roundId,host:s.host,members:s.members,seq:s.seq,busy:s.busy,nextRoundAt:s.nextRoundAt})
+ updateRoundStatus()
  setOnlineGame(s)
  series=new Series(game.players.map(p=>p.id),s.limit)
  series.rounds=s.rounds
  events=s.events;frame=null;started=true
- $('splash').replaceChildren()
- if(events.length&&!document.hidden)return nextFrame()
- events=[]
- if(s.busy){announce('');draw();return playbackDone()}
+ if(s.busy){
+  const step=events[0]
+  // A returning player has no reliable previous board to animate a hop from.
+  if(document.hidden||serverTime()>=s.deadline||(joining&&step.kind==='hop')){
+   events=[];clearItems();announce('');draw();return
+  }
+  // Seek only animations created by this step. The server sends the next
+  // position even if this tab can't finish rendering the current one.
+  const previous=new Set(document.getAnimations())
+  nextFrame()
+  const elapsed=Math.max(0,serverTime()-step.startsAt)
+  for(const animation of document.getAnimations()){
+   if(!previous.has(animation))animation.currentTime=elapsed
+  }
+  return
+ }
  if(game.over){
   started=false
-  if(document.body.classList.contains('results'))return
+  if(document.body.classList.contains('results')){updateRematch();return}
+  if(joining&&series.complete)return allAwards()
+  if(joining&&!series.complete){tally();finishTally();return}
   draw();showWinner(game.standings()[0])
   clearTimeout(scoreTimer)
-  scoreTimer=setTimeout(()=>{if(!$('modal').open)tally()},3000)
+  scoreTimer=setTimeout(showTally,3000)
  }else unlockTurn(s)
 }
-function playbackDone(){
- if(!online.busy)return
- transmit({type:'ack'})
-}
 function unlockTurn(s){
- online.busy=false;online.until=performance.now()+s.remaining
- left=s.remaining/1000
+ clearItems()
+ online.busy=false;online.deadline=s.deadline
+ left=(s.deadline-serverTime())/1000
  announce(choice===null?'':resultHTML(me.id,choice,false))
  draw()
 }
-function onlineRoll(three){
+function onlineRoll(flip,steady,retry=false){
  if(!online.connected||online.busy||game.current!==me)return
  online.busy=true
- transmit({type:'roll',three})
+ transmit({type:'roll',flip,steady,retry})
  draw()
 }
+function onlineItem(i,button){
+ const shown=frame?.players.find(p=>p.id===me.id)||me
+ const item=shown.bag[i]
+ if(!online.connected||!item||button.disabled)return
+ button.disabled=true
+ transmit({type:'item',index:i,item,itemId:shown.itemIds[i],targetId:item==='Dizzy Leader'?game.active()[0].id:undefined})
+}
 document.addEventListener('visibilitychange',()=>{
- if(!online?.connected||!started)return
- if(document.hidden&&frame){
-  events=[];frame=null;$('splash').replaceChildren()
-  playbackDone()
- }else if(!document.hidden)transmit({type:'sync'})
+ if(!online){if(!document.hidden)refreshPicks();return}
+ if(document.hidden)transmit({type:'away'})
+ else wake()
 })
+
+function member(id){return online?.members?.find(m=>m.id===id)}
+function removePlayer(id){
+ const action=online.roundId===undefined?'Remove this player from the lobby?':'Give this seat to a bot? The player can rejoin and take control again.'
+ if(confirm(action)){
+  transmit({type:'kick',id})
+  if(online.roundId!==undefined)closeDialog()
+ }
+}
+function editProfile(){
+ const mine=member(online.id),lobby=online.roundId===undefined
+ $('profile').innerHTML=`<form id=profileForm><h2>Edit player</h2>
+ <label>Nickname<input required id=rename autocomplete=nickname value="${mine.name}"></label>
+ ${lobby?`<label>Racer<select id=repick>${racers.map(([name],id)=>`<option value="${id}" ${mine.character===id?'selected':''}>${name} · ${abilities[id]}</option>`).join('')}</select></label>`:''}
+ <small role=alert id=profileError></small>
+ <div class=bar><button type=button class=plain onclick="$('profile').close()">Cancel</button><button class=primary>Save</button></div></form>`
+ if(lobby)refreshRepick()
+ $('profileForm').onsubmit=e=>{
+  e.preventDefault()
+  const name=$('rename').value.trim()
+  if(!name||Array.from(name).length>24){$('profileError').textContent='Choose a name of 1–24 characters.';return}
+  if(!online.connected){$('profileError').textContent='Reconnecting…';return}
+  transmit({type:'profile',name,character:lobby?+$('repick').value:undefined})
+  nickname=name;remember('nickname',name)
+  $('profile').close()
+  if(!lobby)closeDialog()
+ }
+ $('profile').showModal()
+}
+function presenceChanged(data){
+ const oldHost=online.host
+ Object.assign(online,{host:data.host,members:data.members,nextRoundAt:data.nextRoundAt})
+ if(online.roundId===undefined)return
+ for(const list of [game.players,frame?.players,...series.rounds.map(r=>r.rows)]){
+  for(const p of list||[])p.name=member(p.id)?.name??p.name
+ }
+ if(oldHost!==data.host){
+  $('debugButton').hidden=!canDebug()
+  if($('modal').classList.contains('debugMenu')&&data.host!==online.id)closeDialog()
+ }
+ renderScores(frame?.players||game.standings(),frame?player(frame.actor):game.current,game.over&&!online.busy)
+ updateRoundStatus()
+ updateRematch()
+}
+function updateRoundStatus(){
+ const status=$('roundStatus')
+ status.hidden=!online?.nextRoundAt
+ if(status.hidden)return
+ const seconds=Math.max(0,Math.ceil((online.nextRoundAt-serverTime())/1000))
+ $('roundText').textContent=seconds?'Next round in '+seconds+'s':'Starting next round…'
+ $('startNextRound').hidden=online.host!==online.id
+ $('startNextRound').disabled=!online.connected||!seconds
+}
+$('startNextRound').onclick=()=>{
+ if(online?.connected&&online.nextRoundAt&&online.host===online.id)transmit({type:'nextRound'})
+}
+setInterval(()=>{if(online?.nextRoundAt)updateRoundStatus()},250)
+function updateRematch(){
+ const controls=$('rematch')
+ if(!controls||!online)return
+ if(online.finished||online.noRematch){controls.textContent=online.finished?'Room closed.':'';return}
+ const host=member(online.host)
+ controls.innerHTML=online.host===online.id?'<button class=primary onclick="transmit({type:\'rematch\'})">Play again</button>':
+  `<small>${host?host.name+' can start a rematch.':'Choosing a host…'}</small>`
+}

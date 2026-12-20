@@ -25,9 +25,11 @@ dialog>.primary{margin-top:10px;width:100%}
 .picker .brand{font-size:19px;gap:8px;letter-spacing:-.9px}
 .brand i{width:24px;height:18px;background-size:12px 12px}
 .picker h2{font-size:clamp(32px,5vw,52px);letter-spacing:-2px;margin:25px 0}
-.picks{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.picks{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:7px}
+.pick{grid-column:span 2}
+@media(min-width:791px){.pick:nth-child(10){grid-column:2/span 2}}
 .pick{position:relative;padding:15px 8px 12px;border:2px solid transparent;background:color-mix(in srgb,var(--tone) 32%,white);border-radius:21px}
-.pick small{font-size:clamp(11px,1.6vw,13px);font-weight:600;margin-top:2px;letter-spacing:-.25px}
+.pick small{display:block;text-wrap:balance;font-size:clamp(11px,1.6vw,13px);font-weight:600;margin-top:2px;letter-spacing:-.25px}
 .pick svg{width:88%;max-width:80px;margin:0 auto 10px}
 .pick[aria-pressed=true]{background:var(--tone);border-color:var(--ink);box-shadow:0 4px var(--ink)}
 .pick[aria-pressed=true]:after{content:'✓';display:grid;place-items:center;position:absolute;top:-9px;right:-4px;background:var(--ink);color:white;border-radius:50%;width:26px;height:26px}
@@ -38,10 +40,8 @@ dialog>.primary{margin-top:10px;width:100%}
 .skillBadge b{position:relative;border:2px solid var(--ink);border-radius:24px;background:var(--tone);box-shadow:0 3px var(--ink);padding:4px 19px 5px;font:27px/1.1 'Lilita One',system-ui,sans-serif}
 .skillBadge b:before,.skillBadge b:after{content:'';position:absolute;top:50%;right:calc(100% + 10px);width:22px;height:32px;transform:translateY(-50%);background:var(--tone);mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 32'%3E%3Cpath d='M8 3l11 6M3 16h14M8 29l11-6' fill='none' stroke='black' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}
 .skillBadge b:after{right:auto;left:calc(100% + 10px);transform:translateY(-50%) scaleX(-1)}
-@media(prefers-reduced-motion:no-preference){
  .skillBadge{animation:skillPop .28s ease-out}
  @keyframes skillPop{from{transform:scale(.82)}65%{transform:scale(1.06)}to{transform:scale(1)}}
-}
 #ability span{display:block;font-weight:550}
 #scoreInfo,.row small{color:var(--muted)}
 #launch{max-width:380px;margin:0 auto}
@@ -64,18 +64,18 @@ select{background:transparent;border:1px solid #c1c9bc;padding:7px 11px;margin-l
 aside{margin-top:82px}
 aside .bar{margin:0 4px 14px}
 .row{width:100%;background:transparent;text-align:left;padding:9px 6px;border:0;font-size:14px;min-height:57px}
-.row>small{min-width:14px;text-align:center}
+.racerInfo>small{min-width:14px;text-align:center}
 .row small{font-weight:550;font-size:12px}
 .row svg{width:33px;flex:none}
-.row.active,.row.winner{background:#ffeb9c}
+.row.active{background:#ffeb9c}
 .row .score{margin-left:auto;white-space:nowrap;font-size:12px}
-.row:hover{background:#fff}
+.row:not(.active):hover{background:#fff}
 .restart{margin-top:12px}
 .controls{min-height:86px;justify-content:center;flex-wrap:wrap;padding:12px 0}
 .move{flex-wrap:wrap;justify-content:center}
 .move{flex:1;max-width:380px}
 .move button{flex:1;font-size:19px;min-height:57px;white-space:nowrap}
-#timer{display:inline;font-size:14px;font-weight:650;font-variant-numeric:tabular-nums;padding-left:9px}
+#timer{font-variant-numeric:tabular-nums}
 .results header .plain{display:none}
 @media(max-width:790px){
  main{padding:10px}
@@ -99,13 +99,14 @@ aside .bar{margin:0 4px 14px}
  aside .bar{margin-bottom:6px}
  #list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
  .row{font-size:12px;gap:5px;min-height:44px;padding:6px 3px}
- .row>small{min-width:10px}
+ .racerInfo>small{min-width:10px}
  .row.mine{padding-left:6px}
  .row small,.row .score{font-size:10px}
  .row svg{width:23px}
  .picker{padding:18px 12px}
  .picker h2{margin:16px 0 20px}
- .picks{grid-template-columns:repeat(3,1fr);gap:13px 9px}
+ .picks{grid-template-columns:repeat(8,minmax(0,1fr));gap:10px 6px}
+ .pick:last-child:nth-child(4n+1){grid-column:4/span 2}
  .pick{padding:9px 5px;font-size:14px;border-radius:16px}
  .pick svg{width:56px;margin-bottom:3px}
  #ability{margin:18px auto 10px;font-size:14px;min-height:108px}
@@ -131,7 +132,8 @@ input{font:inherit;font-size:16px;color:inherit;min-width:0;width:100%;padding:9
 .picker h2{font-size:30px;margin:14px auto;letter-spacing:-1px}
 #problem:not(:empty),#connection:not(:empty){padding:8px;color:#a53316;font-weight:bold}
 .lobby{text-align:center}
-.lobby .brand{margin-bottom:24px;font-size:19px}
+.lobby .bar{margin-bottom:16px}
+.lobby .brand{font-size:19px}
 .lobby h2{font-size:42px;letter-spacing:7px}
 .invite button{white-space:nowrap;padding:10px}
 .seats{margin:18px 0}
@@ -140,7 +142,7 @@ input{font:inherit;font-size:16px;color:inherit;min-width:0;width:100%;padding:9
 .seats b{flex:1}
 .seats small{color:var(--muted);font-weight:500}
 dialog,.row span,#results,#cue,#focus,.skill{overflow-wrap:anywhere}
-.row span,.scoreRow>span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.row span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 @media(max-width:380px){.modes button{font-size:12px}.lobby{padding:16px}}
 #debugButton{margin-right:14px}
 .debugMenu .bar h2{margin:0}
@@ -150,6 +152,8 @@ dialog,.row span,#results,#cue,#focus,.skill{overflow-wrap:anywhere}
 #debugInfo,#debugMove{display:flex;align-items:center;gap:12px;margin:14px 0}
 #debugInfo svg{width:42px}
 #debugInfo small,.debugMenu>small{color:var(--muted)}
+.debugItems{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+.debugItems button{padding:9px 4px;font-size:14px;background:#c6f4e4}
 #debugMove{align-items:end;border-top:1px solid #d7ded5;padding-top:12px}
 #debugMove label{flex:1;min-width:0}
 #debugMove button{padding:9px 18px}
@@ -157,3 +161,146 @@ dialog,.row span,#results,#cue,#focus,.skill{overflow-wrap:anywhere}
 #soloBotsRow button,#addRoomBot{padding:7px 13px;border-radius:12px;font-size:14px}
 #removeBot:disabled{opacity:.35}
 #addRoomBot{margin-bottom:12px}
+.ruleLine,.ruleLine label,.masterRule,.itemOptions label{display:flex;align-items:center;gap:12px}
+.ruleLine,.masterRule{justify-content:space-between;font-weight:750}
+.ruleLine{max-width:380px;margin:auto;padding:2px 12px;background:#e9eee4;border-radius:14px}
+.ruleLine button{color:var(--ink)}
+.ruleLine label,.masterRule,.itemOptions label{cursor:pointer}
+#lobbyRules{margin:4px auto 14px;font-size:14px}
+#lobbyRules small{margin-top:4px}
+.switch{appearance:none;display:block;flex:none;width:44px;height:26px;padding:3px;border:0;border-radius:20px;background:#81918c;cursor:pointer}
+.switch:checked{background:#10685a}
+.switch:before{content:'';display:block;width:20px;height:20px;border-radius:50%;background:white;box-shadow:0 1px 2px #0004}
+.switch:checked:before{transform:translateX(18px)}
+#itemSettings{background:var(--paper);padding:20px;width:min(456px,96vw)}
+#itemSettings h2{margin:0}
+.masterRule{margin-top:12px;padding:12px;border-radius:14px;background:#dcece2}
+#enabledCount,.itemOptions small{color:var(--muted)}
+.itemOptions{background:#fffef8;border:1px solid #d8ded4;border-radius:16px}
+.itemOptions label{padding:11px 12px;min-height:62px}
+.itemOptions label+label{border-top:1px solid #e2e5da}
+.itemOptions span{flex:1}
+.itemOptions small{font-size:13px}
+.itemOptions label:has(:not(:checked).switch) .itemIcon{filter:grayscale(1)}
+.itemOptions.inactive{opacity:.69}
+@media(max-width:400px){#itemSettings{padding:14px}.itemOptions label{gap:8px;padding:8px}.ruleLine{gap:4px}}
+#profile label{display:block;margin:12px 0;font-weight:700}
+#profile input,#profile select{display:block;width:100%;margin:5px 0;font-size:16px}
+#profileError{color:#a53316;margin-bottom:12px}
+#roundStatus:not([hidden]){display:flex;align-items:center;justify-content:center;gap:14px;margin:10px auto;font-size:15px}
+
+#startNextRound{font-size:14px;padding:8px 12px;background:var(--sun);box-shadow:0 2px var(--ink)}
+.seats button{flex:none}
+#rematch small{font-weight:700}
+@media(max-width:460px){#roundStatus:not([hidden]){font-size:13px;gap:8px}.seats>div{gap:6px}.seats button{font-size:13px}}
+:is(.roomClosed,#offline){text-align:center}
+:is(.roomClosed,#offline) h2{margin:18px 0 6px}
+:is(.roomClosed,#offline) p{color:var(--muted);margin:0 0 12px}
+
+/* Keep tile help outside the clipped animation layer. */
+button.tile{appearance:none;border:0;text-align:left;align-items:stretch}
+button.tile:hover:not(:disabled){filter:none}
+@media(hover:hover){button.tile:hover{box-shadow:0 4px #0005,inset 0 0 0 3px #17333166}}
+button.tile[aria-expanded=true],button.tile:focus-visible{outline:3px solid #ffde53;outline-offset:2px}
+#tileInfo{position:relative;width:min(100%,540px);margin:0 auto 12px;padding:12px 40px 12px 12px;border:2px solid var(--ink);background:#fffef8;border-radius:17px;box-shadow:0 3px var(--ink);text-align:left}
+#tileInfo>button{position:absolute;top:0;right:0;font:24px/1 system-ui;width:40px;height:40px;padding:0}
+#tileText{display:flex;align-items:center;gap:12px;line-height:1.3}
+.tileBadge{display:grid;place-items:center;flex:none;width:44px;height:48px;border-radius:10px;background:var(--tileTone);border:2px solid var(--ink);font-size:21px;font-weight:900}
+.tileBadge .dizzySymbol{width:30px}
+#tileText p{font-size:14px;margin:3px 0 0}
+
+.dizzyTerm{color:#6925a6;font-weight:900}
+#cue .badge .dizzyTerm{color:#e0bcff}
+.racerHeading,#playerEffects>div{display:flex;align-items:center;gap:12px}
+.racerHeading svg{width:58px;flex:none}
+.racerHeading h2{margin:0;line-height:1.15}
+.racerHeading small{font-size:14px;color:var(--muted);margin-top:3px}
+.racerHeading{padding:0 32px 16px 0;border-bottom:1px solid #dee3dc}
+.closeRacer{position:absolute;top:12px;right:10px;width:44px;height:44px;font:26px/1 system-ui;padding:0}
+.closeRacer:hover{background:#edf1ea;text-decoration:none}
+.racerDetails .skillTitle{font-size:21px;line-height:1.15;letter-spacing:-.5px}
+.skillDescription{margin:4px 0 0}
+.racerDetails #playerEffects:last-child{margin-bottom:0}
+#playerEffects>p{color:var(--muted)}
+.effectHeading{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin:20px 0 6px}
+#playerEffects{margin-bottom:10px}
+#playerEffects>div{padding:12px;border-radius:14px;margin:6px 0;align-items:flex-start}
+#playerEffects .penalty{background:#efe5ff}
+#playerEffects .bonus{background:#dcf5e9}
+#playerEffects i{width:28px;height:28px;flex:none}
+#playerEffects p{font-size:14px;margin:2px 0 0}
+
+/* Level picker and route markers */
+#boardOption,#lobbyBoard{margin:6px auto}
+#levelEditor{width:min(660px,97vw);padding:22px}
+#levelEditor h2{margin:0}
+.presets,#levelTools{display:flex;gap:6px;flex-wrap:wrap}
+.presets{margin:10px 0 14px}
+.presets button,#levelTools button{font-size:14px;padding:8px 12px;border-radius:11px}
+.presets button[aria-pressed=true]{background:var(--ink);color:white}
+#levelGrid{gap:13px 5px}
+#levelGrid .tile{height:clamp(68px,10vh,91px);padding:4px}
+#levelGrid .tile strong{font-size:15px;line-height:1.05}
+#levelGrid .tile:disabled{opacity:.58}
+#levelGrid .tile[aria-pressed=true]{outline:3px solid #ffda48;outline-offset:1px}
+#levelGrid .validEnd{box-shadow:inset 0 0 0 3px #098863;outline:2px solid #9fffc4}
+#levelTools{margin-top:14px}
+#levelTools button{padding:8px 9px}
+#levelTools>b{width:100%;margin-bottom:3px}
+#levelTools button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ink)}
+#levelHint{margin:12px 0 4px;font-size:14px;color:var(--muted)}
+.tool.up{background:#9ce9b4}
+.tool.down{background:#ffa48d}
+.tool.box{background:#ffda55}
+.tool.dizzy{background:#ceb5ff}
+.ladder{background:#b1ead5}
+.snake{background:#ffc7d3}
+.linkLabel{white-space:nowrap;font-weight:900;letter-spacing:-.06em}
+.links{width:100%;height:100%;position:absolute;inset:0;z-index:1;pointer-events:none;overflow:visible}
+.links .riding{filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 3px #fc0)}
+@media(max-width:540px){
+ #levelEditor{padding:14px 10px}
+ #levelEditor h2{font-size:21px}
+ #levelEditor .board{padding:8px}
+ #levelGrid{gap:11px 4px}
+ #levelGrid .tile{padding:3px}
+ #levelGrid .flag strong,#levelGrid [data-x="0"] strong{font-size:10px}
+ .presets button,#levelTools button{padding:8px;font-size:13px}
+}
+/* Leave the tile numbers readable where a route crosses the label. */
+.track:has(.links) .tile>small,.track:has(.links) .tile>strong{text-shadow:0 0 2px white,0 0 4px white}
+.linkLabel{display:inline-block;line-height:1.15;background:#fffef8;border-radius:5px;padding:1px 3px}
+#levelGrid .tile.box.inactive{background:#fffcee}
+#levelGrid .tile.box.inactive strong{color:#89774a;text-decoration:line-through}
+.controls .charlieActions{flex-basis:100%;display:grid;grid-template-columns:4fr auto 1.3fr;gap:8px;align-items:stretch}
+.actionHeading{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;font-size:15px}
+.actionHeading .turnTimer{padding:2px 9px;border-radius:12px;background:#e3e9de;font-size:13px}
+.steadyMoves{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.charlieActions button{display:grid;place-items:center;gap:3px;padding:6px 3px 7px;border:2px solid var(--ink);box-shadow:0 3px var(--ink)}
+.steadyMoves button{background:#eee8ff}
+.charlieActions small{font-size:13px;line-height:1.2}
+.steadyMoves svg{width:29px;height:29px}
+.actionOr{align-self:center;font-size:14px;font-weight:700;color:var(--muted)}
+@media(max-width:360px){
+ .controls .charlieActions,.steadyMoves{gap:5px}
+ .charlieActions small{font-size:12px}
+}
+
+#boardOption .ruleLine,#lobbyBoard .ruleLine{cursor:pointer}
+
+.raceGoal{font-size:14px;color:var(--muted);text-wrap:balance}
+#raceGoal{padding-top:5px}
+.raceGoal b{color:var(--ink)}
+.picker .raceGoal{margin-top:6px}
+.results #raceGoal{display:none}
+#focus small{font-size:14px;letter-spacing:0;font-weight:550}
+.controls .turnActions{flex-basis:100%;gap:7px}
+.turnActions .actionHeading{flex-basis:100%}
+.turnActions button small{font-size:12px;font-weight:600}
+.actionHeading .turnTimer{white-space:nowrap;font-weight:650}
+@media(max-width:480px){
+ .raceGoal{font-size:13px}
+ #focus small{font-size:13px}
+ .actionHeading{font-size:14px}
+ .actionHeading .turnTimer{font-size:12px;padding:3px 6px}
+}

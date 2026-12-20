@@ -1,0 +1,12 @@
+*
+!package.json
+!package-lock.json
+!*.js
+!*.css
+!page.html
+!Dockerfile
+test.js
+*.test.js
+
+!portraits/
+!portraits/*.webp

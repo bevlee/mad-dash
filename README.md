@@ -6,10 +6,91 @@ Run `npm ci` and `npm start` with Node 22 or later. Open http://localhost:4173 o
 
 Choose **Create room**, enter a nickname and choose a racer. Each game lasts three rounds. Share the link or the four-letter code with up to five friends. To enter a code, open **Join room** on the same server. The host can add or remove bots before starting with two to six racers. Solo starts with one bot and allows up to five, including from the built index.html file.
 
-Every seat has its own colour. Players may share nicknames and characters. Names accept up to 24 Unicode code points and are remembered in the browser. Refresh the same tab to recover a seat. The invite link contains only the room code. Anyone with the code can join before the race starts.
+## Players and returning to a race
 
-The server keeps scores, rolls and turn timers in memory. A disconnected lobby host passes control to another connected player. Disconnected lobby seats are held for 45 seconds while others are present. During a race, missed turns roll automatically. Between rounds, all connected players must advance. Empty rooms expire after 15 minutes. Restarting the server clears rooms.
+Multiplayer requires a nickname of 1–24 characters. Players can share names. Each racer can be picked once per room, including bots. Changing racers or leaving the lobby frees the previous pick. Each seat has its own colour. Choose **Edit** in the lobby to change your name or racer. During a race, tap yourself in the standings to change your name.
+
+The server assigns an ID separate from the nickname and seat colour. The browser remembers a private credential and a separate token for each room. Return using the room link or **Rejoin** on the start screen. Opening the seat in another tab transfers control there. Use the same browser profile and site address. Clearing browser data or switching devices loses access. Invite links only contain the room code.
+
+## Room lifecycle
+
+- The host can remove lobby players. During a race, the host can tap another player in the standings and choose **Give seat to bot**. The player can immediately choose **Rejoin race**. Explicitly leaving a race gives up the seat for the rest of that series.
+- When a host leaves, the longest continuously connected active human takes over. Brief disconnects and background tabs get 10 seconds of grace. The new host keeps the role when the old host returns.
+- A disconnected lobby seat is reserved for 45 seconds while others are present, including if the race starts. During play, normal turn timeouts continue. After 30 seconds away, a bot plays the seat until the player returns. A sleeping tab or dropped connection resyncs from the server.
+- The next multiplayer round starts automatically after a 10-second countdown. The host can choose **Start now** to skip the wait for everyone. Final standings lead into individual award reveals, then a summary of everyone’s highlights and records. The host can choose **Play again** to return everyone to the same lobby with the same room code and settings.
+- Requests have a per-seat sequence number. Round IDs and individual item IDs prevent old inputs from using an identical replacement item.
+- Room state stays in one server process. If everyone disconnects, the race pauses for up to 15 minutes. Restarting the server clears all rooms.
+
+## Level editor
+
+Open **Edit board** in Solo, Create room or the host lobby. Pick Classic or Snakes & Ladders, select a tile and choose its effect. To place a ladder, tap a destination in a higher row. For a snake, pick a lower row. Start and Finish can be destinations but never starting points for links. **Use board** applies the changes. The browser remembers one custom layout. Guests see the board name and all three rounds use the same layout.
+
+Froggy leaps 1 tile forward when landing with another racer. A leap skips the printed landing effect. Boxes and peels still apply. Leaps can chain without a fixed limit. Landing again on a tile already resolved in that move ends the chain to prevent loops.
+
+A link activates at the end of a move. Racers skip intervening tiles and resolve the destination normally. A chain cannot activate the same landing effect twice. The editor allows unconventional layouts, including ones that may be difficult or impossible to finish.
+
+Max’s **Double Trouble** doubles signed tile movement, boosts, Power up bonuses, Alice’s push and the Dizzy penalty. Gravity always moves one tile. Die faces and fixed destinations stay unchanged. The minimum regular move is still one tile.
+
+## Items
+
+Items start enabled. Open **Game settings** to change bots, the board or the item pool. In **Create room** or the lobby, the host can switch **Items** on or open **Customise** to choose individual items. Guests see the selection in the lobby. Starting the race locks the settings for all three rounds. Solo also has an optional Items switch. With Items off, box spaces act as regular tiles.
+
+**Grounded** blocks pushes and pulls from other racers until your next turn starts. Activate it before the movement begins, including during the skill announcement. It does not cancel Dizzy, your own movement or tile effects.
+
+With items enabled, crossing a yellow box in either direction grants one eligible item if a slot is free. Carry one item at a time and tap it during any turn. Catch up is limited to the bottom three active racers. If it is the only item selected, racers outside those positions receive nothing.
+
+## Movement timing
+
+Multiplayer uses one server clock per race. The server sends the active step, its start time and its deadline. Ordinary hops take 720 ms, with another 550 ms on the final hop. Each step starts at the previous deadline. A host debug push replaces the current timer and the interrupted move resumes afterwards.
+
+When several players use items at once, each item is consumed once. Movement resolves in server arrival order before the interrupted turn continues.
+
+Open `/?debug` for the Debug menu in solo play or as room host. The flag survives reconnects and is omitted from invitation links. It is a convenience switch, not a private credential.
+
+Clients estimate the server clock using round-trip samples, seek into late animations and skip expired ones. Solo and multiplayer always play full animations, including on devices with reduced motion enabled. The race pauses when everyone disconnects. Solo games keep their local timing.
 
 ## Network
 
 Use a trusted local network. The server listens on all interfaces by default. Set HOST to 127.0.0.1 for local-only testing, or PORT to change the port. When opened via localhost the invite uses the machine's .local hostname. If a device cannot resolve that name, open the game using a reachable LAN address and copy the link from there. Internet play requires hosting with HTTPS and WebSocket support.
+
+## Planned shutdown
+
+Send SIGTERM or SIGINT to the Node server. It closes waiting lobbies and refuses new games and rematches. Active series can finish all three rounds, including reconnects, for up to 12 minutes. If every player disconnects, their game holds shutdown for at most 30 seconds from the disconnect. The process exits early when no games remain. Finished results stay available in the open tab.
+
+Allow 13 minutes for the process manager to stop Node (for systemd, use `TimeoutStopSec=13min`). A shorter timeout can interrupt play. A crash, forced stop or restart loses room state. After 2 seconds of connection trouble, players can keep waiting or return to the start screen without forfeiting their seat. After 15 seconds, an online browser reports that the server is unreachable. Retries continue until the player leaves or the server responds.
+
+## Charlie · Steady
+
+Before rolling, Charlie can choose a base move of 1, 2, 3 or 4 tiles. The buttons show the distance after Power up and Dizzy. Choosing Steady skips the die and does not count toward roll awards. Rolling or running out of time commits to a normal roll.
+
+## Piglet · Dirt Scramble
+
+Piglet gets +2 if no other active player is on the same tile or one tile away when the die is rolled.
+
+## Turtle · Slow and Steady
+
+Turtle rolls 1–4 and adds the number of previous turns taken this round. Rerolls, items and extra movement do not increase the bonus.
+
+## Dane · Sneaky Flip
+
+Roll first, then keep the roll or flip to the opposite face. The pairs are 1 and 6, 2 and 5, and 3 and 4. Power up and Dizzy apply to either face. A manual roll starts a fresh 10-second decision in solo and online races. The timer defaults to the original roll.
+
+## Live standings
+
+Hover, focus or tap an effect icon for details. The gift icon indicates a held item. Opponents see the item type only when it's used. The Power up arrow indicates a movement bonus already in effect, independent of the held item.
+
+## End-of-turn skills
+
+Alice pushes rivals back without advancing herself. Edward pulls rivals one tile closer, then advances one tile per racer actually moved, up to three tiles. Grounded racers and racers already on Edward’s tile do not count.
+
+## Dizzy
+
+On both presets, tiles 7 and 16, banana peels and Dizzy Leader reduce the next regular move by 3 (6 for Max) after bonuses, with a minimum of 1 tile. This includes Charlie’s Steady move and both of Dane’s choices. Repeated hits don’t stack. Boxes only give Cleanse to Dizzy racers. Use it to remove Dizzy before committing to a move. An unused Cleanse expires when the penalty is applied. Dizzy Leader previews its target. If the leader changes before the server receives the action, you keep the item. A hit during an already committed roll applies next turn. Boosts, pushes, leaps, pulls and tile effects keep their full distance.
+
+## Production deployment
+
+[Play online](https://race.bevsoft.com/) or check [server health](https://race.bevsoft.com/healthz). The Kubernetes namespace is `tumble-track`. Traefik handles HTTPS and WebSockets, with the certificate managed by cert-manager.
+
+Run `npm test`, `node build.js`, `kubectl kustomize k8s` and `skaffold diagnose` before releasing. From a clean tagged revision with Docker Hub access to bevdev1, use `skaffold run --kube-context "$CONTEXT"` with the intended cluster context. For a working tree snapshot, supply a unique image tag with `--tag "$TAG"`.
+
+Keep one replica until rooms are shared across processes. Recreate deployments can interrupt new connections while the old pod drains. Deploy between games when possible. A restarted pod cannot restore old rooms.

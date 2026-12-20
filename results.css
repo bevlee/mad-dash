@@ -1,23 +1,28 @@
 #results{display:none}
 .results #results{display:block;max-width:900px;margin:30px auto;text-align:center}
-.results .layout,.results #cue,.results #splash{display:none}
+.results .layout,.results #cue{display:none}
 #results h2{font-size:clamp(28px,5vw,46px);letter-spacing:-.05em;margin:6px 0;outline:none}
 .eyebrow,#results article small{letter-spacing:1.4px;text-transform:uppercase;font-size:12px;font-weight:850;color:#226653}
 #results p{margin:4px 0 18px}
-.scorePair,.awards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.scorePair section,.finalTable,.awards article{border:2px solid #223635;background:#fffdf7;border-radius:20px;box-shadow:0 4px #223635;padding:14px}
-.scorePair section:last-child{background:#194a42}
-.scorePair section:last-child h3{color:white}
-.scorePair h3{margin:0 0 12px}
-.scoreRow{background:#f2f1e8;display:flex;align-items:center;gap:10px;border-radius:13px;height:62px;margin-top:6px;padding:8px 12px;font-weight:760;text-align:left;font-variant-numeric:tabular-nums}
-.scoreRow small{font-size:12px;min-width:20px}
-.scoreRow svg,.roundBreak svg{width:38px}
-.scoreRow b{margin-left:auto;font-size:21px}
-.scoreRow.credited{background:#cef1de}
-.scoreRow.receiving{background:var(--racer);position:relative;z-index:1}
-#results .top,.chip{background:#ffdf60}
-.chip{position:fixed;border-radius:16px;padding:6px 10px;border:2px solid #223635;z-index:5;pointer-events:none}
-#credit{margin-top:22px;font-weight:750}
+.awards{display:grid;gap:16px}
+#roundTally,.finalTable,.awards article{border:2px solid #223635;background:#fffdf7;border-radius:20px;box-shadow:0 4px #223635;padding:14px}
+.roundBreak svg{width:38px}
+#results .top{background:#ffdf60}
+#roundTally{max-width:580px;margin:auto;font-variant-numeric:tabular-nums}
+.tallyRow{display:grid;grid-template-columns:8% minmax(0,1fr) 22% 20%;align-items:center;min-height:58px;padding:5px 4px;font-weight:750}
+.tallyRow+.tallyRow{border-top:1px solid #1733311a}
+.tallyRow>div{display:flex;align-items:center;gap:9px;text-align:left;min-width:0}
+.tallyRow>div span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tallyRow svg{width:36px;flex:none}
+.tallyRow small{color:#00716f}
+.tallyHead{min-height:30px;text-transform:uppercase;letter-spacing:.7px;color:#53665f;font-size:12px}
+.tallyHead span:nth-child(2){text-align:left}
+.earned b{position:relative;display:inline-block;color:#087344;background:#caf5d7;padding:3px 8px;border-radius:10px;font-weight:900;font-size:18px;z-index:1}
+.tallyRow strong{font-size:22px}
+.counting .tallyRow strong{color:#087344;animation:totalPop .4s}
+@keyframes totalPop{40%{transform:scale(1.22)}}
+.settled .tallyRow{grid-template-columns:8% minmax(0,1fr) 20%}
+#credit{margin-top:18px;font-weight:750}
 .actions{margin-top:18px;display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
 .roundBreak{display:flex;align-items:center;gap:4px;padding:10px 8px;border-radius:10px;font-weight:750;border-bottom:1px solid #ddd}
 .roundBreak span{flex:2.6;display:flex;gap:6px;align-items:center;text-align:left}
@@ -29,17 +34,19 @@
 .awards h3{font-size:22px;letter-spacing:-.8px;margin:6px auto}
 #results article p{font-size:14px;margin:4px auto}
 .awards details{font-size:13px}
-@media(prefers-reduced-motion:no-preference){
  .awards article{animation:reveal .38s var(--delay) backwards}
  @keyframes reveal{from{opacity:0;transform:translateY(16px)}}
-}
 @media(max-width:650px){
- .scorePair,.awards{gap:7px}
- .scorePair section,.finalTable,.awards article{padding:6px;border-radius:13px}
- .scoreRow{padding:4px;gap:3px;font-size:12px;height:54px}
- .scoreRow b,.roundBreak strong{font-size:14px}
- .scoreRow small{font-size:10px;min-width:14px}
- .scoreRow svg,.roundBreak svg{width:22px}
+ .awards{gap:7px}
+ #roundTally,.finalTable,.awards article{padding:6px;border-radius:13px}
+ .tallyRow{min-height:47px;font-size:14px}
+ .tallyRow svg{width:26px}
+ .tallyRow>div{gap:5px}
+ .tallyRow strong{font-size:17px}
+ .earned b{font-size:15px;padding:2px 5px}
+ .tallyHead{min-height:26px;font-size:10px}
+ .roundBreak strong{font-size:14px}
+ .roundBreak svg{width:22px}
  .roundBreak{font-size:12px;padding:10px 2px;gap:1px}
  .roundBreak span{flex:3;gap:3px}
  .awards{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:14px}
@@ -62,7 +69,8 @@
 #lineup span{width:38px;border-bottom:4px solid transparent;padding-bottom:4px}
 #lineup .waiting{opacity:.4;filter:grayscale(1)}
 #lineup .current{border-color:#287662}
-@media(prefers-reduced-motion:no-preference){
  .prize{animation:awardUp .48s .4s backwards}
  @keyframes awardUp{from{transform:translateY(100%);opacity:0}to{transform:none;opacity:1}}
-}
+.record{border-top:1px solid #d7ded5;padding-top:10px;margin-top:10px;font-size:14px}
+.awards+.actions{position:sticky;bottom:0;background:var(--paper);border-top:1px solid #d7ded5;padding:12px 0;align-items:center;z-index:1}
+@media(max-width:480px){.awards{grid-template-columns:1fr}.awards+.actions{gap:6px}}
