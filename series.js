@@ -10,7 +10,7 @@ class Series{
  get complete(){return this.rounds.length===this.limit}
  record(race){
   if(!race.over||this.complete||this.rounds.some(r=>r.race===race))return false
-  const rows=race.standings().map(({id,character,name,rank,score,stats,x})=>({id,character,name,rank,score,stats:{...stats,oneShort:Number(x===19)}}))
+  const rows=race.standings().map(({id,character,name,rank,score,stats,x})=>({id,character,name,rank,score,stats:{...stats,finishes:Number(x===20),oneShort:Number(x===19)}}))
   if(rows.length!==this.ids.length||rows.some(p=>!this.ids.includes(p.id)))throw Error('Roster changed')
   this.rounds.push({race,rows})
   return true
@@ -18,13 +18,18 @@ class Series{
  results(credited=this.ids.length){
   const cut=this.ids.length-credited
   const players=this.ids.map(id=>{
-   const stats={wins:0},scores=[],ranks=[],recordRounds={}
+   const stats={wins:0,longestRace:0},scores=[],ranks=[],recordRounds={}
    let total=0
    this.rounds.forEach(({rows},i)=>{
     const index=rows.findIndex(p=>p.id===id),p=rows[index]
     if(i<this.rounds.length-1||index>=cut)total+=p.score
     scores.push(p.score);ranks.push(p.rank)
     if(p.rank===1)stats.wins++
+    const distance=p.stats.forward+p.stats.back
+    if(p.stats.forward-p.stats.back===20&&distance>stats.longestRace){
+     stats.longestRace=distance
+     recordRounds.longestRace=i+1
+    }
     for(const [k,v] of Object.entries(p.stats)){
      if(peaks.has(k)||k==='finishGap'){
       const better=k==='finishGap'?v<stats[k]:v>stats[k]
@@ -45,92 +50,96 @@ class Series{
 const countText=(n,unit)=>n+' '+unit+(n===1?'':'s')
 const tiles=n=>countText(n,'tile')
 const times=n=>n===1?'once':n===2?'twice':n+' times'
-const awards=[
- // Key, title, description, minimum qualifying value, preference.
- ['maxChain','Chaos Theory',n=>'Chained '+n+' effects from one move',2,90],
- ['maxGain','Comeback Kid',n=>'Gained '+countText(n,'place')+' in one turn',2,84],
- ['maxTargets','Collateral Damage',n=>'Affected '+n+' other racers in one turn',2,81],
- ['maxForward','Speed Demon',n=>'Moved forward '+tiles(n)+' in one turn',1,80],
- ['maxBack','Back to Square One',n=>'Moved back '+tiles(n)+' in one turn',1,78],
- ['noProgress','Going Nowhere',n=>'Travelled '+tiles(n)+' in one turn and ended where they started',2,89],
- ['oneShort','So Close',n=>'Ended '+countText(n,'round')+' one tile short of the finish',1,84],
- ['ones','Low Roller',n=>'Rolled a 1 '+times(n),1,78],
- ['sixes','High Roller',n=>'Rolled a 6 '+times(n),1,78],
- ['badTiles','Bad Day',n=>'Hit a backward or Dizzy tile '+times(n),1,64],
- ['pulled','Helping Hand',n=>'Pulled other racers forward '+tiles(n),1,74],
- ['pushed','Public Enemy',n=>'Pushed other racers back '+tiles(n),1,80],
- ['hits','Troublemaker',n=>'Made opponents dizzy '+times(n),1,82],
- ['forcedBack','Punching Bag',n=>'Got pushed back '+tiles(n)+' by other racers',1,68],
- ['targeted','Everyone Hates Me',n=>'Other racers pushed them or made them dizzy '+times(n),2,69],
- ['dizzyHits','Seeing Stars',n=>'Got dizzy '+times(n),1,72],
- ['dizzyLoss','Wobbly Wheels',n=>'Lost '+countText(n,'tile')+' to Dizzy',1,65],
- ['leaps','Leap of Faith',n=>'Leapt over another racer '+times(n),1,75],
- ['forward','Trailblazer',n=>'Travelled '+tiles(n)+' forward',1,34],
- ['back','Bumpy Ride',n=>'Travelled '+tiles(n)+' backward',1,35],
- ['cleanses','Quick Recovery',n=>'Cleared Dizzy '+times(n),1,57],
- ['used','Gadget Fan',n=>'Used '+countText(n,'item'),1,46],
- ['pickups','Treasure Hunter',n=>'Collected '+countText(n,'item'),1,45],
- ['wins','First Across',n=>'Won '+countText(n,'race'),1,40]
+// First eligible title takes precedence. Counts fill in the story, never boost its rank.
+const moments=[
+ ['improved','Finding a Rhythm',(_,p)=>'Improved every round, from '+p.ranks.map(r=>'#'+r).join(' to '),1],
+ ['longestRace','The Scenic Route',n=>'Travelled '+tiles(n)+' to finish a 20-tile race',30],
+ ['maxChain','Chaos Theory',n=>'Chained '+n+' effects from one move',3],
+ ['noProgress','Round Trip',n=>'Travelled '+tiles(n)+' in one turn and ended where they started',6],
+ ['steady','Like Clockwork',(_,p)=>'Placed #'+p.ranks[0]+' in all '+p.ranks.length+' rounds',1],
+ ['finishGap','Photo Finish',n=>'Just '+tiles(n)+' away when the winner crossed',1,1],
+ ['maxGain','Moving Up',n=>'Overtook '+countText(n,'player')+' in one turn',4],
+ ['oneShort','So Close',n=>'Ended '+countText(n,'round')+' one tile short of the finish',1],
+ ['hits','Troublemaker',n=>'Made opponents dizzy '+times(n),2],
+ ['maxTargets','Collateral Damage',n=>'Affected '+n+' other racers in one turn',2],
+ ['maxForward','Speed Demon',n=>'Moved forward '+tiles(n)+' in one turn',10],
+ ['pushed','Public Enemy',n=>'Pushed other players back '+times(n),2],
+ ['average','Small Steps',(n,p)=>'Averaged '+n.toFixed(2)+' across '+p.stats.rolls+' rolls',1,2.5],
+ ['average','On a Roll',(n,p)=>'Averaged '+n.toFixed(2)+' across '+p.stats.rolls+' rolls',4.5],
+ ['maxBack','In Reverse',n=>'Moved back '+tiles(n)+' in one turn',3],
+ ['ones','Low Roller',n=>'Rolled a 1 '+times(n),2],
+ ['sixes','High Roller',n=>'Rolled a 6 '+times(n),2],
+ ['leaps','Leap of Faith',n=>'Leapt over another racer '+times(n),1],
+ ['pulled','Helping Hand',n=>'Pulled other racers forward '+tiles(n),1],
+ ['dizzyHits','Seeing Stars',n=>'Got dizzy '+times(n),1],
+ ['targeted','Centre of Attention',n=>'Other racers pushed them or made them dizzy '+times(n),2],
+ ['forcedBack','Against the Current',n=>'Got pushed back by other players '+times(n),1],
+ ['dizzyLoss','Wobbly Wheels',n=>'Lost '+countText(n,'tile')+' to Dizzy',1],
+ ['badTiles','Obstacle Course',n=>'Hit a backward or Dizzy tile '+times(n),1],
+ ['cleanses','Quick Recovery',n=>'Cleared Dizzy '+times(n),1],
+ ['used','Fully Equipped',n=>'Used '+countText(n,'item'),1],
+ ['pickups','Treasure Hunter',n=>'Collected '+countText(n,'item'),1],
+ ['wins','Across the Line',n=>'Won '+countText(n,'race'),1],
+ ['back','Bumpy Ride',n=>'Travelled '+tiles(n)+' backward',1],
+ ['forward','Trailblazer',n=>'Travelled '+tiles(n)+' forward',1],
 ]
 function highlights(players){
- const records=players.map(()=>[])
- // One bit per racer. Each title can be assigned once. Keep the highest
- // scoring assignment for each subset so earlier racers can't monopolise ties.
- let plans=new Map([[0,{score:0,picks:[]}]])
- function offer(title,candidates){
-  const next=new Map(plans)
-  for(const [mask,plan] of plans){
-   for(const {i,weight,...award} of candidates){
-    const bit=1<<i
-    if(mask&bit)continue
-    const key=mask|bit,score=plan.score+weight
-    if(score<=(next.get(key)?.score??-1))continue
-    const picks=plan.picks.slice()
-    picks[i]={title,...award}
-    next.set(key,{score,picks})
-   }
+ // Keep the best assignment for each subset of up to six players. Each bit
+ // represents a title in list order, so later titles cannot outweigh an earlier one.
+ let plans=new Map([[0,{priority:0n,picks:[]}]])
+ function offer(title,details,personal=false){
+  const next=new Map()
+  for(const [mask,{priority,picks}] of plans){
+   const skipped=priority<<1n
+   if(!next.has(mask)||next.get(mask).priority<skipped)next.set(mask,{priority:skipped,picks})
+   details.forEach((detail,i)=>{
+    const bit=1<<i,key=mask|bit
+    if(!detail||(mask&bit)||next.get(key)?.priority>=skipped+1n)return
+    const copy=picks.slice()
+    copy[i]={title,detail,personal}
+    next.set(key,{priority:skipped+1n,picks:copy})
+   })
   }
   plans=next
  }
- function record(title,values,describe,priority,lowest=false,key){
-  const valid=values.filter(Number.isFinite)
-  if(!valid.length)return
-  const n=lowest?Math.min(...valid):Math.max(...valid)
-  const tied=values.filter(v=>v===n).length>1
-  offer(title,players.flatMap((p,i)=>{
-   if(values[i]!==n)return []
-   const round=p.recordRounds?.[key]
-   const detail=describe(n,p)+(round?' · Round '+round:'')
-   records[i].push({title,detail,tied})
-   return [{i,n,detail,tied,weight:1000+priority+(tied?0:20)}]
-  }))
+ const values=players.map(({stats,ranks})=>({
+  ...stats,
+  improved:Number(ranks.length>=3&&ranks.every((r,i)=>!i||r<ranks[i-1])),
+  steady:Number(ranks.length>=3&&new Set(ranks).size===1),
+  average:stats.rolls>=3?stats.rollSum/stats.rolls:undefined
+ }))
+ for(const [key,title,describe,min,max=Infinity] of moments){
+  const details=players.map((p,i)=>{
+   const n=values[i][key],round=p.recordRounds?.[key]
+   if(n>=min&&n<=max)return describe(n,p)+(round?' · Round '+round:'')
+  })
+  if(details.some(Boolean))offer(title,details)
  }
- for(const [key,title,describe,min,priority] of awards){
-  record(title,players.map(p=>p.stats[key]>=min?p.stats[key]:null),describe,priority,false,key)
- }
- const averages=players.map(p=>p.stats.rolls>=3?p.stats.rollSum/p.stats.rolls:null)
- if(new Set(averages.filter(Number.isFinite)).size>1){
-  for(const [title,low] of [['Cursed',true],['Blessed',false]]){
-   record(title,averages,(n,p)=>(low?'Lowest':'Highest')+' average of '+n.toFixed(2)+' across '+p.stats.rolls+' rolls',74,low)
-  }
- }
- record('Photo Finish',players.map(p=>p.stats.finishGap<=3?p.stats.finishGap:null),
-  n=>'Just '+tiles(n)+' away when the winner crossed',77,true,'finishGap')
 
- // Personal milestones never claim a series lead. These also cover identical races.
- function personal(title,describe,weight){
-  offer(title,players.map((p,i)=>({i,personal:true,detail:describe(p),weight})))
+ // Compare actual finishes, since everyone participates in the same rounds.
+ const finishes=players.map(p=>p.stats.finishes||0)
+ const most=Math.max(...finishes)
+ if(most>Math.min(...finishes)){
+  const tied=finishes.filter(n=>n===most).length>1
+  offer('Finish Line Regular',finishes.map(n=>n===most&&
+   'Crossed the finish line in '+countText(n,'round')+(tied?', tied for most in the room':', more than anyone else')),true)
  }
- personal('Best Finish',p=>{
+ function backup(title,describe){offer(title,players.map(describe),true)}
+ backup('Best Finish',p=>{
   const rank=Math.min(...p.ranks)
   return 'Placed #'+rank+' in round '+(p.ranks.indexOf(rank)+1)
- },18)
- personal('Big Payday',p=>'Earned '+countText(+Math.max(...p.scores).toFixed(2),'point')+' in a single round',16)
- personal('Opening Act',p=>'Started the series with a #'+p.ranks[0]+' finish',12)
- personal('Final Flourish',p=>'Finished the last race in place #'+p.ranks.at(-1),14)
- personal('Point Collector',p=>'Banked '+countText(+p.scores.reduce((a,b)=>a+b,0).toFixed(2),'point')+' overall',10)
- personal('Staying Power',p=>'Completed '+countText(p.ranks.length,'round'),5)
+ })
+ const total=p=>p.scores.reduce((a,b)=>a+b,0)
+ const best=Math.max(...players.map(total))
+ backup('Chasing the Lead',p=>{
+  const gap=+(best-total(p)).toFixed(2)
+  return gap>0?'Finished '+countText(gap,'point')+' behind the leader':'Finished at the top of the standings'
+ })
+ backup('Opening Act',p=>'Started with a #'+p.ranks[0]+' finish out of '+players.length)
+ backup('Final Flourish',p=>'Finished #'+p.ranks.at(-1)+' out of '+players.length+' in the last race')
+ backup('In the Mix',p=>'Had '+countText(Math.min(...p.ranks)-1,'player')+' ahead at their best finish')
+ backup('Round by Round',p=>'Placed '+p.ranks.map(r=>'#'+r).join(' → '))
  const {picks}=plans.get((1<<players.length)-1)
- return players.map((p,i)=>({...p,best:[picks[i]],records:records[i]}))
+ return players.map((p,i)=>({...p,award:picks[i]}))
 }
 if(typeof module!=='undefined')module.exports={Series,highlights,ROUNDS}

@@ -64,7 +64,7 @@ function player(id){return game.players.find(p=>p.id===id)}
 function face(p){
  const character=p.character??p.id
  const name=p.name??racers[character][0],color=racers[p.id][1]
- return `<svg viewBox="0 0 50 50" role="img" aria-label="${name}"><title>${name} · ${abilities[character]} · ${skillSummary(character)}</title><circle cx="25" cy="25" r="24" fill="${color}" stroke="#203237" stroke-width="2"/><use href="#portrait-${character}"/><g class="eyes" data-character="${character}"></g></svg>`
+ return `<svg viewBox="0 0 50 50" role="img" aria-label="${name}"><title>${name} · ${abilities[character]} · ${skillSummary(character)}</title><circle cx="25" cy="25" r="24" fill="${color}" stroke="#203237" stroke-width="2"/><g class="portraitArt" data-racer="${character}"><use href="#portrait-${character}"/></g><g class="eyes" data-character="${character}"></g></svg>`
 }
 function popup(html){
  hideTileInfo()
@@ -304,7 +304,8 @@ function draw(){
  const g=game,ps=frame?.players||g.standings(),done=g.over&&!online?.busy&&!frame&&!events.length,p=frame?ps.find(q=>q.id===frame.actor):g.current,user=ps.find(q=>q.id===me.id)
  $('track').innerHTML=Array.from({length:21},(_,i)=>{
   const x=cellNumber(i),t=g.tile(x)
-  const group=ps.filter(q=>q.x===x).sort((a,b)=>Number(a.id===me.id)-Number(b.id===me.id)||a.i-b.i)
+  // Match the seat order used to resolve Sting on every client.
+  const group=ps.filter(q=>q.x===x).sort((a,b)=>a.i-b.i)
   const label=boardFace(x,t)
   const peel=(frame?.peels||g.peels).includes(x)
   return `<button type=button data-x="${x}" aria-controls=tileInfo aria-expanded=false aria-label="Tile ${x} · ${tileDetails(x,t)[0]}${peel?' · Banana peel':''}${group.length?' · '+group.length+' racers. Tap for details.':''}" class="tile ${tileTone(x,t)}">${connector(x)}<small>${x}</small><strong>${label}</strong>${peel?peelIcon:''}<span class=pack>${group.map(piece).join('')}</span></button>`

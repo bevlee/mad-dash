@@ -370,5 +370,5 @@ button.skillWhen:is(:hover,:focus-visible,[aria-expanded=true]){background:#cff1
 
 #pickNotice:not(:empty){display:block;font-weight:750;margin-bottom:6px;color:#814116}
 
-/* Keep the player's colour ring while giving Dane a charcoal mask and white muzzle. */
-use[href="#portrait-3"]{filter:grayscale(1) contrast(1.65)}
+/* Keep the player's colour ring while giving Raccoon a charcoal mask and white muzzle. */
+.portraitArt[data-racer="3"]{filter:grayscale(1) contrast(1.65)}

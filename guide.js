@@ -17,7 +17,7 @@ function browseItems(){
  guide.innerHTML=`<div class=guideHead><div class=bar><h2 id=guideTitle tabindex=-1>All items</h2><button class=plain onclick="$('guide').close()">Close</button></div><div id=guideClock role=status></div></div>
  <p class=itemIntro>Pass or land on a gift in either direction to collect one item. Use it on any turn.</p>
  <p>${dizzyTerm} · ${dizzyHelp(selected)}</p>
- <p>${modeId===2?'The host chooses which items are available.':picked===6?'Amounts shown for Max include Double Trouble.':''}</p>
+ <p>${modeId===2?'The host chooses which items are available.':picked===6?'Amounts shown for Dragon include Double Trouble.':''}</p>
  ${sections.map(([title,names])=>`<section class=itemGroup><h3>${title}</h3>${names.map(n=>guideRow(itemIcon(n),effectText(n)+(disabled(n)?' <small class=offItem>Off</small>':''),effectText(itemDescription(n,selected)))).join('')}</section>`).join('')}`
  guide.showModal()
  $('guideTitle').focus({preventScroll:true})
@@ -54,7 +54,7 @@ function rules(){
  <details><summary>Your skill · ${abilities[character]}</summary>${hero(character)}</details>
  <details><summary>Other racers</summary>${racers.map((_,i)=>i===character?'':hero(i)).join('')}</details>
  ${enabled?'<details><summary>'+(unknown?'Possible items':'Available items')+'</summary>'+pool.map(n=>guideRow(itemIcon(n),effectText(n),effectText(itemDescription(n,racer)))).join('')+'</details>':''}
- <details><summary>Points by place</summary>${scoring}<p>Tied racers split the points for their places equally. Awards don’t change scores.</p></details>
+ <details><summary>Points by place</summary>${scoring}<p>Tied racers split the points for their places equally.</p></details>
  <details><summary>Special rules</summary>
  <p>Tap a tile or racer for details. Tap a crowd to pick a racer.</p>
  ${unknown||Object.values(board).some(t=>t?.to!==undefined)?'<p>Snakes and ladders skip straight to their destination. Landing effects still apply.</p>':''}

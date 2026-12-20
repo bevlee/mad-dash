@@ -171,7 +171,7 @@
 @keyframes shieldHit{0%{opacity:0;transform:scale(.5)}18%{opacity:1;transform:scale(1.23)}32%,82%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.85)}}
 .peelAim{top:50%;left:50%;transform:translate(-50%,-50%);background:#ffdf55;color:var(--ink);border:2px solid;font-size:16px;z-index:7;pointer-events:none}
 
-/* Max’s multiplier stays attached to the skill name at both display sizes. */
+/* Dragon’s multiplier stays attached to the skill name at both display sizes. */
 .doubleBadge{
  display:inline-grid;justify-items:center;align-content:center;vertical-align:middle;
  padding:2px 5px;border-radius:7px;background:#69e1d6;color:#103934;
@@ -215,3 +215,35 @@ button.doubleBadge:hover,button.doubleBadge[aria-expanded=true]{outline:2px soli
 #effectHelp b{font:20px 'Lilita One',system-ui}
 #effectHelp p{margin:5px 0;font-weight:900;color:#106253}
 #effectHelp button{float:right;background:none;border:0;padding:0 4px 5px 10px;font:24px/1 system-ui}
+
+/* The shared banner names the player. Point to the exact caster on crowded tiles. */
+#track .tile:has(.abilitySource){z-index:5}
+#track .abilitySource:before{border-color:#d7aeff;box-shadow:0 0 0 2px #43205e,0 0 10px 3px #c18dff}
+.abilityCallout{
+ position:absolute;pointer-events:none;white-space:nowrap;z-index:5;
+ background:#542483;color:#fff;border:2px solid #36134e;border-radius:10px;
+ padding:3px 9px;font:19px/1.1 'Lilita One',system-ui;letter-spacing:0;
+ box-shadow:0 2px 0 #36134e;transform-origin:var(--tip) 100%;
+}
+.abilityCallout:after{
+ content:"";position:absolute;top:100%;left:calc(var(--tip) - 2px);
+ transform:translateX(-50%);border:7px solid transparent;border-top:9px solid #542483;
+ filter:drop-shadow(0 2px #36134e)
+}
+@media(prefers-reduced-motion:no-preference){
+ .abilityCallout{animation:abilityRise .48s ease-out both}
+ @keyframes abilityRise{
+  0%{transform:translateY(var(--rise)) scale(.25);opacity:0}
+  26%{opacity:1}
+  72%{transform:translateY(-2px) scale(1.07)}
+  100%{transform:none}
+ }
+}
+@media(max-width:520px){
+ #track .tile:has(.piece:nth-child(3)) .pack{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:0}
+ #track .tile:has(.piece:nth-child(3)) .piece{width:100%;margin:0}
+ #track .pack:has(.piece:nth-child(3)) .piece.casting:before{inset:-2px;border-width:2px}
+ #track .pack:has(.piece:nth-child(3)) .piece.mine{box-shadow:0 0 0 1px #58f6ff,0 0 0 2px #063b50}
+ #track .pack:has(.piece:nth-child(3)) .piece.mine:after{width:8px;height:5px}
+ #track .abilityCallout{font-size:16px;padding:3px 6px}
+}

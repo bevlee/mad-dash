@@ -4,7 +4,7 @@ const make=(ids=[0,1,2,3,4,5])=>new Race(ids,()=>.99)
 let g=make(),[a,b,c,d,e,f]=g.players
 assert.deepEqual(g.players.map(p=>points(6,p.i+1)),[10,7,5,3,2,1])
 a.x=4;g.move(a,-2);assert.equal(a.x,4)
-b.x=8;g.move(f,11);assert.equal(f.x,12) // Back to Bob, leap to 9, then take the +3.
+b.x=8;g.move(f,11);assert.equal(f.x,12) // Back to Dog, leap to 9, then take the +3.
 g.move(c,7);assert(c.dizzy);g.turn=2;g.play(4);assert(!c.dizzy);assert.equal(c.x,8)
 g.move(b,12);g.move(d,25);assert.equal(g.finished,2)
 g.move(e,20);assert(g.over)
@@ -129,13 +129,13 @@ assert.deepEqual(series.results(0).map(p=>p.total),[8,5,2,2])
 assert.deepEqual(series.results(1).map(p=>p.total),[8,5,4,2])
 assert.deepEqual(series.results().map(p=>p.total),[13,13,4,4])
 assert.deepEqual(series.results().map(p=>p.rank),[1,1,3,3])
-assert(highlights(series.results()).every(p=>p.best.length>0))
-assert(highlights(series.results())[2].best[0].personal)
+assert(highlights(series.results()).every(p=>p.award.title))
+assert(highlights(series.results())[2].award.personal)
 assert.equal(demo.players[4].stats.pulled,3)
 assert.equal(demo.players[4].stats.pushed,2)
 assert.equal(demo.players[5].stats.dizzyHits,1)
 assert.equal(demo.players[2].stats.back,3)
-// Charlie chooses before rolling. The selected move never draws a die.
+// Penguin chooses before rolling. The selected move never draws a die.
 for(const steps of [1,2,3,4]){
  const frames=[]
  const r=new Race([2,1],()=>assert.fail('Unexpected roll'),(_,event)=>frames.push(event))
@@ -159,7 +159,7 @@ for(const steps of [1,2,3,4]){
  assert.equal(p.power,1)
  assert(!p.dizzy)
 }
-// Only actual die faces count, including Dane's original roll before Sneaky Flip.
+// Only actual die faces count, including Raccoon's original roll before Sneaky Flip.
 const dice=new Race([1,2,3,5],()=>0)
 assert.equal(dice.roll(),2)
 assert.equal(dice.current.stats.ones,1)
@@ -178,13 +178,12 @@ assert.equal(dice.players[2].stats.ones,0)
 const lucky=highlights([[1,1,4],[1,1,6],[6,6,6],[1]].map(([...values])=>({
  ranks:[1],scores:[1],stats:{rolls:values.length,rollSum:values.reduce((a,b)=>a+b),ones:values.filter(v=>v===1).length,sixes:values.filter(v=>v===6).length}
 })))
-assert.equal(lucky[0].best[0].title,'Cursed')
-assert.equal(lucky[1].best[0].title,'Low Roller')
-assert(lucky[1].best[0].tied)
-assert(lucky[0].records.some(a=>a.title==='Low Roller'&&a.tied))
-assert(lucky[1].records.some(a=>a.title==='Low Roller'&&a.tied))
-assert.equal(lucky[2].best[0].title,'High Roller')
-assert(lucky[3].best[0].personal)
+assert.equal(lucky[0].award.title,'Small Steps')
+assert.equal(lucky[1].award.title,'Low Roller')
+assert.equal(lucky[1].award.detail,'Rolled a 1 twice')
+assert(lucky.every(p=>!('records' in p)))
+assert.equal(lucky[2].award.title,'On a Roll')
+assert(lucky[3].award.personal)
 for(let face=1;face<=6;face++){
  const normal=new Race([0,1],()=>(face-.5)/6)
  assert.equal(normal.roll(),face)
@@ -281,10 +280,11 @@ for(const rules of [{enabled:false,selected:['Boost']},{enabled:true,selected:[]
 // Tied records can only be revealed once. Even identical results get six titles.
 function checkAwards(players){
  const before=JSON.stringify(players),stars=highlights(players)
- assert.equal(new Set(stars.map(p=>p.best[0].title)).size,players.length)
+ assert.equal(new Set(stars.map(p=>p.award.title)).size,players.length)
  for(const p of stars){
-  assert.equal(p.best.length,1)
-  assert(!/NaN|undefined|Infinity/.test(p.best[0].detail))
+  assert.equal(typeof p.award.title,'string')
+  assert(!('records' in p))
+  assert(!/NaN|undefined|Infinity/.test(p.award.detail))
  }
  assert.deepEqual(stars,highlights(players))
  assert.equal(JSON.stringify(players),before)
@@ -292,17 +292,37 @@ function checkAwards(players){
 }
 const twins=Array.from({length:6},(_,id)=>({id,ranks:[1,1,1],scores:[3,3,3],stats:{ones:3}}))
 const tied=checkAwards(twins)
-assert.equal(tied.filter(p=>p.best[0].tied).length,1)
-assert.equal(tied.filter(p=>p.best[0].personal).length,5)
+assert(tied.some(p=>p.award.title==="Like Clockwork"))
+assert.equal(tied.filter(p=>p.award.personal).length,4)
 checkAwards(twins.map(p=>({...p,stats:{}})))
-const contested=checkAwards([{...twins[0],stats:{ones:2,sixes:1}},{...twins[1],stats:{ones:2}}])
-assert.deepEqual(contested.map(p=>p.best[0].title),['High Roller','Low Roller'])
+const contested=checkAwards([{...twins[0],ranks:[1],stats:{ones:5,sixes:2}},{...twins[1],ranks:[2],stats:{ones:2}}])
+assert.deepEqual(contested.map(p=>p.award.title),['High Roller','Low Roller'])
+// Extra eligible records stay hidden, even for a dominant player.
+const sweep=checkAwards([{...twins[0],stats:{maxChain:5,ones:4,sixes:3,used:6}}, {...twins[1],stats:{}}])
+assert.equal(sweep[0].award.title,'Chaos Theory')
+assert.equal(sweep[1].award.title,'Like Clockwork')
+const improved=checkAwards([{...twins[0],ranks:[5,4,3],stats:{}}])
+assert.equal(improved[0].award.detail,'Improved every round, from #5 to #4 to #3')
+const scenic=new Series([0],1)
+scenic.record({over:true,standings:()=>[{id:0,x:20,rank:1,score:3,stats:{forward:27,back:7}}]})
+assert.equal(highlights(scenic.results())[0].award.detail,'Travelled 34 tiles to finish a 20-tile race · Round 1')
 const swing=new Race([5,1,3,2],undefined,undefined,undefined,{4:3,7:3})
 swing.players[1].x=3;swing.players[2].x=6
 swing.play(3)
 assert.equal(swing.players[0].stats.maxForward,10)
 assert.equal(swing.players[0].stats.maxGain,2)
 assert.equal(swing.players[0].stats.maxChain,3)
+// Drawing level with a racer isn't an overtake.
+const level=new Race([1,2],undefined,undefined,undefined,{})
+level.players[1].x=3
+level.play(3)
+assert.equal(level.players[0].x,3)
+assert.equal(level.players[0].stats.maxGain,0)
+const passed=checkAwards([{...twins[0],ranks:[3,2,3],stats:{maxGain:4,ones:20}}])
+assert.equal(passed[0].award.detail,'Overtook 4 players in one turn')
+const regular=checkAwards([{...twins[0],ranks:[1],stats:{finishes:1}},{...twins[1],ranks:[2],stats:{finishes:0}}])
+assert.equal(regular[0].award.title,'Finish Line Regular')
+assert.equal(regular[1].award.title,'Best Finish')
 const bounced=new Race([2,1])
 bounced.current.x=8
 bounced.play(3)
@@ -352,7 +372,7 @@ for(const enabled of [true,false]){
    ids.push(ids.shift())
   }
   const stars=checkAwards(series.results())
-  if(!enabled)assert(stars.every(p=>!['Quick Recovery','Treasure Hunter','Gadget Fan'].includes(p.best[0].title)))
+  if(!enabled)assert(stars.every(p=>!['Quick Recovery','Treasure Hunter','Fully Equipped'].includes(p.award.title)))
  }
 }
 
@@ -439,8 +459,8 @@ for(const enabled of [true,false]){
  assert.equal(max.x,8)
  assert(!max.grounded)
  assert.equal(max.stats.forcedBack,2)
- assert.equal(alice.stats.pushed,2) // Max on the first push and Edward on the second.
- assert.equal(edward.stats.pushed,1) // Only Max on the first pull.
+ assert.equal(alice.stats.pushed,2) // Dragon on the first push and Bear on the second.
+ assert.equal(edward.stats.pushed,1) // Only Dragon on the first pull.
 }
 for(const character of [0,4]){
  let frame

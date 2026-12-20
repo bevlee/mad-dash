@@ -1,11 +1,11 @@
 const racers = [
- ['Alice','#ff967e','Push every other player back 1 tile.'],
- ['Bob','#ffc953','Add 1 to every roll.'],
- ['Charlie','#a59bff','You can choose to move 1, 2, 3 or 4 tiles.'],
- ['Dane','#6fcdf7','Keep your roll or flip the die. Opposite sides add up to 7.'],
- ['Edward','#ffa2d4','Pull every other player 1 tile closer. Move forward 1 tile per player pulled, up to 3 tiles.'],
- ['Froggy','#9adb78','If you land on another player, skip the tile’s effect and leap 1 tile forward. Once per tile per move.'],
- ['Max','#69e1d6','Double movement bonuses and penalties from tiles, items, Dizzy and pushes. Gravity still moves you 1 tile.'],
+ ['Fox','#ff967e','Push every other player back 1 tile.'],
+ ['Dog','#ffc953','Add 1 to every roll.'],
+ ['Penguin','#a59bff','You can choose to move 1, 2, 3 or 4 tiles.'],
+ ['Raccoon','#b4bdc5','Keep your roll or flip the die. Opposite sides add up to 7.'],
+ ['Bear','#ffa2d4','Pull every other player 1 tile closer. Move forward 1 tile per player pulled, up to 3 tiles.'],
+ ['Frog','#9adb78','If you land on another player, skip the tile’s effect and leap 1 tile forward. Once per tile per move.'],
+ ['Dragon','#69e1d6','Roll normally. Double how far +/− tiles, items and pushes move you. Dizzy costs 6 tiles instead of 3.'],
  ['Seal','#93ddef','Add 2 to every even roll.'],
  ['Piglet','#ffb6bb','Add 2 to your roll if no other player is on your tile or 1 tile ahead or behind you.'],
  ['Donkey','#c2bdcc','Add 3 when you roll a 1 or 2.'],
@@ -24,7 +24,7 @@ function rollSides(p){return p.character===14?4:6}
 function flippedRoll(p){return 7-p.lastRoll+Number(p.power>0)}
 function modifier(p,amount){return p.character===6?amount*2:amount}
 // Only the regular turn move is reduced. Keep the full roll until the
-// player commits so Cleanse or a new hit can still change Dane's choice.
+// player commits so Cleanse or a new hit can still change Raccoon's choice.
 function turnDistance(d,p,dizzy=p.dizzy){return dizzy?Math.max(1,d-modifier(p,3)):d}
 const track={2:2,5:-1,7:'dizzy',9:3,11:-3,14:1,16:'dizzy',19:-2}
 const itemMoves={'Boost':3,'Catch up':5,Feather:1,Backstep:-1}
@@ -108,7 +108,7 @@ function points(n,rank){
  return base+([4,2,1][rank-1] ?? 0)
 }
 // Player IDs are stable palette slots. Character IDs select powers and face shapes.
-const palette=['Coral','Gold','Lilac','Blue','Pink','Green','Teal','Ice','Rose','Grey','Sky','Honey','Violet','Tan','Jade','Copper','Slate']
+const palette=['Coral','Gold','Lilac','Silver','Pink','Green','Teal','Ice','Rose','Grey','Sky','Honey','Violet','Tan','Jade','Copper','Slate']
 // Names are interpolated into HTML text and quoted SVG attributes.
 function escapeName(value){
  if(typeof value!=='string')return ''
@@ -161,11 +161,8 @@ class Race{
  #beginTurn(){
   if(this.#turnStart)return
   this.#turnStart=this.players.map(p=>({
-   forward:p.stats.forward,back:p.stats.back,rank:this.#rank(p),targets:new Set()
+   forward:p.stats.forward,back:p.stats.back,x:p.x,targets:new Set()
   }))
- }
- #rank(p){
-  return p.place||1+this.players.filter(q=>q.x>p.x).length
  }
  #endTurn(){
   if(!this.#turnStart)return
@@ -174,7 +171,10 @@ class Race{
    const forward=s.forward-start.forward,back=s.back-start.back
    s.maxForward=Math.max(s.maxForward,forward)
    s.maxBack=Math.max(s.maxBack,back)
-   s.maxGain=Math.max(s.maxGain,start.rank-this.#rank(p))
+   // Count distinct racers strictly ahead at the start and behind at the end.
+   const passed=this.players.filter(q=>this.#turnStart[q.i].x>start.x&&
+    (p.x>q.x||(p.place&&q.place&&p.place<q.place))).length
+   s.maxGain=Math.max(s.maxGain,passed)
    if(forward===back)s.noProgress=Math.max(s.noProgress,forward+back)
   }
   this.#turnStart=null
@@ -482,7 +482,7 @@ class Race{
   if(this.over||this.current.character!==2||!Number.isInteger(steps)||steps<1||steps>4)return null
   return steps+Number(this.current.power>0)
  }
- // Charlie and Dane can compare known moves without drawing a die or an item.
+ // Penguin and Raccoon can compare known moves without drawing a die or an item.
  #landingValue(base){
   const p=this.current,seen=new Set()
   let x=Math.min(20,p.x+turnDistance(base,p)),dizzy=false

@@ -47,7 +47,7 @@ function nextFrame(){
    const isolated=demo==='gravity'
    demo=false;started=false
    announce('')
-   $('focus').innerHTML=isolated?'Gravity':'Froggy is '+dizzyTerm+' · −3 next move.'
+   $('focus').innerHTML=isolated?'Gravity':'Frog is '+dizzyTerm+' · −3 next move.'
 
   }
   return
@@ -55,6 +55,8 @@ function nextFrame(){
  const {msg,kind,id,title,d,fixed,ids}=frame
 
  draw()
+ const caster=abilityCaster(frame)
+ if(caster)abilityCallout(caster)
  frame.time=stepDuration(frame)/1000
  const item=kind==='banana'?'Banana':kind==='clear'?'Cleanse':kind==='item'?frame.item:null
  if(item){
@@ -186,15 +188,48 @@ function dizzyHalo(moving=false){
    <path d="M21 22.5C12 28 3.5 19 7 11.5C10.8 3.6 23.5 6 23 14.5C22.6 21 13 22.5 11.7 16.5C10.8 12.2 16.8 10.8 17 15" fill="none" stroke="#65409c" stroke-width="2.7" stroke-linecap="round"/>
   </svg></i>`
 }
+// Roll and movement modifiers resolve in their existing frames, without a skill pause.
+function abilityCaster(f){
+ const p=f.players.find(q=>q.id===(f.kind==='push'||f.kind==='tile'?f.targets[0]:f.id))
+ if(!p)return
+ if(f.kind==='skill')return p
+ if(f.kind==='result'){
+  if(f.fixed||f.flipped||p.rollSkill||p.character===14)return p
+  if(p.character===6&&(f.base>f.raw||f.dizzy&&f.base>1))return p
+ }
+ if(p.character===6&&(f.kind==='tile'||f.kind==='push'&&!p.grounded&&!p.bubble||f.kind==='item'&&itemMoves[f.item]))return p
+}
+function abilityCallout({id,character}){
+ const token=$('track').querySelector(`[data-id="${id}"]`)
+ if(!token)return
+ token.classList.add('casting','abilitySource')
+ const board=$('track').parentElement.getBoundingClientRect()
+ const rect=token.getBoundingClientRect()
+ const pack=token.parentElement.getBoundingClientRect()
+ const tag=document.createElement('span')
+ tag.className='abilityCallout'
+ tag.setAttribute('aria-hidden','true')
+ tag.textContent=abilities[character]
+ token.append(tag)
+ // Keep the pointer on the caster when the label needs to shift at either edge.
+ const half=tag.offsetWidth/2,center=rect.left+rect.width/2
+ const left=Math.max(board.left+4,Math.min(center-half,board.right-tag.offsetWidth-4))
+ const top=Math.max(board.top+3,pack.top-tag.offsetHeight-14)
+ tag.style.left=(left-rect.left)+'px'
+ tag.style.top=(top-rect.top)+'px'
+ tag.style.setProperty('--tip',(center-left)+'px')
+ tag.style.setProperty('--rise',(rect.top-top-tag.offsetHeight/2)+'px')
+}
 function piece(p){
  const focus=frame?.ids||frame?.targets||[]
  const source=['skill','explain','spin','result','gravityBonus'].includes(frame?.kind)?frame.id:frame?.gravity
- const casting=source===p.id
+ const activeSkill=frame?.kind==='explain'&&source===p.id||frame?.kind==='dizzy'&&frame.sourceId===p.id&&frame.source==='Sting'
+ const casting=source===p.id||activeSkill
  const selected=!casting&&frame?.kind!=='skill'&&focus.includes(p.id)
  const hasDizzy=p.dizzy&&!p.place
  const grounded=p.grounded&&!p.place
  const label=p.name+(p.id===me.id?' (you)':'')+(grounded?' · Grounded':'')+(hasDizzy?' · Dizzy · −'+modifier(p,3)+' next move':'')
- return `<span data-id="${p.id}" class="piece ${casting?'casting':''} ${frame?.ids?.includes(p.id)?'moving':''} ${p.id===me.id?'mine':''} ${selected?'target':''}" title="${label}" aria-label="${label}">${face(p)}${grounded?itemIcon('Grounded'):''}${hasDizzy?dizzyHalo(true):''}</span>`
+ return `<span data-id="${p.id}" class="piece ${activeSkill?'abilitySource':''} ${casting?'casting':''} ${frame?.ids?.includes(p.id)?'moving':''} ${p.id===me.id?'mine':''} ${selected?'target':''}" title="${label}" aria-label="${label}">${face(p)}${grounded?itemIcon('Grounded'):''}${hasDizzy?dizzyHalo(true):''}</span>`
 }
 function focusLine(ps,actor,done){
  // The die, item and skill overlays already identify their own actions.
@@ -206,7 +241,7 @@ function focusLine(ps,actor,done){
   else if(actor.dizzy)text='<b>Your turn</b><small>'+dizzyTerm+' · −'+modifier(actor,3)+' this move (min 1)</small>'
   else{
    const skill=actor.character
-   const hint=['Push others back 1 tile','Add 1','Choose 1–4 tiles','Keep or flip the die','Pull others closer','Leap 1 tile if you land on another player','Double bonuses and penalties','Even rolls get +2',game.isAlone(actor)?'Alone · add 2':'Another player nearby · no bonus','Roll 1 or 2 to add 3','Push nearby players back 2 tiles','Add 2 if 3+ tiles behind','Make others on your tile Dizzy','Add 4 to your first roll',actor.turnMoves?'Roll 1–4 and add '+actor.turnMoves:'Roll 1–4 · next turn +1','Roll 5 or 6 to add 3','Odd rolls get +2'][skill]
+   const hint=['Push others back 1 tile','Add 1','Choose 1–4 tiles','Keep or flip the die','Pull others closer','Leap 1 tile if you land on another player','Normal roll · double bonuses and penalties','Even rolls get +2',game.isAlone(actor)?'Alone · add 2':'Another player nearby · no bonus','Roll 1 or 2 to add 3','Push nearby players back 2 tiles','Add 2 if 3+ tiles behind','Make others on your tile Dizzy','Add 4 to your first roll',actor.turnMoves?'Roll 1–4 and add '+actor.turnMoves:'Roll 1–4 · next turn +1','Roll 5 or 6 to add 3','Odd rolls get +2'][skill]
    text=`<b>Your turn</b><small>${timingKeyword(skill)} · ${effectText(hint)}</small>`
   }
  }else if(frame.kind==='hop'||frame.kind==='push'||frame.kind==='land'){
@@ -257,7 +292,7 @@ function gravityField(id,release,old){
    {transform:`translateY(-${lift+9}px) scale(1.38)`,offset:.72},{transform:raised}],
    {duration:890,fill:'forwards',easing:'ease-in-out'})
  }else{
-  // Preserve Edward's lifted position even if someone lands on his tile.
+  // Preserve Bear's lifted position even if someone lands on his tile.
   const pose=relativePose(old.get(id),b)
   source.animate([{transform:pose},{transform:pose,offset:.74},{transform:'translateY(3px) scale(1.31,.68)',offset:.93},{transform:'none'}],
    {duration:1900,easing:'linear'})
@@ -686,7 +721,7 @@ function setupEffectHelp(){
   const n=Number(button.dataset.base)
   const dialog=button.closest('dialog')
   if(help.parentElement!==(dialog||document.body))(dialog||document.body).append(help)
-  const status=button.matches('.dizzyTerm')?'Move 3 fewer tiles next turn (6 for Max). Minimum 1 tile.':button.dataset.help
+  const status=button.matches('.dizzyTerm')?'Move 3 fewer tiles next turn (6 for Dragon). Minimum 1 tile.':button.dataset.help
   const label=status?button.getAttribute('aria-label'):'Double Trouble'
   help.setAttribute('aria-label',label)
   help.querySelector('b').textContent=label

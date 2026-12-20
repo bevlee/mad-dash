@@ -2,7 +2,7 @@
 .results #results{display:block;max-width:900px;margin:30px auto;text-align:center}
 .results .layout,.results #cue{display:none}
 #results h2{font-size:clamp(28px,5vw,46px);letter-spacing:-.05em;margin:6px 0;outline:none}
-.eyebrow,#results article small{letter-spacing:1.4px;text-transform:uppercase;font-size:12px;font-weight:850;color:#226653}
+.eyebrow{letter-spacing:1.4px;text-transform:uppercase;font-size:12px;font-weight:850;color:#226653}
 #results p{margin:4px 0 18px}
 .awards{display:grid;gap:16px}
 #roundTally,.finalTable,.awards article{border:2px solid #223635;background:#fffdf7;border-radius:20px;box-shadow:0 4px #223635;padding:14px}
@@ -62,7 +62,6 @@
 .portrait svg{width:106px;overflow:visible}
 .awardStage strong{font-size:21px}
 .prize{background:#fffdf7;border-top:2px solid;margin-top:14px;padding:20px 8px}
-.prize small{text-transform:uppercase;font-size:12px;letter-spacing:1.8px;font-weight:800;color:#226653}
 .prize h3{font-size:clamp(26px,5vw,40px);letter-spacing:-1px;margin:3px auto}
 #results .prize p{margin:5px 0}
 #lineup{display:flex;gap:9px;justify-content:center;margin-top:23px}
@@ -71,6 +70,5 @@
 #lineup .current{border-color:#287662}
  .prize{animation:awardUp .48s .4s backwards}
  @keyframes awardUp{from{transform:translateY(100%);opacity:0}to{transform:none;opacity:1}}
-.record{border-top:1px solid #d7ded5;padding-top:10px;margin-top:10px;font-size:14px}
 .awards+.actions{position:sticky;bottom:0;background:var(--paper);border-top:1px solid #d7ded5;padding:12px 0;align-items:center;z-index:1}
 @media(max-width:480px){.awards{grid-template-columns:1fr}.awards+.actions{gap:6px}}

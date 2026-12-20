@@ -388,7 +388,7 @@ async function test(){
  }
  assert.deepEqual(kinds.slice(kinds.indexOf('skill'),kinds.indexOf('skill')+3),['skill','explain','pull'])
  assert(kinds.includes('gravityBonus'))
- // Both clients see Dane's raw result before the player commits.
+ // Both clients see Raccoon's raw result before the player commits.
  const dane=await connect({...pick,type:'create',character:3,board:{}})
  const daneCode=(await dane.read('seat')).code
  const rival=await connect({...join,code:daneCode,character:7})

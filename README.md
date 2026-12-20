@@ -17,7 +17,7 @@ The server assigns an ID separate from the nickname and seat colour. The browser
 - The host can remove lobby players. During a race, the host can tap another player in the standings and choose **Give seat to bot**. The player can immediately choose **Rejoin race**. Explicitly leaving a race gives up the seat for the rest of that series.
 - When a host leaves, the longest continuously connected active human takes over. Brief disconnects and background tabs get 10 seconds of grace. The new host keeps the role when the old host returns.
 - A disconnected lobby seat is reserved for 45 seconds while others are present, including if the race starts. During play, normal turn timeouts continue. After 30 seconds away, a bot plays the seat until the player returns. A sleeping tab or dropped connection resyncs from the server.
-- The next multiplayer round starts automatically after a 10-second countdown. The host can choose **Start now** to skip the wait for everyone. Final standings lead into individual award reveals, then a summary of everyone’s highlights and records. The host can choose **Play again** to return everyone to the same lobby with the same room code and settings.
+- The next multiplayer round starts automatically after a 10-second countdown. The host can choose **Start now** to skip the wait for everyone. Each player gets one personal highlight from the series, in roster order. The reveal, summary and replay show the same selection. Highlights never change scores. The host can choose **Play again** to return everyone to the same lobby with the same room code and settings.
 - Requests have a per-seat sequence number. Round IDs and individual item IDs prevent old inputs from using an identical replacement item.
 - Room state stays in one server process. If everyone disconnects, the race pauses for up to 15 minutes. Restarting the server clears all rooms.
 
@@ -25,11 +25,11 @@ The server assigns an ID separate from the nickname and seat colour. The browser
 
 Open **Edit board** in Solo, Create room or the host lobby. Pick Classic or Snakes & Ladders, select a tile and choose its effect. To place a ladder, tap a destination in a higher row. For a snake, pick a lower row. Start and Finish can be destinations but never starting points for links. **Use board** applies the changes. The browser remembers one custom layout. Guests see the board name and all three rounds use the same layout.
 
-Froggy leaps 1 tile forward when landing with another racer. A leap skips the printed landing effect. Boxes and peels still apply. Leaps can chain without a fixed limit. Landing again on a tile already resolved in that move ends the chain to prevent loops.
+Frog leaps 1 tile forward when landing with another racer. A leap skips the printed landing effect. Boxes and peels still apply. Leaps can chain without a fixed limit. Landing again on a tile already resolved in that move ends the chain to prevent loops.
 
 A link activates at the end of a move. Racers skip intervening tiles and resolve the destination normally. A chain cannot activate the same landing effect twice. The editor allows unconventional layouts, including ones that may be difficult or impossible to finish.
 
-Max’s **Double Trouble** doubles signed tile movement, boosts, Power up bonuses, Alice’s push and the Dizzy penalty. Gravity always moves one tile. Die faces and fixed destinations stay unchanged. The minimum regular move is still one tile.
+Dragon’s **Double Trouble** doubles signed tile movement, boosts, Power up bonuses, Fox’s push and the Dizzy penalty. Gravity always moves one tile. Die faces and fixed destinations stay unchanged. The minimum regular move is still one tile.
 
 ## Items
 
@@ -59,9 +59,9 @@ Send SIGTERM or SIGINT to the Node server. It closes waiting lobbies and refuses
 
 Allow 13 minutes for the process manager to stop Node (for systemd, use `TimeoutStopSec=13min`). A shorter timeout can interrupt play. A crash, forced stop or restart loses room state. After 2 seconds of connection trouble, players can keep waiting or return to the start screen without forfeiting their seat. After 15 seconds, an online browser reports that the server is unreachable. Retries continue until the player leaves or the server responds.
 
-## Charlie · Steady
+## Penguin · Steady
 
-Before rolling, Charlie can choose a base move of 1, 2, 3 or 4 tiles. The buttons show the distance after Power up and Dizzy. Choosing Steady skips the die and does not count toward roll awards. Rolling or running out of time commits to a normal roll.
+Before rolling, Penguin can choose a base move of 1, 2, 3 or 4 tiles. The buttons show the distance after Power up and Dizzy. Choosing Steady skips the die and does not count toward roll highlights. Rolling or running out of time commits to a normal roll.
 
 ## Piglet · Dirt Scramble
 
@@ -71,7 +71,7 @@ Piglet gets +2 if no other active player is on the same tile or one tile away wh
 
 Turtle rolls 1–4 and adds the number of previous turns taken this round. Rerolls, items and extra movement do not increase the bonus.
 
-## Dane · Sneaky Flip
+## Raccoon · Sneaky Flip
 
 Roll first, then keep the roll or flip to the opposite face. The pairs are 1 and 6, 2 and 5, and 3 and 4. Power up and Dizzy apply to either face. A manual roll starts a fresh 10-second decision in solo and online races. The timer defaults to the original roll.
 
@@ -81,11 +81,11 @@ Hover, focus or tap an effect icon for details. The gift icon indicates a held i
 
 ## End-of-turn skills
 
-Alice pushes rivals back without advancing herself. Edward pulls rivals one tile closer, then advances one tile per racer actually moved, up to three tiles. Grounded racers and racers already on Edward’s tile do not count.
+Fox pushes rivals back without advancing herself. Bear pulls rivals one tile closer, then advances one tile per racer actually moved, up to three tiles. Grounded racers and racers already on Bear’s tile do not count.
 
 ## Dizzy
 
-On both presets, tiles 7 and 16, banana peels and Dizzy Leader reduce the next regular move by 3 (6 for Max) after bonuses, with a minimum of 1 tile. This includes Charlie’s Steady move and both of Dane’s choices. Repeated hits don’t stack. Boxes only give Cleanse to Dizzy racers. Use it to remove Dizzy before committing to a move. An unused Cleanse expires when the penalty is applied. Dizzy Leader previews its target. If the leader changes before the server receives the action, you keep the item. A hit during an already committed roll applies next turn. Boosts, pushes, leaps, pulls and tile effects keep their full distance.
+On both presets, tiles 7 and 16, banana peels and Dizzy Leader reduce the next regular move by 3 (6 for Dragon) after bonuses, with a minimum of 1 tile. This includes Penguin’s Steady move and both of Raccoon’s choices. Repeated hits don’t stack. Boxes only give Cleanse to Dizzy racers. Use it to remove Dizzy before committing to a move. An unused Cleanse expires when the penalty is applied. Dizzy Leader previews its target. If the leader changes before the server receives the action, you keep the item. A hit during an already committed roll applies next turn. Boosts, pushes, leaps, pulls and tile effects keep their full distance.
 
 ## Production deployment
 

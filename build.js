@@ -5,8 +5,10 @@ const fontData=fs.readFileSync(require.resolve('@fontsource/lilita-one/files/lil
 const fontCSS='/* '+read('node_modules/@fontsource/lilita-one/LICENSE')+' */\n'+
  `@font-face{font-family:'Lilita One';src:url(data:font/woff2;base64,${fontData}) format('woff2');font-display:swap}`
 // Store each portrait once, shared by the board, picker and animation overlays.
-const portraits=require('./race.js').racers.map(([name],id)=>{
- const data=fs.readFileSync('portraits/'+name.toLowerCase()+'.webp').toString('base64')
+// Artwork follows the roster ID even if a racer gets a nickname later.
+const animals=['fox','dog','penguin','raccoon','bear','frog','dragon','seal','piglet','donkey','elephant','eagle','scorpion','beaver','turtle','horse','cat']
+const portraits=require('./race.js').racers.map((_,id)=>{
+ const data=fs.readFileSync('portraits/'+animals[id]+'.webp').toString('base64')
  return `<image id="portrait-${id}" x="5" y="5" width="40" height="40" href="data:image/webp;base64,${data}"/>`
 }).join('')
 fs.writeFileSync('index.html',page
