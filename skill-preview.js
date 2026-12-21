@@ -4,7 +4,7 @@ const timingHelp={
  'Instead of rolling':'Choose a move before you roll. If you choose a move, you skip the die roll.',
  'Each turn':'The bonus starts at zero and grows by 1 after each of your turns. Extra moves and rerolls don’t increase it.',
  'After rolling':'Once you know the number on the die, before you move.',
- 'On any turn':'Roll a 4 and move 4 tiles. Land on +3 and move 6 more. Gravity still moves you 1 tile. Snakes and ladders take you to their usual destinations.'
+ 'On any turn':'Roll a 4 and move 4 tiles. Land on +3 and move 6 more. Dizzy still costs 3 tiles. Gravity still moves you 1 tile. Snakes and ladders take you to their usual destinations.'
 }
 function skillTiming(id){
  switch(id){

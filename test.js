@@ -410,7 +410,7 @@ for(const enabled of [true,false]){
  assert.equal(pass.players[0].x,3)
 }
 
-// Double Trouble scales modifiers, never the base die or Gravity.
+// Double Trouble scales modifiers, never the base die, Gravity or Dizzy.
 {
  const frames=[]
  const race=new Race([6,1],()=>.99,(_,e)=>frames.push(e),{enabled:true},{2:3,8:-2})
@@ -427,9 +427,9 @@ for(const enabled of [true,false]){
  assert.equal(race.roll(),8)
  race.applyDizzy(max)
  race.play(8)
- assert.equal(max.x,12)
+ assert.equal(max.x,15) // 10 + 6 rolled + 2 Power up − 3 Dizzy
  assert.equal(max.power,2)
- assert.equal(max.stats.dizzyLoss,6)
+ assert.equal(max.stats.dizzyLoss,3)
  const catchup=new Race([6,6],undefined,undefined,{enabled:true,selected:['Catch up']},{})
  assert.notEqual(catchup.current.id,catchup.players[1].id)
  catchup.draw(catchup.current)
@@ -557,7 +557,7 @@ for(const character of [0,4]){
  const source=file=>fs.readFileSync(file,'utf8')
  const ui=require('node:vm').runInNewContext(source('race.js')+'\n'+source('item-reveal.js')+'\n;({leaderPreview,itemSummary,changeMarkup})')
  const user={id:1,character:2},max={id:0,character:6,name:'Sam'}
- assert.equal(ui.leaderPreview(max,user),'Hits Sam · −3 × 2 → −6 next move')
+ assert.equal(ui.leaderPreview(max,user),'Hits Sam · −3 next move')
  assert.equal(ui.leaderPreview(user,user),'Hits YOU · −3 next move')
  assert.equal(ui.leaderPreview({...max,dizzy:true},user),'Hits Sam · Already Dizzy')
  assert.equal(ui.itemSummary('Power up',user),'+1 movement on your next 3 turns')

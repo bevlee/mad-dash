@@ -11,9 +11,9 @@ function changeMarkup(p,n){
  if(modifier(p,n)===n)return signedMove(n)
  return '<span class="doubleMath">'+signedMove(n)+' '+doubleBadge(n)+' = '+signedMove(modifier(p,n))+'</span>'
 }
-function leaderPreview(target,user,format=changeText){
+function leaderPreview(target,user){
  const name=target.id===user.id?'Hits YOU':'Hits '+target.name
- return name+' · '+(target.dizzy?'Already Dizzy':format(target,-3)+' next move')
+ return name+' · '+(target.dizzy?'Already Dizzy':signedMove(-dizzyPenalty)+' next move')
 }
 function itemSummary(item,p,format=changeText){
  if(itemMoves[item])return format(p,itemMoves[item])+(Math.abs(modifier(p,itemMoves[item]))===1?' tile':' tiles')

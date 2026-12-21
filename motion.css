@@ -247,3 +247,18 @@ button.doubleBadge:hover,button.doubleBadge[aria-expanded=true]{outline:2px soli
  #track .pack:has(.piece:nth-child(3)) .piece.mine:after{width:8px;height:5px}
  #track .abilityCallout{font-size:16px;padding:3px 6px}
 }
+
+/* Keep strokes at screen size while a crowded portrait rises above its neighbours. */
+#track .tile:has(.lifted){z-index:7}
+#track .pack .piece.lifted{z-index:8;box-shadow:none}
+#track .pack .piece.lifted.mine{box-shadow:0 0 0 calc(2 * var(--unit)) #58f6ff}
+#track .piece.lifted.mine:after{display:none}
+#track .tile .pack .piece.lifted:before{
+ inset:calc(-4 * var(--unit));border-width:calc(2 * var(--unit));
+ outline-width:var(--unit);box-shadow:0 0 0 var(--unit) #35204a
+}
+#track .piece.lifted .dizzyHalo{width:72%;bottom:95%}
+#track .pack:has(.lifted) .piece:not(.lifted){opacity:.66}
+.abilityCallout:is(.besideLeft,.besideRight){transform-origin:var(--tip) 50%}
+.abilityCallout.besideLeft:after{left:100%;top:50%;transform:translate(-1px,-50%) rotate(-90deg)}
+.abilityCallout.besideRight:after{left:0;top:50%;transform:translate(calc(-100% + 1px),-50%) rotate(90deg)}

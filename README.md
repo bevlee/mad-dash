@@ -29,7 +29,7 @@ Frog leaps 1 tile forward when landing with another racer. A leap skips the prin
 
 A link activates at the end of a move. Racers skip intervening tiles and resolve the destination normally. A chain cannot activate the same landing effect twice. The editor allows unconventional layouts, including ones that may be difficult or impossible to finish.
 
-Dragon’s **Double Trouble** doubles signed tile movement, boosts, Power up bonuses, Fox’s push and the Dizzy penalty. Gravity always moves one tile. Die faces and fixed destinations stay unchanged. The minimum regular move is still one tile.
+Dragon’s **Double Trouble** doubles signed tile movement, boosts, Power up bonuses, and pushes. Gravity always moves one tile. Die faces and fixed destinations stay unchanged. The minimum regular move is still one tile.
 
 ## Items
 
@@ -85,7 +85,7 @@ Fox pushes rivals back without advancing herself. Bear pulls rivals one tile clo
 
 ## Dizzy
 
-On both presets, tiles 7 and 16, banana peels and Dizzy Leader reduce the next regular move by 3 (6 for Dragon) after bonuses, with a minimum of 1 tile. This includes Penguin’s Steady move and both of Raccoon’s choices. Repeated hits don’t stack. Boxes only give Cleanse to Dizzy racers. Use it to remove Dizzy before committing to a move. An unused Cleanse expires when the penalty is applied. Dizzy Leader previews its target. If the leader changes before the server receives the action, you keep the item. A hit during an already committed roll applies next turn. Boosts, pushes, leaps, pulls and tile effects keep their full distance.
+On both presets, tiles 7 and 16, banana peels, Sting and Dizzy Leader reduce the next regular move by 3 for every racer after bonuses, with a minimum of 1 tile. This includes Penguin’s Steady move and both of Raccoon’s choices. Repeated hits don’t stack. Boxes only give Cleanse to Dizzy racers. Use it to remove Dizzy before committing to a move. An unused Cleanse expires when the penalty is applied. Dizzy Leader previews its target. If the leader changes before the server receives the action, you keep the item. A hit during an already committed roll applies next turn. Boosts, pushes, leaps, pulls and tile effects keep their full distance.
 
 ## Production deployment
 

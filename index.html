@@ -283,6 +283,21 @@ button.doubleBadge:hover,button.doubleBadge[aria-expanded=true]{outline:2px soli
  #track .abilityCallout{font-size:16px;padding:3px 6px}
 }
 
+/* Keep strokes at screen size while a crowded portrait rises above its neighbours. */
+#track .tile:has(.lifted){z-index:7}
+#track .pack .piece.lifted{z-index:8;box-shadow:none}
+#track .pack .piece.lifted.mine{box-shadow:0 0 0 calc(2 * var(--unit)) #58f6ff}
+#track .piece.lifted.mine:after{display:none}
+#track .tile .pack .piece.lifted:before{
+ inset:calc(-4 * var(--unit));border-width:calc(2 * var(--unit));
+ outline-width:var(--unit);box-shadow:0 0 0 var(--unit) #35204a
+}
+#track .piece.lifted .dizzyHalo{width:72%;bottom:95%}
+#track .pack:has(.lifted) .piece:not(.lifted){opacity:.66}
+.abilityCallout:is(.besideLeft,.besideRight){transform-origin:var(--tip) 50%}
+.abilityCallout.besideLeft:after{left:100%;top:50%;transform:translate(-1px,-50%) rotate(-90deg)}
+.abilityCallout.besideRight:after{left:0;top:50%;transform:translate(calc(-100% + 1px),-50%) rotate(90deg)}
+
 #results{display:none}
 .results #results{display:block;max-width:900px;margin:30px auto;text-align:center}
 .results .layout,.results #cue{display:none}
@@ -1190,7 +1205,7 @@ const racers = [
  ['Raccoon','#b4bdc5','Keep your roll or flip the die. Opposite sides add up to 7.'],
  ['Bear','#ffa2d4','Pull every other player 1 tile closer. Move forward 1 tile per player pulled, up to 3 tiles.'],
  ['Frog','#9adb78','If you land on another player, skip the tile’s effect and leap 1 tile forward. Once per tile per move.'],
- ['Dragon','#69e1d6','Roll normally. Double how far +/− tiles, items and pushes move you. Dizzy costs 6 tiles instead of 3.'],
+ ['Dragon','#69e1d6','Double movement from +/− tiles, items and pushes. Rolls, Gravity and Dizzy stay the same.'],
  ['Seal','#93ddef','Add 2 to every even roll.'],
  ['Piglet','#ffb6bb','Add 2 to your roll if no other player is on your tile or 1 tile ahead or behind you.'],
  ['Donkey','#c2bdcc','Add 3 when you roll a 1 or 2.'],
@@ -1210,7 +1225,8 @@ function flippedRoll(p){return 7-p.lastRoll+Number(p.power>0)}
 function modifier(p,amount){return p.character===6?amount*2:amount}
 // Only the regular turn move is reduced. Keep the full roll until the
 // player commits so Cleanse or a new hit can still change Raccoon's choice.
-function turnDistance(d,p,dizzy=p.dizzy){return dizzy?Math.max(1,d-modifier(p,3)):d}
+const dizzyPenalty=3
+function turnDistance(d,p,dizzy=p.dizzy){return dizzy?Math.max(1,d-dizzyPenalty):d}
 const track={2:2,5:-1,7:'dizzy',9:3,11:-3,14:1,16:'dizzy',19:-2}
 const itemMoves={'Boost':3,'Catch up':5,Feather:1,Backstep:-1}
 const items={
@@ -1936,7 +1952,7 @@ const timingHelp={
  'Instead of rolling':'Choose a move before you roll. If you choose a move, you skip the die roll.',
  'Each turn':'The bonus starts at zero and grows by 1 after each of your turns. Extra moves and rerolls don’t increase it.',
  'After rolling':'Once you know the number on the die, before you move.',
- 'On any turn':'Roll a 4 and move 4 tiles. Land on +3 and move 6 more. Gravity still moves you 1 tile. Snakes and ladders take you to their usual destinations.'
+ 'On any turn':'Roll a 4 and move 4 tiles. Land on +3 and move 6 more. Dizzy still costs 3 tiles. Gravity still moves you 1 tile. Snakes and ladders take you to their usual destinations.'
 }
 function skillTiming(id){
  switch(id){
@@ -2032,7 +2048,7 @@ function setup(initial=false){
 function closeDialog(){$('guide').close();$('modal').close()}
 $('modal').oncancel=e=>{if($('modal').classList.contains('lobby')||$('modal').classList.contains('roomClosed')||$('modal').classList.contains('picker')&&$('modal').dataset.initial==='yes')e.preventDefault()}
 const dizzyTerm='<strong class="dizzyTerm" tabindex="0" role="button" aria-label="Dizzy" aria-controls="effectHelp" aria-expanded="false">Dizzy</strong>'
-function dizzyHelp(p){return 'Move '+modifier(p,3)+' fewer tiles next turn, after bonuses. Minimum 1 tile.'}
+function dizzyHelp(){return 'Move '+dizzyPenalty+' fewer tiles next turn, after bonuses. Minimum 1 tile.'}
 function effectText(text){return text.replaceAll('Dizzy',dizzyTerm)}
 function guideRow(icon,title,copy){
  return `<div class=guideRow>${icon}<div><b>${title}</b><p>${copy}</p></div></div>`
@@ -2052,8 +2068,8 @@ function browseItems(){
  if(extra.length)sections.push(['Other',extra])
  guide.innerHTML=`<div class=guideHead><div class=bar><h2 id=guideTitle tabindex=-1>All items</h2><button class=plain onclick="$('guide').close()">Close</button></div><div id=guideClock role=status></div></div>
  <p class=itemIntro>Pass or land on a gift in either direction to collect one item. Use it on any turn.</p>
- <p>${dizzyTerm} · ${dizzyHelp(selected)}</p>
- <p>${modeId===2?'The host chooses which items are available.':picked===6?'Amounts shown for Dragon include Double Trouble.':''}</p>
+ <p>${dizzyTerm} · ${dizzyHelp()}</p>
+ <p>${modeId===2?'The host chooses which items are available.':picked===6?'Dragon’s movement items show doubled amounts. Dizzy stays at −3.':''}</p>
  ${sections.map(([title,names])=>`<section class=itemGroup><h3>${title}</h3>${names.map(n=>guideRow(itemIcon(n),effectText(n)+(disabled(n)?' <small class=offItem>Off</small>':''),effectText(itemDescription(n,selected)))).join('')}</section>`).join('')}`
  guide.showModal()
  $('guideTitle').focus({preventScroll:true})
@@ -2084,7 +2100,7 @@ function rules(){
  <h3>When you land</h3>
  <p>Land on a tile at the end of any move to trigger it. Follow the yellow path to your destination. A bonus move can trigger another tile.${character===5?' Leap Frog skips landing effects when you leap. Boxes and peels still work.':''}</p>
  <div class=tilePair>${guideRow(tile('up','+2'),'Forward',distances+' tiles')}${guideRow(tile('down','−2'),'Back',distances+' tiles')}</div>
- ${guideRow(tile('purple',dizzyHalo()),dizzyTerm,dizzyHelp(racer))}
+ ${guideRow(tile('purple',dizzyHalo()),dizzyTerm,dizzyHelp())}
  ${enabled?guideRow(tile('gold',giftIcon),unknown?'If items are on':'Items · Use on any turn','Pass or land on a box in either direction to collect one item. Tap it even during a move. Use it before collecting another. A gift beside a racer means they’re holding an item.') :''}
  ${guideRow(tile('check','<svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 22V3h14l-4 5 4 5H5"/></svg>'),'Round finish',finish)}
  <details><summary>Your skill · ${abilities[character]}</summary>${hero(character)}</details>
@@ -2145,9 +2161,8 @@ function refreshEffects(players){
  const effects=[]
  const raw=game.tile(p.x)
  const tile=tileDetails(p.x,typeof raw==='number'?modifier(me,raw):raw)
- if(raw==='dizzy')tile[1]=dizzyHelp(me)
  if(!p.place&&!game.over){
-  if(p.dizzy)effects.push(`<div class=penalty>${dizzyHalo()}<div>${dizzyTerm}<p>${dizzyHelp(p)}</p></div></div>`)
+  if(p.dizzy)effects.push(`<div class=penalty>${dizzyHalo()}<div>${dizzyTerm}<p>${dizzyHelp()}</p></div></div>`)
   for(const name of ['Bubble','Reroll'])if(p[name.toLowerCase()])effects.push(`<div class=bonus>${itemIcon(name)}<div><b>${name}</b><p>${items[name]}</p></div></div>`)
   if(p.grounded)effects.push(`<div class=bonus>${itemIcon('Grounded')}<div><b>Grounded</b><p>${items.Grounded}</p></div></div>`)
   if(p.power){
@@ -3048,9 +3063,9 @@ function changeMarkup(p,n){
  if(modifier(p,n)===n)return signedMove(n)
  return '<span class="doubleMath">'+signedMove(n)+' '+doubleBadge(n)+' = '+signedMove(modifier(p,n))+'</span>'
 }
-function leaderPreview(target,user,format=changeText){
+function leaderPreview(target,user){
  const name=target.id===user.id?'Hits YOU':'Hits '+target.name
- return name+' · '+(target.dizzy?'Already Dizzy':format(target,-3)+' next move')
+ return name+' · '+(target.dizzy?'Already Dizzy':signedMove(-dizzyPenalty)+' next move')
 }
 function itemSummary(item,p,format=changeText){
  if(itemMoves[item])return format(p,itemMoves[item])+(Math.abs(modifier(p,itemMoves[item]))===1?' tile':' tiles')
@@ -3156,7 +3171,7 @@ function nextFrame(){
  const item=kind==='banana'?'Banana':kind==='clear'?'Cleanse':kind==='item'?frame.item:null
  if(item){
   const p=player(id??frame.targets[0])
-  const effect=item==='Dizzy Leader'?player(frame.targets[0]).name+' · '+changeMarkup(player(frame.targets[0]),-3)+' next move':itemSummary(item,p,changeMarkup)
+  const effect=item==='Dizzy Leader'?player(frame.targets[0]).name+' · '+signedMove(-dizzyPenalty)+' next move':itemSummary(item,p,changeMarkup)
   itemChain.push({p,item,effect})
   revealItem($('itemStage'),itemChain)
   if(kind==='banana')bananaCue(frame)
@@ -3236,11 +3251,12 @@ function nextFrame(){
   break
  case 'dizzy':
   const target=$('track').querySelector('[data-id="'+frame.targets[0]+'"]')
+  const lift=liftFromPack(target)
   dizzyImpact(target)
-  impact(target,'#cd93ff',90,10)
+  impact(target,'#cd93ff',lift?280:90,10,lift)
   const hit=player(frame.targets[0])
   const source=frame.sourceId===undefined?effectText(frame.source):(frame.sourceId===me.id?'Your':player(frame.sourceId).name+'’s')+' '+frame.source
-  announce(`<div class="badge dizzyNotice">${face(hit)}<div><div>${hit.id===me.id?'You’re':hit.name+' is'} ${dizzyTerm} · ${source}</div><div>${changeMarkup(hit,-3)} next move</div></div></div>`)
+  announce(`<div class="badge dizzyNotice">${face(hit)}<div><div>${hit.id===me.id?'You’re':hit.name+' is'} ${dizzyTerm} · ${source}</div><div>${signedMove(-dizzyPenalty)} next move</div></div></div>`)
   break
  default:
   announce(`<div class=badge>${msg}</div>`)
@@ -3252,7 +3268,7 @@ function resultHTML(id,base,fixed,raw=me.lastRoll??base,dizzy=player(id).dizzy,f
  const label=(!fixed&&player(id).rollSkill)||fixed||flipped?abilities[character]:''
  const face=fixed?base:flipped?7-raw:raw
  const bonus=base>face?(character===6?changeText(player(id),1):'+'+(base-face))+' bonus':''
- const changes=[bonus,dizzy?dizzyTerm+' '+changeText(player(id),-3):''].filter(Boolean).join(' · ')
+ const changes=[bonus,dizzy?dizzyTerm+' '+signedMove(-dizzyPenalty):''].filter(Boolean).join(' · ')
  const land=frame?.kind==='result'&&frame.committed?movementRoute(frame).to:null
  const extra=changes||land!==null?`<span class=rollBonus><small>${changes}</small>${land===null?'Move '+d:land===20?'Finish!':'Land on tile '+land}</span>`:''
  return `<span>${label?'<small>'+label+'</small>':''}${player(id).name}</span><div class=die role=img aria-label="Die ${face}">${face>6?face:dieFace(face)}</div>${extra}`
@@ -3290,9 +3306,29 @@ function abilityCaster(f){
  if(f.kind==='skill')return p
  if(f.kind==='result'){
   if(f.fixed||f.flipped||p.rollSkill||p.character===14)return p
-  if(p.character===6&&(f.base>f.raw||f.dizzy&&f.base>1))return p
+  if(p.character===6&&f.base>f.raw)return p
  }
  if(p.character===6&&(f.kind==='tile'||f.kind==='push'&&!p.grounded&&!p.bubble||f.kind==='item'&&itemMoves[f.item]))return p
+}
+// Move the real piece without changing its grid slot or the shared seat order.
+function liftFromPack(token){
+ const pack=token.parentElement
+ if(pack.childElementCount<3)return
+ const rect=token.getBoundingClientRect(),stack=pack.getBoundingClientRect()
+ if(!rect.width)return
+ const size=36,scale=size/rect.width
+ const dx=stack.left+stack.width/2-rect.left-rect.width/2
+ const minTop=$('track').parentElement.getBoundingClientRect().top+(token.querySelector('.dizzyHalo')?32:6)
+ const dy=Math.max(minTop,stack.top-10-size)-rect.top+(size-rect.height)/2
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const rest={translate:'0px 0px',scale:1},up={translate:dx+'px '+dy+'px',scale}
+ const duration=stepDuration(frame),ramp=reduced?0:220/duration
+ token.classList.add('lifted')
+ token.style.setProperty('--unit',1/scale+'px')
+ const pop=token.animate(reduced?[up,up]:[{...rest,easing:'ease-out'},{...up,offset:ramp},
+  {...up,offset:1-ramp,easing:'ease-in'},rest],{duration})
+ pop.onfinish=()=>token.classList.remove('lifted')
+ return {dx,dy,size}
 }
 function abilityCallout({id,character}){
  const token=$('track').querySelector(`[data-id="${id}"]`)
@@ -3301,17 +3337,31 @@ function abilityCallout({id,character}){
  const board=$('track').parentElement.getBoundingClientRect()
  const rect=token.getBoundingClientRect()
  const pack=token.parentElement.getBoundingClientRect()
+ const lift=liftFromPack(token)
+ const tile=token.closest('.tile')
+ const origin=tile.getBoundingClientRect()
  const tag=document.createElement('span')
  tag.className='abilityCallout'
  tag.setAttribute('aria-hidden','true')
  tag.textContent=abilities[character]
- token.append(tag)
+ tile.append(tag)
  // Keep the pointer on the caster when the label needs to shift at either edge.
- const half=tag.offsetWidth/2,center=rect.left+rect.width/2
- const left=Math.max(board.left+4,Math.min(center-half,board.right-tag.offsetWidth-4))
- const top=Math.max(board.top+3,pack.top-tag.offsetHeight-14)
- tag.style.left=(left-rect.left)+'px'
- tag.style.top=(top-rect.top)+'px'
+ const half=tag.offsetWidth/2,center=rect.left+rect.width/2+(lift?.dx??0)
+ let left=center-half,top=pack.top-tag.offsetHeight-14
+ if(lift){
+  const y=rect.top+rect.height/2+lift.dy
+  top=y-lift.size/2-tag.offsetHeight-14
+  if(top<board.top){
+   const right=center<board.left+board.width/2
+   tag.classList.add(right?'besideRight':'besideLeft')
+   left=right?center+34:center-34-tag.offsetWidth
+   top=y-tag.offsetHeight/2
+  }
+ }
+ left=Math.max(board.left+4,Math.min(left,board.right-tag.offsetWidth-4))
+ top=Math.max(board.top+3,top)
+ tag.style.left=(left-origin.left-tile.clientLeft)+'px'
+ tag.style.top=(top-origin.top-tile.clientTop)+'px'
  tag.style.setProperty('--tip',(center-left)+'px')
  tag.style.setProperty('--rise',(rect.top-top-tag.offsetHeight/2)+'px')
 }
@@ -3323,7 +3373,7 @@ function piece(p){
  const selected=!casting&&frame?.kind!=='skill'&&focus.includes(p.id)
  const hasDizzy=p.dizzy&&!p.place
  const grounded=p.grounded&&!p.place
- const label=p.name+(p.id===me.id?' (you)':'')+(grounded?' · Grounded':'')+(hasDizzy?' · Dizzy · −'+modifier(p,3)+' next move':'')
+ const label=p.name+(p.id===me.id?' (you)':'')+(grounded?' · Grounded':'')+(hasDizzy?' · Dizzy · −'+dizzyPenalty+' next move':'')
  return `<span data-id="${p.id}" class="piece ${activeSkill?'abilitySource':''} ${casting?'casting':''} ${frame?.ids?.includes(p.id)?'moving':''} ${p.id===me.id?'mine':''} ${selected?'target':''}" title="${label}" aria-label="${label}">${face(p)}${grounded?itemIcon('Grounded'):''}${hasDizzy?dizzyHalo(true):''}</span>`
 }
 function focusLine(ps,actor,done){
@@ -3333,10 +3383,10 @@ function focusLine(ps,actor,done){
   if(done){portrait=ps[0];text=portrait.name+' · 1st this round'}
   else if(actor.id!==me.id)text=`<b>${actor.name}’s turn</b><small>${racers[actor.character][0]} · ${abilities[actor.character]}</small>`
   else if(choice!==null&&actor.retryChoice)text='<b>Reroll ready</b><small>A new roll replaces this one.</small>'
-  else if(actor.dizzy)text='<b>Your turn</b><small>'+dizzyTerm+' · −'+modifier(actor,3)+' this move (min 1)</small>'
+  else if(actor.dizzy)text='<b>Your turn</b><small>'+dizzyTerm+' · −'+dizzyPenalty+' this move (min 1)</small>'
   else{
    const skill=actor.character
-   const hint=['Push others back 1 tile','Add 1','Choose 1–4 tiles','Keep or flip the die','Pull others closer','Leap 1 tile if you land on another player','Normal roll · double bonuses and penalties','Even rolls get +2',game.isAlone(actor)?'Alone · add 2':'Another player nearby · no bonus','Roll 1 or 2 to add 3','Push nearby players back 2 tiles','Add 2 if 3+ tiles behind','Make others on your tile Dizzy','Add 4 to your first roll',actor.turnMoves?'Roll 1–4 and add '+actor.turnMoves:'Roll 1–4 · next turn +1','Roll 5 or 6 to add 3','Odd rolls get +2'][skill]
+   const hint=['Push others back 1 tile','Add 1','Choose 1–4 tiles','Keep or flip the die','Pull others closer','Leap 1 tile if you land on another player','Double movement from +/− tiles, items and pushes','Even rolls get +2',game.isAlone(actor)?'Alone · add 2':'Another player nearby · no bonus','Roll 1 or 2 to add 3','Push nearby players back 2 tiles','Add 2 if 3+ tiles behind','Make others on your tile Dizzy','Add 4 to your first roll',actor.turnMoves?'Roll 1–4 and add '+actor.turnMoves:'Roll 1–4 · next turn +1','Roll 5 or 6 to add 3','Odd rolls get +2'][skill]
    text=`<b>Your turn</b><small>${timingKeyword(skill)} · ${effectText(hint)}</small>`
   }
  }else if(frame.kind==='hop'||frame.kind==='push'||frame.kind==='land'){
@@ -3508,7 +3558,7 @@ function pull(frame,old){
 }
 
 // Short radial marks make contact legible without shaking the whole board.
-function impact(token,color,delay,count){
+function impact(token,color,delay,count,lift){
  const tile=token.closest('.tile')
  const mark=document.createElement('span')
  mark.className='impact'
@@ -3516,13 +3566,14 @@ function impact(token,color,delay,count){
  const pack=token.parentElement
  mark.style.left=pack.offsetLeft+token.offsetLeft+token.offsetWidth/2+'px'
  mark.style.top=pack.offsetTop+token.offsetTop+token.offsetHeight/2+'px'
+ if(lift)mark.style.translate=lift.dx+'px '+lift.dy+'px'
  tile.append(mark)
  for(let n=0;n<count;n++){
   const ray=document.createElement('i')
   ray.style.background=color
   mark.append(ray)
   const angle=n*360/count+18
-  const distance=token.offsetWidth*.56
+  const distance=(lift?.size??token.offsetWidth)*.56
   const pose=(d,scale,opacity)=>({transform:`rotate(${angle}deg) translateX(${d}px) scaleX(${scale})`,opacity})
   ray.animate([pose(distance,.25,0),pose(distance+4,1,1),pose(distance+19,.35,0)],{duration:340,delay,fill:'both'})
  }
@@ -3534,7 +3585,7 @@ function statusIcons(q){
  function add(label,icon,help){
   icons.push(`<button type=button class=statusHelp aria-label="${label}" aria-controls="effectHelp" aria-expanded=false data-help="${help}">${icon}</button>`)
  }
- if(q.dizzy)add('Dizzy',dizzyHalo(),dizzyHelp(q))
+ if(q.dizzy)add('Dizzy',dizzyHalo(),dizzyHelp())
  if(q.bubble)add('Bubble',itemIcon('Bubble'),items.Bubble)
  if(q.reroll)add('Reroll',itemIcon('Reroll'),items.Reroll)
  if(q.grounded)add('Grounded',itemIcon('Grounded'),items.Grounded)
@@ -3650,7 +3701,7 @@ function renderItemSlot(user){
  const disabled=!item||locked||!!online&&!online.connected
  const summary=!item?'Pass an item box to fill it.':locked?(item==='Cleanse'?'Use when Dizzy':'Already active'):
   item==='Banana'?'Throw 3 peels behind you. Land on one to become '+dizzyTerm+'.':
-  leader?leaderPreview(leader,user,changeMarkup):itemSummary(item,user,changeMarkup)
+  leader?leaderPreview(leader,user):itemSummary(item,user,changeMarkup)
  const copy=`<b><span class=itemLabel>Item:</span> ${item?effectText(item):'Empty'}</b> <span>${leader?face(leader):''}${item==='Bubble'||item==='Cleanse'?effectText(summary):summary}</span>`
  if(detail.dataset.copy!==copy){
   detail.innerHTML=copy
@@ -3816,7 +3867,7 @@ function setupEffectHelp(){
   const n=Number(button.dataset.base)
   const dialog=button.closest('dialog')
   if(help.parentElement!==(dialog||document.body))(dialog||document.body).append(help)
-  const status=button.matches('.dizzyTerm')?'Move 3 fewer tiles next turn (6 for Dragon). Minimum 1 tile.':button.dataset.help
+  const status=button.matches('.dizzyTerm')?dizzyHelp():button.dataset.help
   const label=status?button.getAttribute('aria-label'):'Double Trouble'
   help.setAttribute('aria-label',label)
   help.querySelector('b').textContent=label
@@ -3895,8 +3946,9 @@ function dizzyImpact(token){
   [19,31,29],[18,32,23],[18,33,22],[17,32,24],[18,32,26]
  ][eyes.dataset.character]
  eyes.innerHTML=[left,right].map(x=>`<g transform="translate(${x} ${y})" stroke="#203237" stroke-width="1.5"><circle r="6" fill="#fffcee"/><path d="M0 0q-1-2-2 0t3 3Q6 2 4-3Q0-8-5-3" fill="none"/></g>`).join('')
- eyes.animate([{transform:'scale(1)'},{transform:'scale(1.2,.84)'},{transform:'scale(1)'}],{duration:340,iterations:4})
  token.closest('.tile').classList.add('dizzyHit')
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ eyes.animate([{transform:'scale(1)'},{transform:'scale(1.2,.84)'},{transform:'scale(1)'}],{duration:340,iterations:4})
  token.animate(['none','scale(1.38) rotate(-23deg)','scale(1.24) rotate(22deg)','scale(1.16) rotate(-16deg)','rotate(12deg)','rotate(-7deg)','none'].map(transform=>({transform})),{duration:1080})
 }
 
@@ -4107,7 +4159,7 @@ function tileDetails(x,t,board=game.board,itemsOn=game.itemPool.length){
  if(x===0)return ['Start','You can’t move farther back.']
  if(x===20)return ['Finish','Reach or pass tile 20 to finish.']
  if(t==='box')return ['Item box','Pass or land here in either direction to collect an item if your slot is empty.']
- if(t==='dizzy')return ['Dizzy','End a move here and move 3 fewer tiles next turn, after bonuses. You still move at least 1 tile.']
+ if(t==='dizzy')return ['Dizzy',dizzyHelp()]
  if(typeof t==='number'){
   const n=Math.abs(t),direction=t>0?'forward':'back'
   const box=itemsOn&&board[x+t]==='box'?' Collect an item there if your slot is empty.':''
@@ -4126,7 +4178,7 @@ function showTileInfo(x){
  const tile=$('track').querySelector(`[data-x="${x}"]`)
  const info=$('tileInfo'),t=game.tile(x)
  const doubled=typeof t==='number'&&me.character===6
- const [title,help]=t==='dizzy'?['Dizzy',dizzyHelp(me)]:tileDetails(x,doubled?modifier(me,t):t)
+ const [title,help]=tileDetails(x,doubled?modifier(me,t):t)
  const peel=(frame?.peels||game.peels).includes(x)
  if(selectedTile!==x||info.dataset.peel!==String(peel)){
   const symbol=t?tileFace(x,t):x

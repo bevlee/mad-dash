@@ -5,7 +5,7 @@ const racers = [
  ['Raccoon','#b4bdc5','Keep your roll or flip the die. Opposite sides add up to 7.'],
  ['Bear','#ffa2d4','Pull every other player 1 tile closer. Move forward 1 tile per player pulled, up to 3 tiles.'],
  ['Frog','#9adb78','If you land on another player, skip the tile’s effect and leap 1 tile forward. Once per tile per move.'],
- ['Dragon','#69e1d6','Roll normally. Double how far +/− tiles, items and pushes move you. Dizzy costs 6 tiles instead of 3.'],
+ ['Dragon','#69e1d6','Double movement from +/− tiles, items and pushes. Rolls, Gravity and Dizzy stay the same.'],
  ['Seal','#93ddef','Add 2 to every even roll.'],
  ['Piglet','#ffb6bb','Add 2 to your roll if no other player is on your tile or 1 tile ahead or behind you.'],
  ['Donkey','#c2bdcc','Add 3 when you roll a 1 or 2.'],
@@ -25,7 +25,8 @@ function flippedRoll(p){return 7-p.lastRoll+Number(p.power>0)}
 function modifier(p,amount){return p.character===6?amount*2:amount}
 // Only the regular turn move is reduced. Keep the full roll until the
 // player commits so Cleanse or a new hit can still change Raccoon's choice.
-function turnDistance(d,p,dizzy=p.dizzy){return dizzy?Math.max(1,d-modifier(p,3)):d}
+const dizzyPenalty=3
+function turnDistance(d,p,dizzy=p.dizzy){return dizzy?Math.max(1,d-dizzyPenalty):d}
 const track={2:2,5:-1,7:'dizzy',9:3,11:-3,14:1,16:'dizzy',19:-2}
 const itemMoves={'Boost':3,'Catch up':5,Feather:1,Backstep:-1}
 const items={

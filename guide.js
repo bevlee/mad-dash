@@ -16,8 +16,8 @@ function browseItems(){
  if(extra.length)sections.push(['Other',extra])
  guide.innerHTML=`<div class=guideHead><div class=bar><h2 id=guideTitle tabindex=-1>All items</h2><button class=plain onclick="$('guide').close()">Close</button></div><div id=guideClock role=status></div></div>
  <p class=itemIntro>Pass or land on a gift in either direction to collect one item. Use it on any turn.</p>
- <p>${dizzyTerm} · ${dizzyHelp(selected)}</p>
- <p>${modeId===2?'The host chooses which items are available.':picked===6?'Amounts shown for Dragon include Double Trouble.':''}</p>
+ <p>${dizzyTerm} · ${dizzyHelp()}</p>
+ <p>${modeId===2?'The host chooses which items are available.':picked===6?'Dragon’s movement items show doubled amounts. Dizzy stays at −3.':''}</p>
  ${sections.map(([title,names])=>`<section class=itemGroup><h3>${title}</h3>${names.map(n=>guideRow(itemIcon(n),effectText(n)+(disabled(n)?' <small class=offItem>Off</small>':''),effectText(itemDescription(n,selected)))).join('')}</section>`).join('')}`
  guide.showModal()
  $('guideTitle').focus({preventScroll:true})
@@ -48,7 +48,7 @@ function rules(){
  <h3>When you land</h3>
  <p>Land on a tile at the end of any move to trigger it. Follow the yellow path to your destination. A bonus move can trigger another tile.${character===5?' Leap Frog skips landing effects when you leap. Boxes and peels still work.':''}</p>
  <div class=tilePair>${guideRow(tile('up','+2'),'Forward',distances+' tiles')}${guideRow(tile('down','−2'),'Back',distances+' tiles')}</div>
- ${guideRow(tile('purple',dizzyHalo()),dizzyTerm,dizzyHelp(racer))}
+ ${guideRow(tile('purple',dizzyHalo()),dizzyTerm,dizzyHelp())}
  ${enabled?guideRow(tile('gold',giftIcon),unknown?'If items are on':'Items · Use on any turn','Pass or land on a box in either direction to collect one item. Tap it even during a move. Use it before collecting another. A gift beside a racer means they’re holding an item.') :''}
  ${guideRow(tile('check','<svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 22V3h14l-4 5 4 5H5"/></svg>'),'Round finish',finish)}
  <details><summary>Your skill · ${abilities[character]}</summary>${hero(character)}</details>

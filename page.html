@@ -115,7 +115,7 @@ function setup(initial=false){
 function closeDialog(){$('guide').close();$('modal').close()}
 $('modal').oncancel=e=>{if($('modal').classList.contains('lobby')||$('modal').classList.contains('roomClosed')||$('modal').classList.contains('picker')&&$('modal').dataset.initial==='yes')e.preventDefault()}
 const dizzyTerm='<strong class="dizzyTerm" tabindex="0" role="button" aria-label="Dizzy" aria-controls="effectHelp" aria-expanded="false">Dizzy</strong>'
-function dizzyHelp(p){return 'Move '+modifier(p,3)+' fewer tiles next turn, after bonuses. Minimum 1 tile.'}
+function dizzyHelp(){return 'Move '+dizzyPenalty+' fewer tiles next turn, after bonuses. Minimum 1 tile.'}
 function effectText(text){return text.replaceAll('Dizzy',dizzyTerm)}
 /* GUIDE */
 function inspect(id){
@@ -148,9 +148,8 @@ function refreshEffects(players){
  const effects=[]
  const raw=game.tile(p.x)
  const tile=tileDetails(p.x,typeof raw==='number'?modifier(me,raw):raw)
- if(raw==='dizzy')tile[1]=dizzyHelp(me)
  if(!p.place&&!game.over){
-  if(p.dizzy)effects.push(`<div class=penalty>${dizzyHalo()}<div>${dizzyTerm}<p>${dizzyHelp(p)}</p></div></div>`)
+  if(p.dizzy)effects.push(`<div class=penalty>${dizzyHalo()}<div>${dizzyTerm}<p>${dizzyHelp()}</p></div></div>`)
   for(const name of ['Bubble','Reroll'])if(p[name.toLowerCase()])effects.push(`<div class=bonus>${itemIcon(name)}<div><b>${name}</b><p>${items[name]}</p></div></div>`)
   if(p.grounded)effects.push(`<div class=bonus>${itemIcon('Grounded')}<div><b>Grounded</b><p>${items.Grounded}</p></div></div>`)
   if(p.power){
@@ -244,7 +243,7 @@ function tileDetails(x,t,board=game.board,itemsOn=game.itemPool.length){
  if(x===0)return ['Start','You can’t move farther back.']
  if(x===20)return ['Finish','Reach or pass tile 20 to finish.']
  if(t==='box')return ['Item box','Pass or land here in either direction to collect an item if your slot is empty.']
- if(t==='dizzy')return ['Dizzy','End a move here and move 3 fewer tiles next turn, after bonuses. You still move at least 1 tile.']
+ if(t==='dizzy')return ['Dizzy',dizzyHelp()]
  if(typeof t==='number'){
   const n=Math.abs(t),direction=t>0?'forward':'back'
   const box=itemsOn&&board[x+t]==='box'?' Collect an item there if your slot is empty.':''
@@ -263,7 +262,7 @@ function showTileInfo(x){
  const tile=$('track').querySelector(`[data-x="${x}"]`)
  const info=$('tileInfo'),t=game.tile(x)
  const doubled=typeof t==='number'&&me.character===6
- const [title,help]=t==='dizzy'?['Dizzy',dizzyHelp(me)]:tileDetails(x,doubled?modifier(me,t):t)
+ const [title,help]=tileDetails(x,doubled?modifier(me,t):t)
  const peel=(frame?.peels||game.peels).includes(x)
  if(selectedTile!==x||info.dataset.peel!==String(peel)){
   const symbol=t?tileFace(x,t):x
