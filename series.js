@@ -10,7 +10,7 @@ class Series{
  get complete(){return this.rounds.length===this.limit}
  record(race){
   if(!race.over||this.complete||this.rounds.some(r=>r.race===race))return false
-  const rows=race.standings().map(({id,character,name,rank,score,stats,x})=>({id,character,name,rank,score,stats:{...stats,finishes:Number(x===20),oneShort:Number(x===19)}}))
+  const rows=race.standings().map(({id,character,name,rank,score,stats,x})=>({id,character,name,rank,score,stats:{...stats,finishes:Number(x===(race.finish??20)),oneShort:Number(x===(race.finish??20)-1)}}))
   if(rows.length!==this.ids.length||rows.some(p=>!this.ids.includes(p.id)))throw Error('Roster changed')
   this.rounds.push({race,rows})
   return true
@@ -26,7 +26,7 @@ class Series{
     scores.push(p.score);ranks.push(p.rank)
     if(p.rank===1)stats.wins++
     const distance=p.stats.forward+p.stats.back
-    if(p.stats.forward-p.stats.back===20&&distance>stats.longestRace){
+    if(p.stats.finishes&&distance>stats.longestRace){
      stats.longestRace=distance
      recordRounds.longestRace=i+1
     }
@@ -40,9 +40,9 @@ class Series{
      }else stats[k]=(stats[k]||0)+v
     }
    })
-   // One sixtieth covers every split for fields of two to six racers.
+   // 2520 is divisible by every possible tie size from 1 to 10.
    const {character,name}=this.rounds[0].rows.find(p=>p.id===id)
-   return {id,character,name,total:Math.round(total*60)/60,scores,ranks,stats,recordRounds}
+   return {id,character,name,total:Math.round(total*2520)/2520,scores,ranks,stats,recordRounds}
   }).sort((a,b)=>b.total-a.total)
   return players.map(p=>({...p,rank:1+players.findIndex(q=>q.total===p.total)}))
  }
@@ -53,7 +53,7 @@ const times=n=>n===1?'once':n===2?'twice':n+' times'
 // First eligible title takes precedence. Counts fill in the story, never boost its rank.
 const moments=[
  ['improved','Finding a Rhythm',(_,p)=>'Improved every round, from '+p.ranks.map(r=>'#'+r).join(' to '),1],
- ['longestRace','The Scenic Route',n=>'Travelled '+tiles(n)+' to finish a 20-tile race',30],
+ ['longestRace','The Scenic Route',n=>'Travelled '+tiles(n)+' to finish a race',30],
  ['maxChain','Chaos Theory',n=>'Chained '+n+' effects from one move',3],
  ['noProgress','Round Trip',n=>'Travelled '+tiles(n)+' in one turn and ended where they started',6],
  ['steady','Like Clockwork',(_,p)=>'Placed #'+p.ranks[0]+' in all '+p.ranks.length+' rounds',1],
@@ -84,7 +84,7 @@ const moments=[
  ['forward','Trailblazer',n=>'Travelled '+tiles(n)+' forward',1],
 ]
 function highlights(players){
- // Keep the best assignment for each subset of up to six players. Each bit
+ // Keep the best assignment for each subset of up to ten players. Each bit
  // represents a title in list order, so later titles cannot outweigh an earlier one.
  let plans=new Map([[0,{priority:0n,picks:[]}]])
  function offer(title,details,personal=false){
@@ -139,6 +139,13 @@ function highlights(players){
  backup('Final Flourish',p=>'Finished #'+p.ranks.at(-1)+' out of '+players.length+' in the last race')
  backup('In the Mix',p=>'Had '+countText(Math.min(...p.ranks)-1,'player')+' ahead at their best finish')
  backup('Round by Round',p=>'Placed '+p.ranks.map(r=>'#'+r).join(' → '))
+ // Ensure a unique highlight even for ten identical, uneventful records.
+ if(!plans.has((1<<players.length)-1)){
+  backup('Points Haul',p=>'Earned '+countText(+total(p).toFixed(2),'point')+' overall')
+  backup('Peak Score',p=>'Scored '+countText(+Math.max(...p.scores).toFixed(2),'point')+' in their best round')
+  backup('Starting Line',p=>'Earned '+countText(+p.scores[0].toFixed(2),'point')+' in the first round')
+  backup('Home Stretch',p=>'Earned '+countText(+p.scores.at(-1).toFixed(2),'point')+' in the final round')
+ }
  const {picks}=plans.get((1<<players.length)-1)
  return players.map((p,i)=>({...p,award:picks[i]}))
 }

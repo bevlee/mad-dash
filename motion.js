@@ -71,7 +71,7 @@ function nextFrame(){
  switch(kind){
  case 'aim':
   for(const x of new Set(frame.aims)){
-   const tile=$('track').querySelector('[data-x="'+x+'"]')
+   const tile=$('track').querySelector('[data-x="'+game.space(x)+'"]')
    const count=frame.aims.filter(n=>n===x).length
    tile.classList.add('peelTarget')
    tile.insertAdjacentHTML('beforeend','<span class="peelAim">×'+count+'</span>')
@@ -129,7 +129,7 @@ function nextFrame(){
   announce(`<div class="badge pickup"><i><span style="--steps:${reel.length-1}">${reel.map(itemIcon).join('')}</span></i><span><small>${id===me.id?'You':player(id).name} picked up</small><strong>${prize}</strong></span></div>`)
   break
  case 'skill':
-  announce(`<div class="badge skillCue">${face(player(id))}<span><small>${player(id).name}</small><strong>${title}</strong></span></div>`)
+  announce(`<div class="badge skillCue">${face(player(id))}<span><small>${player(id).name} · Ability</small><strong>${effectKeyword(title,skillSummary(player(id).character))}</strong></span></div>`)
   break
  case 'explain':
   if(player(id).character===4)gravityField(id,false)
@@ -146,22 +146,52 @@ function nextFrame(){
   impact(target,'#cd93ff',lift?280:90,10,lift)
   const hit=player(frame.targets[0])
   const source=frame.sourceId===undefined?effectText(frame.source):(frame.sourceId===me.id?'Your':player(frame.sourceId).name+'’s')+' '+frame.source
-  announce(`<div class="badge dizzyNotice">${face(hit)}<div><div>${hit.id===me.id?'You’re':hit.name+' is'} ${dizzyTerm} · ${source}</div><div>${signedMove(-dizzyPenalty)} next move</div></div></div>`)
+  announce(`<div class="badge dizzyNotice">${face(hit)}<div><small>${frame.source?.startsWith('Tile ')?'Tile effect':frame.source==='Sting'?'Ability':'Item'}</small><div>${hit.id===me.id?'You’re':hit.name+' is'} ${dizzyTerm} · ${source}</div><div>${signedMove(-dizzyPenalty)} next move</div></div></div>`)
   break
  default:
   announce(`<div class=badge>${msg}</div>`)
  }
 }
+function effectKeyword(label,help){
+ return `<button type="button" class="effectKeyword" aria-label="${label}" aria-controls="effectHelp" aria-expanded="false" data-help="${help}">${label}</button>`
+}
+
+// Keep a snapshot so a later hit or item can't change the displayed calculation.
+let lastRollDetails=''
+function resetRollDetails(){
+ lastRollDetails=''
+ $('lastRollButton').hidden=true
+}
+function openRollDetails(){
+ if(!lastRollDetails)return
+ const guide=$('guide')
+ guide.innerHTML=`<div class=guideHead><div class=bar><h2 id=guideTitle tabindex=-1>Move details</h2><button class=plain onclick="$('guide').close()">Close</button></div><div id=guideClock role=status></div></div>${lastRollDetails}`
+ guide.showModal()
+ $('guideTitle').focus({preventScroll:true})
+ guide.scrollTop=0
+ updateGuideClock()
+}
 function resultHTML(id,base,fixed,raw=me.lastRoll??base,dizzy=player(id).dizzy,flipped=false){
- const d=turnDistance(base,player(id),dizzy)
- const character=player(id).character
- const label=(!fixed&&player(id).rollSkill)||fixed||flipped?abilities[character]:''
- const face=fixed?base:flipped?7-raw:raw
- const bonus=base>face?(character===6?changeText(player(id),1):'+'+(base-face))+' bonus':''
- const changes=[bonus,dizzy?dizzyTerm+' '+signedMove(-dizzyPenalty):''].filter(Boolean).join(' · ')
- const land=frame?.kind==='result'&&frame.committed?movementRoute(frame).to:null
- const extra=changes||land!==null?`<span class=rollBonus><small>${changes}</small>${land===null?'Move '+d:land===20?'Finish!':'Land on tile '+land}</span>`:''
- return `<span>${label?'<small>'+label+'</small>':''}${player(id).name}</span><div class=die role=img aria-label="Die ${face}">${face>6?face:dieFace(face)}</div>${extra}`
+ const p=frame?.kind==='result'?frame.players.find(q=>q.id===id):player(id)
+ const character=p.character,d=turnDistance(base,p,dizzy)
+ const value=flipped?7-p.lastRoll:fixed?frame?.chosen??base:raw
+ const bonus=fixed||flipped?0:p.rollSkill||0
+ const power=base-value-bonus
+ const row=(type,label,value,help='')=>`<div class="rollLine ${type}"><div>${label}${help?`<small>${help}</small>`:''}</div><b>${value}</b></div>`
+ const ability=amount=>row('ability',racers[character][0]+'’s ability · '+abilities[character],amount,skillSummary(character))
+ const parts=[fixed||flipped?ability(flipped?p.lastRoll+' → '+value:value):row('base','Roll',value)]
+ if(bonus)parts.push(ability(signedMove(bonus)))
+ if(power>0)parts.push(row('item','Item · Power up',signedMove(power),character===6?'Double Trouble doubles the +1 bonus.':'Adds 1 tile to this move.'))
+ if(dizzy)parts.push(row('status','Status · Dizzy',signedMove(-dizzyPenalty),'Applied after bonuses. Minimum 1 tile.'))
+ lastRollDetails=`<div class="rollBreakdown"><div class="rollWho">${face(p)}${p.name}</div>${parts.join('')}
+  <div class="rollSum">${dizzy&&base<=dizzyPenalty?'Minimum move':'Move'}${movementNumber(d)}</div></div>`
+ $('lastRollButton').hidden=false
+ return `<div class="rollReadout">
+  <button type="button" class="rollPlayer" onclick="inspect(${id})" aria-label="View ${p.name}’s skill and effects" aria-haspopup="dialog">${face(p)}<span>${p.name}</span></button>
+  <div class=die role=img aria-label="${fixed||flipped?abilities[character]:'Roll'} ${value}">${dieFace(value)}</div>
+  <div class="rollArrow" aria-hidden=true>→</div>
+  <button class="rollTotal" onclick="openRollDetails()" aria-haspopup="dialog" aria-label="Move ${d} tiles. Show details">${movementNumber(d)}<span>Details</span></button>
+ </div>`
 }
 function previewRace(isolated=false){
  who=5;start(null,true)
@@ -285,8 +315,8 @@ function focusLine(ps,actor,done){
   if(group.length===1)portrait=player(group[0])
   const name=portrait.id===me.id?'You':portrait.name
   if(gravity!==undefined)text=group.length>1?'Pulled toward '+actor.name:name+' → '+actor.name
-  else if(frame.kind==='push')text=name+(forward?' +1':' −'+modifier(portrait,frame.distance??1))
-  else text='<b>'+name+'</b> · '+signedMove(to-from)+'<span class=routeDescription>'+moveCaption(from,to)+'</span>'
+  else if(frame.kind==='push')text=name+' '+movementNumber(forward?1:-modifier(portrait,frame.distance??1))
+  else text='<b>'+name+'</b> · '+movementNumber(to-from)+'<span class=routeDescription>'+moveCaption(from,to)+'</span>'
  }
  $('focus').classList.toggle('myTurn',!frame&&!done&&actor.id===me.id)
  $('focus').innerHTML=text?face(portrait)+'<span>'+text+'</span>':''
@@ -294,13 +324,13 @@ function focusLine(ps,actor,done){
 
 function boardCue(x,id,delta){
  const base=game.tile(x),doubled=delta!==base
- const tile=$('track').querySelector('[data-x="'+x+'"]')
+ const tile=$('track').querySelector('[data-x="'+game.space(x)+'"]')
  const tone=delta>0?'gain':'loss'
  const change=doubled
-  ? `<div class="doubleCue"><strong>${signedMove(base)}</strong>${doubleBadge(base)}<div class="doubleResult">= <b>${signedMove(delta)}</b></div></div>`
-  : `<b>${signedMove(delta)}</b>`
- const to=Math.min(20,Math.max(0,x+delta))
- announce(`<div class="boardCue tileMove ${tone}">${id===me.id?'':'<span class="cueName">'+player(id).name+'</span>'}${change}<span class="routeDescription">${moveCaption(x,to)}</span></div>`)
+  ? `<div class="doubleCue"><strong>${signedMove(base)}</strong>${doubleBadge(base)}<div class="doubleResult">= <b>${movementNumber(delta)}</b></div></div>`
+  : `<b>${movementNumber(delta)}</b>`
+ const to=Math.min(game.finish,Math.max(0,x+delta))
+ announce(`<div class="boardCue tileMove ${tone}">${id===me.id?'':'<span class="cueName">'+player(id).name+'</span>'}<div class="tileReadout"><span>Tile effect</span>${change}</div><span class="routeDescription">${moveCaption(x,to)}</span></div>`)
  tile.classList.add('triggered',tone)
  const number=$('cue').querySelector(doubled?'.doubleCue strong':'.boardCue b')
  const a=tile.querySelector('strong').getBoundingClientRect(),b=number.getBoundingClientRect()
@@ -391,7 +421,7 @@ function showBlocks(ids){
 }
 function gravityCount(id,total,final=false){
  const values=final?[total]:Array.from({length:total},(_,i)=>i+1)
- const steps=values.map(n=>`<span><small>${n} pulled</small>Gravity +${Math.min(n,3)}${n>=3?' (max)':''}</span>`)
+ const steps=values.map(n=>`<span><small>${n} pulled</small>Gravity ${movementNumber(Math.min(n,3))}${n>=3?' (max)':''}</span>`)
  announce(`<div class=badge>${face(player(id))}<div class="pullCount ${final?'final':''}">${steps.join('')}</div></div>`)
  if(final)return
  // Match the shared pull timeline, including clients seeking into this frame.
@@ -487,17 +517,17 @@ function statusIcons(q){
 function renderScores(players,actor,done){
  refreshEffects(players)
  const previous=series.rounds.length?series.results():[]
- $('heading').textContent=done?'Round results':demo?'Standings':'Round '+(series.rounds.length+1)+' of '+series.limit
+ $('heading').textContent=game.laps?'Standings':done?'Round results':demo?'Standings':'Round '+(series.rounds.length+1)+' of '+series.limit
  const finished=players.filter(q=>q.place).length
  const remaining=game.cut-finished
  const ranked=players.some(q=>q.x>0||q.place)
- $('scoreInfo').textContent=done?'Round points':remaining<=0?'Race complete':finished===0?(game.cut===1?'First finisher ends the race':'First '+game.cut+' finishers end the race'):remaining===1?'1 more finisher ends the race!':remaining+' more finishers end the race'
+ $('scoreInfo').textContent=done?(game.laps?'Final places':'Round points'):remaining<=0?'Race complete':finished===0?(game.cut===1?'First finisher ends the race':'First '+game.cut+' finishers end the race'):remaining===1?'1 more finisher ends the race!':remaining+' more finishers end the race'
  $('scoreInfo').classList.toggle('urgent',!done&&remaining===1&&finished>0)
  const rows=players.map(q=>{
   const seat=member(q.id)
   const status=!seat?'':seat.bot||seat.auto?' · Bot':!seat.online?' · Away':online.host===q.id?' · Host':''
-  const state=q.place?'Finished':'Tile '+q.x
-  const score=done?'+'+fmt(q.score)+' pts':previous.length?fmt(previous.find(v=>v.id===q.id).total)+' pts<small>Overall</small>':''
+  const state=q.place?'Finished':positionLabel(q)
+  const score=game.laps?'':done?'+'+fmt(q.score)+' pts':previous.length?fmt(previous.find(v=>v.id===q.id).total)+' pts<small>Overall</small>':''
   return `<div class="row ${q.id===me.id?'mine':''} ${!done&&q.id===actor.id?'active':''} ${q.place===1?'winner':''}">
    <button class=racerInfo onclick="inspect(${q.id})" title="View ${q.name}’s skill and effects">
     <small>${ranked?q.rank:''}</small>${face(q)}<span>${q.name}${q.id===me.id?' · You':''}<small>${state}${status}</small></span>
@@ -542,15 +572,15 @@ function rollButton(){
   </g></svg><small>Roll 1–${sides}</small></button>`
 }
 function landingLabel(user,distance){
- const x=Math.min(20,user.x+distance)
- if(x===20)return 'Finish'
+ const x=game.space(Math.min(game.finish,user.x+distance))
+ if(user.x+distance>=game.finish)return 'Finish'
  const t=game.tile(x)
  let effect=''
  if(game.peels.includes(x)||t==='dizzy')effect='Dizzy'
  else if(t==='box'&&!user.bag?.length)effect='Item box'
  else if(t?.to!==undefined)effect=t.to>x?'Ladder':'Snake'
  else if(typeof t==='number')effect=signedMove(t)
- return 'Tile '+x+(effect?' · '+effect:'')
+ return (game.laps&&!x?'Lap line':'Tile '+x)+(effect?' · '+effect:'')
 }
 function highlightSteady(){
  $('track').querySelector('.steadyTarget')?.classList.remove('steadyTarget')
@@ -561,8 +591,8 @@ function highlightSteady(){
 function steadyControls(user){
  const buttons=[1,2,3,4].map(steps=>{
   const distance=turnDistance(game.steady(steps),user)
-  const target=Math.min(20,user.x+distance)
-  return `<button data-target="${target}" onpointerenter="highlightSteady()" onpointerleave="highlightSteady()" onfocus="highlightSteady()" onblur="highlightSteady()" onclick="useSteady(${steps})" aria-label="Steady ${steps}, move ${distance} without rolling. ${landingLabel(user,distance)}">${dieFace(steps)}<small>Tile ${target}</small></button>`
+  const target=game.space(Math.min(game.finish,user.x+distance))
+  return `<button data-target="${target}" onpointerenter="highlightSteady()" onpointerleave="highlightSteady()" onfocus="highlightSteady()" onblur="highlightSteady()" onclick="useSteady(${steps})" aria-label="Steady ${steps}, move ${distance} without rolling. ${landingLabel(user,distance)}">${dieFace(steps)}<small>${game.laps&&!target?(user.x+distance>=40?'Finish':'Lap 2'):'Tile '+target}</small></button>`
  }).join('')
  return `<div class="move charlieActions" role=group aria-labelledby=actionPrompt>
   ${actionHeading('Choose a move or roll')}
@@ -621,13 +651,13 @@ function turnControlsHTML(user){
 function showWinner(q){
  const name=q.id===me.id?'You':q.name
  const heading=q.place===1?name+' · 1st place!':name+' · #'+q.place
- announce(`<div class="badge podium">${face(q)}<span><small>+${fmt(q.score)} pts</small>${heading}</span></div>`)
+ announce(`<div class="badge podium">${face(q)}<span><small>${game.laps?'2 laps complete':'+'+fmt(q.score)+' pts'}</small>${heading}</span></div>`)
 }
 function celebrate(q){
  const layer=$('confetti')
  layer.replaceChildren()
  const final=document.querySelector('.finalTable .top')
- const rect=(final||$('track').querySelector('[data-x="20"]')).getBoundingClientRect()
+ const rect=(final||$('track').querySelector(game.laps?'[data-x="0"]':'[data-x="20"]')).getBoundingClientRect()
  const token=final||$('track').querySelector('[data-id="'+q.id+'"]')
  token.animate([{transform:'none'},{transform:final?'scale(1.04)':'translateY(-24px) rotate(-14deg) scale(1.32)'},{transform:'none'}],{duration:650})
  const colors=['#ffcd34','#20dab6','#ff638b','#ae8aff','#4abefa','#fffad1']
@@ -671,7 +701,7 @@ function bananaCue(f){
  const dice=f.dice.map((d,i)=>`<div class="die ${rolling?'spin':''} ${!rolling&&i!==f.index?'dim':''}" role=img aria-label="Die ${d}">${rolling?rollingDie(d):dieFace(d)}</div>`).join('')
  announce(`<span>${rolling?player(f.id).name:f.msg}</span><div class=bananaDice>${dice}</div>`)
  if(rolling){f.time=1.25;return}
- const tile=x=>$('track').querySelector('[data-x="'+x+'"]')
+ const tile=x=>$('track').querySelector('[data-x="'+game.space(x)+'"]')
  const target=tile(f.to)
  target.classList.add('peelTarget')
  const throwing=f.from===f.origin
@@ -738,7 +768,7 @@ function setupEffectHelp(){
  help.id='effectHelp'
  help.hidden=true
  help.setAttribute('role','region')
- const trigger='.doubleBadge,.statusHelp,.dizzyTerm,.skillWhen'
+ const trigger='.doubleBadge,.statusHelp,.dizzyTerm,.skillWhen,.effectKeyword'
  help.innerHTML='<button type="button" aria-label="Close explanation">×</button><b>Double Trouble</b><p></p><div></div>'
  document.body.append(help)
  let source,pinned=false
@@ -749,7 +779,7 @@ function setupEffectHelp(){
   help.hidden=true
  }
  function show(button,pin=false){
-  if(pinned&&!pin&&source===button)return
+  if(pinned&&!pin)return
   close()
   source=button
   pinned=pin
@@ -771,6 +801,27 @@ function setupEffectHelp(){
   const top=above?card.top-help.offsetHeight-6:r.bottom+help.offsetHeight+12<=innerHeight?r.bottom+6:r.top-help.offsetHeight-6
   help.style.top=Math.max(6,top)+'px'
  }
+ // A pinned explanation is above its host dialog. Consume the outside
+ // click before focus changes or a button underneath can take action.
+ function outsideHelp(e){
+  return pinned&&!help.contains(e.target)&&!source.contains(e.target)&&
+   e.target.closest('dialog')===help.closest('dialog')
+ }
+ window.addEventListener('pointerdown',e=>{
+  if(outsideHelp(e)&&e.button===0)e.preventDefault()
+ },true)
+ window.addEventListener('click',e=>{
+  if(!outsideHelp(e))return
+  e.preventDefault()
+  e.stopImmediatePropagation()
+  close()
+ },true)
+ window.addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||!source)return
+  e.preventDefault()
+  e.stopImmediatePropagation()
+  close()
+ },true)
  document.addEventListener('close',e=>{
   if(e.target===help.parentElement&&!e.target.open){close();document.body.append(help)}
  },true)
@@ -794,9 +845,6 @@ function setupEffectHelp(){
   if(button&&(!pinned||source!==button))show(button,true)
   else if(!help.contains(e.target)||e.target.closest('button'))close()
  })
- document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&source)close()
- })
  // A tap keeps the explanation readable after the cue leaves the screen.
  new MutationObserver(()=>{if(source&&!source.isConnected&&(!pinned||source.matches('.statusHelp')))close()})
   .observe(document.body,{subtree:true,childList:true})
@@ -805,20 +853,19 @@ setupEffectHelp()
 
 function moveCaption(from,to){
  const distance=Math.abs(to-from)
- const place=to===0?'Start':to===20?'the finish':'tile '+to
+ const place=to===0?'Start':to===game.finish?'the finish':'tile '+(game.space(to)||20)
  if(!distance)return 'Stay on '+place+'.'
  return 'Move '+(to<from?'back ':'')+distance+(distance===1?' space':' spaces')+'. Land on '+place+'.'
 }
 
 function showRoute(f){
- const route=movementRoute(f)
+ const route=movementRoute(f,game.finish)
  if(!route)return
  const {from,to,link}=route
- const tile=n=>$('track').querySelector('[data-x="'+n+'"]')
+ const tile=n=>$('track').querySelector('[data-x="'+game.space(n)+'"]')
  if(!link){
   for(let x=Math.min(from,to);x<Math.max(from,to);x++){
    tile(x).querySelector('.connector').classList.add(to<from?'reverse':'forward')
-   tile(to<from?x:x+1).classList.add('onRoute')
   }
  }
  const destination=tile(to)

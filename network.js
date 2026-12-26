@@ -9,13 +9,24 @@ function changeBots(delta){
  $('addBot').disabled=soloBots===maxPlayers-1
  updateOptions()
 }
+let lapsSelected=false
+function modePicker(laps){
+ return `<label class=raceFormat>Race mode <select onchange="setRaceFormat(this.value==='laps')"><option value=rounds ${laps?'':'selected'}>Rounds · 3 races</option><option value=laps ${laps?'selected':''}>Laps · 2 laps</option></select></label>`
+}
+function setRaceFormat(laps){
+ if(online)return transmit({type:'settings',laps})
+ lapsSelected=laps
+ updateOptions()
+}
 let createItems=itemRules({enabled:true})
 function updateOptions(){
  const info=$('optionInfo')
  if(!info)return
  const rules=online?.items||createItems
  const count=modeId===0&&!online?soloBots+(soloBots===1?' bot · ':' bots · '):''
- info.textContent=count+boardName(online?.board||selectedBoard)+' · Items '+(rules.enabled?'on':'off')
+ const laps=online?online.laps:lapsSelected
+ if($('pickerGoal'))$('pickerGoal').innerHTML=modeId===2?'The host chooses the race mode.':laps?lapGoal:raceGoal
+ info.textContent=(laps?'2 laps · ':'')+count+boardName(online?.board||selectedBoard)+' · Items '+(rules.enabled?'on':'off')
 }
 function renderItemOptions(container,rules,editable){
  const count=rules.selected.length
@@ -187,7 +198,7 @@ function configurePicker(){
   }
   const token=modeId===2&&stored('seat-'+code)
   if(token)return connect({type:'resume',code,token})
-  connect({type:modeId===1?'create':'join',code,name,character:who,board:modeId===1?selectedBoard:undefined,items:modeId===1?createItems:undefined})
+  connect({type:modeId===1?'create':'join',code,name,character:who,laps:modeId===1&&lapsSelected,board:modeId===1?selectedBoard:undefined,items:modeId===1?createItems:undefined})
  }
 }
 function openInvite(){
@@ -351,7 +362,7 @@ function connect(request){
   $('roundStatus').hidden=true
   clearResults();clearItems();$('levelEditor').close();$('itemSettings').close();$('profile').close()
   $('confetti').replaceChildren()
-  popup(`<div class=brand><i></i>Tumble Track</div>
+  popup(`<div class=brand><i></i>Mad Dash</div>
    <h2>${unavailable?'Server unavailable':'This room has closed'}</h2>
    <p>${unavailable?'Play solo or try multiplayer later.':'Create a new room and share its code to race again.'}</p>
    <button class=primary onclick="backToStart()">Back to start</button>`)
@@ -467,7 +478,7 @@ function showLobby({members,host,rounds,items:rules,board,seq}){
   clearResults();clearItems();$('profile').close()
  }
  started=false
- Object.assign(online,{members,host,items:rules,board,roundId:undefined,seq,nextRoundAt:0})
+ Object.assign(online,{members,host,items:rules,board,laps:rounds===1,roundId:undefined,seq,nextRoundAt:0})
  if($('profile').open&&$('repick'))refreshRepick()
  $('roundStatus').hidden=true
  const mine=host===online.id,enough=members.length>=2
@@ -479,15 +490,15 @@ function showLobby({members,host,rounds,items:rules,board,seq}){
   const action=m.id===online.id?'<button class=plain onclick="editProfile()">Edit</button>':mine?`<button class=plain onclick="removePlayer(${m.id})">Remove</button>`:''
   return `<small>${status}</small>${action}`
  }
- popup(`<div class=bar><div class=brand><i></i>Tumble Track</div><button class=plain onclick="confirmLeave()">Leave</button></div>
+ popup(`<div class=bar><div class=brand><i></i>Mad Dash</div><button class=plain onclick="confirmLeave()">Leave</button></div>
  <small>Room code</small><h2>${online.code}</h2>
  <div class=invite><input hidden readonly aria-label="Invite link" id=invite onclick="this.select()"><button onclick="copyInvite(this)">Copy invite link</button></div>
  <div class=seats>${members.map(m=>`<div>${face(m)}<b>${m.name}${m.id===online.id?' · You':''}<small>${racers[m.character][0]} · ${abilities[m.character]}</small></b>${seatAction(m)}</div>`).join('')}</div>
  ${mine&&members.length<maxPlayers?`<button id=addRoomBot onclick="transmit({type:'addBot'})">+ Add bot</button>`:''}
  ${mine?'<details class=options id=options><summary>Game settings <small id=optionInfo></small></summary>':''}
- <div id=lobbyBoard></div><div id=lobbyRules></div>${mine?'</details>':''}
+ ${mine?modePicker(online.laps):''}<div id=lobbyBoard></div><div id=lobbyRules></div>${mine?'</details>':''}
  <button class=plain onclick="rules()">How to play</button>
- <small id=lobbyStatus>${members.length}/${maxPlayers} racers · ${rounds} rounds${mine?'':' · Waiting for host'}</small>
+ <small id=lobbyStatus>${members.length}/${maxPlayers} racers · ${online.laps?'2 laps':rounds+' rounds'}${mine?'':' · Waiting for host'}</small>
  ${mine?(enough?'<div class=launchBar><button class=primary id=startRoom>Start race →</button></div>':'<p class=waiting>Invite a friend or add a bot to start.</p>'):''}`)
  $('modal').className='lobby'
  if(!mine){$('levelEditor').close();$('itemSettings').close()}
@@ -522,7 +533,7 @@ function setOnlineGame(s){
 function receiveState(s){
  const joining=!started||online.seq===undefined
  const first=s.roundId!==online.roundId||s.rounds.length!==series.rounds.length
- if(first){lastTurn=null;$('profile').close();$('guide').close()}
+ if(first){resetRollDetails();lastTurn=null;$('profile').close();$('guide').close()}
  if(first||$('modal').classList.contains('lobby')||$('launch')){
   $('levelEditor').close();$('itemSettings').close();clearItems();clearResults();closeDialog();$('modal').replaceChildren()
   $('confetti').replaceChildren();demo=false;scoreDemo=false

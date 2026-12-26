@@ -26,7 +26,7 @@ function skillSummary(id){
 // Each vignette shows a single legal example, independent of race state.
 function skillPreview(id){
  const example=(label,before,after)=>`<div class=sampleMath><small>${label}</small><div>${before}<i>→</i><b>${after}</b></div></div>`
- const die=(n,total,label='Roll')=>example(label,rollingDie(n,id===14?4:6),total)
+ const die=(n,total,label='Roll')=>example(label,rollingDie(n,id===14?4:6),movementNumber(total))
  // Show only the first interaction. Each tile has two reserved portrait positions.
  const lane=(label,layout)=>{
   const token=(who,from,to,marker='')=>`<div class="miniToken ${from===to?'':'travelling'}" style="--from:${from}%;--to:${to}%">${from===to?'':`<i class="miniTrail ${to<from?'leftward':''}"></i>`}${face({id:who})}${marker}</div>`
@@ -39,18 +39,18 @@ function skillPreview(id){
  switch(id){
   case 0: scene=lane('Push back','push');break
   case 1: scene=die(3,4);break
-  case 2: scene=example('Pick a move',dieFace(3),'3');break
+  case 2: scene=example('Pick a move',dieFace(3),movementNumber(3));break
   case 3: scene=example('Flip',rollingDie(2),dieFace(5));break
   case 4: scene=lane('Pull closer','pull');break
   case 5: scene=lane('Leap 1 tile','leap');break
-  case 6: scene=example('Tile bonus','+3','+6');break
+  case 6: scene=example('Tile bonus',movementNumber(3),movementNumber(6));break
   case 7: scene=die(4,6,'Even');break
   case 8: scene=die(3,5,'Alone');break
   case 9: scene=die(2,5,'Low roll');break
   case 10: scene=lane('Push back','push');break
   case 11: scene=die(3,5,'3 tiles behind');break
   case 12: scene=lane('Make Dizzy','sting');break
-  case 13: scene=die(2,6,'First roll');break
+  case 13: scene=die(6,10,'First roll · +4');break
   case 14: scene=die(2,4,'Turn 3 · +2');break
   case 15: scene=die(5,8,'High roll');break
   case 16: scene=die(3,5,'Odd');break

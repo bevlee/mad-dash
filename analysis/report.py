@@ -8,7 +8,7 @@ for d in data:
 assert len({(d['n'],d['board'],d['enabled'],d['duplicates']) for d in data})==22
 out = pathlib.Path(__file__).with_name('balance.html')
 out.write_text('''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tumble Track balance</title>
+<title>Mad Dash balance</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;color:var(--foreground,#263343);font:14px/1.4 var(--font-sans,system-ui)}

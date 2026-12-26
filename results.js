@@ -12,7 +12,7 @@ function screen(title,subtitle,body,actions){
  hideTileInfo()
  clearTimeout(scoreTimer)
  document.body.classList.add('results')
- $('results').innerHTML=`<div class=eyebrow>${scoreDemo?'Demo · ':''}Round ${series.rounds.length} of ${series.limit}</div>
+ $('results').innerHTML=`<div class=eyebrow>${scoreDemo?'Demo · ':''}${game.laps?'Two-lap race':'Round '+series.rounds.length+' of '+series.limit}</div>
  <h2 tabindex="-1">${title}</h2><p>${subtitle}</p>${body}<div class=actions>${actions}</div>`
  window.scrollTo(0,0)
  $('results').querySelector('h2').focus({preventScroll:true})
@@ -24,6 +24,7 @@ function onRoundEnd(){
 }
 function showTally(){
  if($('modal').open||$('guide').open||document.hidden)scoreTimer=setTimeout(showTally,400)
+ else if(game.laps)finalScores()
  else tally()
 }
 function tally(){
@@ -102,7 +103,8 @@ function nextRound(){
 function finalScores(revisit=false){
  const results=series.results(),first=results.filter(p=>p.rank===1)
  const title=first.length>1?'A shared victory!':first[0].id===me.id?'You win the series!':first[0].name+' wins the series!'
- screen('Final standings',title,`<section class=finalTable><div class=roundBreak><span>Racer</span>${series.rounds.map((r,i)=>'<b>R'+(i+1)+'</b>').join('')}<strong>Total</strong></div>${results.map(q=>`<div class="roundBreak ${q.rank===1?'top':''}"><span>#${q.rank} ${face(q)}${q.name}${q.id===me.id?' (you)':''}</span>${q.scores.map(n=>'<b>'+fmt(n)+'</b>').join('')}<strong>${fmt(q.total)}</strong></div>`).join('')}</section>`,
+ const lapTable=game.laps?`<section class=finalTable>${results.map(q=>`<div class="roundBreak ${q.rank===1?'top':''}"><span>#${q.rank} ${face(q)}${q.name}${q.id===me.id?' (you)':''}</span><b>${player(q.id).place?'Finished':positionLabel(player(q.id))}</b></div>`).join('')}</section>`:null
+ screen('Final standings',game.laps?title.replace('the series','the race'):title,lapTable??`<section class=finalTable><div class=roundBreak><span>Racer</span>${series.rounds.map((r,i)=>'<b>R'+(i+1)+'</b>').join('')}<strong>Total</strong></div>${results.map(q=>`<div class="roundBreak ${q.rank===1?'top':''}"><span>#${q.rank} ${face(q)}${q.name}${q.id===me.id?' (you)':''}</span>${q.scores.map(n=>'<b>'+fmt(n)+'</b>').join('')}<strong>${fmt(q.total)}</strong></div>`).join('')}</section>`,
  revisit?'<button class=primary onclick="allAwards()">Back to highlights</button>':'<button class=primary onclick="awardsScreen()">Show highlights →</button><button onclick="allAwards()">Skip to summary</button>')
  if(!revisit){
   const winner=results[0]

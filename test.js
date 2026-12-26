@@ -14,6 +14,32 @@ assert.equal(g.roll(),7);g.turn=2;assert.equal(g.roll(),6)
 g.turn=4;g.play(6);assert.equal(g.players[0].x,4);assert.equal(g.players[2].x,1)
 g=make([1,3,5,4]);g.move(g.players[0],20);g.move(g.players[1],20)
 assert.deepEqual(g.standings().map(p=>p.score),[8,5,2,2])
+// Absolute progress crosses the same physical line twice.
+{
+ const race=new Race([1,2],()=>0,undefined,{enabled:true},{2:2,5:'box',8:'dizzy',10:{to:17}},true)
+ const [a,b]=race.players
+ race.move(a,20)
+ assert.equal(a.place,0)
+ assert.equal(race.space(a.x),0)
+ race.move(a,-1)
+ assert.equal(a.x,19)
+ race.move(a,3)
+ assert.equal(a.x,24)
+ race.move(a,4)
+ assert(a.dizzy&&a.bag.length===1)
+ race.move(b,18)
+ assert.equal(race.active()[0],a)
+ race.move(a,2)
+ assert.equal(a.x,37)
+ race.move(a,6)
+ assert.equal(a.x,40)
+ assert.equal(a.place,1)
+ assert(race.over)
+ const frog=new Race([5,1],()=>0,undefined,undefined,{},true)
+ frog.players[1].x=1
+ frog.move(frog.current,21)
+ assert.equal(frog.current.x,22)
+}
 let seed=36
 const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
 for(let n=2;n<=6;n++){
@@ -144,17 +170,22 @@ for(const steps of [1,2,3,4]){
  r.play(r.steady(steps),{fixed:true})
  assert.equal(frames[0].kind,'result')
  assert.equal(frames[0].raw,null)
+ assert.equal(frames[0].chosen,steps)
  assert.equal(frames[0].d,steps)
  assert.equal(p.x,steps===2?4:steps)
  assert.equal(p.stats.rolls,0)
  assert.equal(r.steady(2),null)
 }
 {
- const r=make([2,4])
+ const frames=[]
+ const r=new Race([2,4],Math.random,(_,event)=>frames.push(event))
  const p=r.current
  p.power=2;p.dizzy=true
  assert.equal(r.steady(3),4)
  r.play(r.steady(3),{fixed:true})
+ assert.equal(frames[0].chosen,3)
+ assert.equal(frames[0].base,4)
+ assert.equal(frames[0].d,1)
  assert.equal(p.x,1)
  assert.equal(p.power,1)
  assert(!p.dizzy)
@@ -291,6 +322,17 @@ function checkAwards(players){
  return stars
 }
 const twins=Array.from({length:6},(_,id)=>({id,ranks:[1,1,1],scores:[3,3,3],stats:{ones:3}}))
+checkAwards(Array.from({length:10},(_,id)=>({id,ranks:[1],scores:[3],stats:{}})))
+for(let n=7;n<=10;n++){
+ const ids=Array.from({length:n},(_,id)=>id),season=new Series(ids,3)
+ for(let round=0;round<3;round++){
+  const race=new Race(ids,rand)
+  while(!race.over&&race.moves<300)race.play(race.botMove())
+  assert.equal(race.finished,Math.ceil(n/2))
+  assert(season.record(race))
+ }
+ assert.equal(checkAwards(season.results()).length,n)
+}
 const tied=checkAwards(twins)
 assert(tied.some(p=>p.award.title==="Like Clockwork"))
 assert.equal(tied.filter(p=>p.award.personal).length,4)
@@ -305,7 +347,7 @@ const improved=checkAwards([{...twins[0],ranks:[5,4,3],stats:{}}])
 assert.equal(improved[0].award.detail,'Improved every round, from #5 to #4 to #3')
 const scenic=new Series([0],1)
 scenic.record({over:true,standings:()=>[{id:0,x:20,rank:1,score:3,stats:{forward:27,back:7}}]})
-assert.equal(highlights(scenic.results())[0].award.detail,'Travelled 34 tiles to finish a 20-tile race · Round 1')
+assert.equal(highlights(scenic.results())[0].award.detail,'Travelled 34 tiles to finish a race · Round 1')
 const swing=new Race([5,1,3,2],undefined,undefined,undefined,{4:3,7:3})
 swing.players[1].x=3;swing.players[2].x=6
 swing.play(3)
@@ -561,9 +603,9 @@ for(const character of [0,4]){
  assert.equal(ui.leaderPreview(user,user),'Hits YOU · −3 next move')
  assert.equal(ui.leaderPreview({...max,dizzy:true},user),'Hits Sam · Already Dizzy')
  assert.equal(ui.itemSummary('Power up',user),'+1 movement on your next 3 turns')
- assert.match(ui.changeMarkup(max,3),/\+3 .*Double Trouble.*×2.*= \+6/)
- assert.match(ui.changeMarkup(max,-3),/−3 .*Double Trouble.*×2.*= −6/)
- assert.equal(ui.changeMarkup(user,3),'+3')
+ assert.match(ui.changeMarkup(max,3),/\+3 .*Double Trouble.*×2.*= .*\+6/)
+ assert.match(ui.changeMarkup(max,-3),/−3 .*Double Trouble.*×2.*= .*−6/)
+ assert.match(ui.changeMarkup(user,3),/moveValue forward.*>\+3</)
  assert.equal(ui.itemSummary('Boost',max),'+3 × 2 → +6 tiles')
 }
 

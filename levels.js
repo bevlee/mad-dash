@@ -11,13 +11,23 @@ function boardOption(el,board,edit=true){
  el.innerHTML=`<div class=ruleLine><b>${edit?'Edit board':'View board'}</b><button type=button class=plain>${boardName(board)} ›</button></div>`
  el.querySelector('.ruleLine').onclick=()=>openLevel(board,edit)
 }
+// Twenty perimeter cells around a 7 × 5 grid. The line precedes tile 1.
+function loopCell(x){
+ const col=x<=6?x+1:x<=10?7:x<=16?17-x:1
+ const row=x<=6?5:x<=10?11-x:x<=16?1:x-15
+ const dir=x<6?'right':x<10?'turn':x<16?'left':'downward'
+ return {style:`style="grid-area:${row}/${col}"`,arrow:`<i aria-hidden="true" class="connector ${dir}"></i>`}
+}
+function positionLabel(p){
+ return game.laps?'Lap '+Math.min(2,1+Math.floor(p.x/20))+' · '+(game.space(p.x)?'Tile '+game.space(p.x):'Line'):'Tile '+p.x
+}
 function cellNumber(i){return i<7?i+14:i<14?20-i:i-14}
 const giftIcon=`<svg class="giftIcon" aria-hidden="true" viewBox="0 0 40 40" stroke="#173331" stroke-width="2.4" stroke-linejoin="round"><path fill="#fffdf1" d="M4 12h32v23H4z"/><path fill="#ff9864" d="M2 10h36v8H2zM16 10h8v25h-8zM20 10Q6 11 10 4Q16 -1 20 10Q29 -2 31 6Q31 11 20 10Z"/></svg>`
 function tileFace(x,t){
  if(x===0)return 'Start'
- if(x===20)return 'Finish'
+ if(x===20)return ''
  if(t?.to!==undefined)return `<span class=linkLabel>${t.to>x?'↑':'↓'}${t.to}</span>`
- return t==='box'?giftIcon:t==='dizzy'?dizzyHalo():t?signedMove(t):''
+ return t==='box'?giftIcon:t==='dizzy'?dizzyHalo():t?movementNumber(t):''
 }
 function boardFace(x,t){
  const label=t==='box'?'Item':t==='dizzy'?'Dizzy':''
@@ -48,6 +58,9 @@ function openLevel(board,edit){
  ${edit?'<button id=saveLevel class=primary>Use board</button>':''}`
  $('cancelLevel').onclick=()=>panel.close()
  const grid=$('levelGrid')
+ const circuit=online?online.laps:lapsSelected
+ grid.classList.toggle('circuit',circuit)
+ const destination=x=>circuit&&!x&&placing==='ladder'?20:x
  const observer=new ResizeObserver(()=>drawLinks(grid,draft))
  observer.observe(grid)
  panel.addEventListener('close',()=>observer.disconnect(),{once:true})
@@ -58,10 +71,10 @@ function openLevel(board,edit){
  function render(){
   const t=draft[selected],name=boardName(draft)
   for(const button of panel.querySelectorAll('.presets button'))button.setAttribute('aria-pressed',button.textContent===name)
-  grid.innerHTML=Array.from({length:21},(_,i)=>{
-   const x=cellNumber(i),v=draft[x]
-   const target=placing&&allowed(x)
-   return `<button class="tile ${tileTone(x,v)} ${v==='box'&&!itemsOn?'inactive':''} ${target?'validEnd':''}" data-x="${x}" aria-pressed="${selected===x}" aria-label="Tile ${x}, ${tileDetails(x,v,draft,itemsOn)[0]}" ${placing?!target&&x!==selected?'disabled':'':edit&&(x===0||x===20)?'disabled':''}><small>${x}</small><strong>${tileFace(x,v)}</strong></button>`
+  grid.innerHTML=Array.from({length:circuit?20:21},(_,i)=>{
+   const x=circuit?i:cellNumber(i),v=draft[x],cell=circuit?loopCell(x):null
+   const target=placing&&allowed(destination(x))
+   return `<button ${cell?cell.style:''} class="tile ${circuit&&!x?'flag':tileTone(x,v)} ${v==='box'&&!itemsOn?'inactive':''} ${target?'validEnd':''}" data-x="${x}" aria-pressed="${selected===x}" aria-label="Tile ${x}, ${tileDetails(x,v,draft,itemsOn)[0]}" ${placing?!target&&x!==selected?'disabled':'':edit&&(x===0||x===20)?'disabled':''}>${cell?cell.arrow:''}<small>${circuit&&!x?20:x}</small><strong>${circuit&&!x?'':tileFace(x,v)}</strong></button>`
   }).join('')
   drawLinks(grid,draft)
   const tools=$('levelTools')
@@ -95,7 +108,7 @@ function openLevel(board,edit){
   if(!tile||tile.disabled)return
   const x=Number(tile.dataset.x)
   if(placing){
-   if(allowed(x))draft[selected]={to:x}
+   if(allowed(destination(x)))draft[selected]={to:destination(x)}
    placing=null
   }else selected=x
   render()
@@ -129,6 +142,7 @@ function drawLinks(grid,board){
  const links=Object.keys(board).filter(x=>board[x]?.to!==undefined)
  if(!links.length||!grid.offsetWidth)return
  const center=x=>{
+  if(grid.classList.contains('circuit'))x%=20
   const el=grid.querySelector('[data-x="'+x+'"]')
   return [el.offsetLeft+el.offsetWidth*.5,el.offsetTop+el.offsetHeight*.72]
  }
@@ -157,8 +171,8 @@ new ResizeObserver(()=>{
 function rideLink(step,old){
  const {from,to,ids}=step,up=to>from
  const grid=$('track'),token=grid.querySelector('[data-id="'+ids[0]+'"]'),a=old.get(ids[0])
- announce(`<div class="boardCue ${up?'gain':'loss'}"><span>${up?'Ladder':'Snake'}</span><b>${up?'↑':'↓'}</b><span>Land on tile ${to}</span></div>`)
- grid.querySelector('[data-link="'+from+'"]')?.classList.add('riding')
+ announce(`<div class="boardCue ${up?'gain':'loss'}"><span><small>Tile effect</small>${up?'Ladder':'Snake'}</span><b>${up?'↑':'↓'}</b><span>Tile ${game.laps?game.space(to)||20:to}</span></div>`)
+ grid.querySelector('[data-link="'+game.space(from)+'"]')?.classList.add('riding')
  if(!a||!token)return
  token.closest('.pack').style.zIndex=6
  const b=token.getBoundingClientRect(),dx=a.left+a.width/2-b.left-b.width/2,dy=a.top+a.height/2-b.top-b.height/2

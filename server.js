@@ -122,7 +122,8 @@ function advanceDue(r){
   else resolve(r,{type:'roll',auto:true})
  }
 }
-function freeSeat(r){return [0,1,2,3,4,5].find(id=>!r.members.some(m=>m.id===id))}
+const seatIds=Array.from({length:maxPlayers},(_,i)=>i)
+function freeSeat(r){return seatIds.find(id=>!r.members.some(m=>m.id===id))}
 function botTurn(r){return r.members.some(m=>(m.bot||m.auto)&&m.id===r.game.current.id)}
 function begin(r){
  const roster=r.members.map(({id,character,name})=>({id,character,name}))
@@ -133,7 +134,7 @@ function begin(r){
  }else r.order.push(r.order.shift())
  r.game=new Race(r.order,Math.random,(msg,info={})=>{
   r.frames.push({msg,actor:r.game.current.id,peels:[...r.game.peels],players:structuredClone(r.game.standings()),...info})
- },r.items,r.board)
+ },r.items,r.board,r.limit===1)
  publishPicks(r)
  r.frames=[];r.itemBatch=null;r.playback=new Playback();r.choice=null;r.busy=false;r.seq++
  r.roundId=r.seq;r.nextRoundAt=0
@@ -256,7 +257,7 @@ function enter(ws,a){
  let r=rooms.get(a.code)
  if(a.type==='create'){
   if(rooms.size>=500)return error(ws,'Room limit reached. Try again later.')
-  r={code:newCode(),members:[],seq:0,limit:ROUNDS,board:cleanBoard(a.board),items:itemRules(a.items)}
+  r={code:newCode(),members:[],seq:0,limit:a.laps===true?1:ROUNDS,board:cleanBoard(a.board),items:itemRules(a.items)}
   rooms.set(r.code,r)
  }
  if(shutdownAt&&!r?.game)return ws.close(4010,'Server unavailable')
@@ -345,13 +346,14 @@ function handle(ws,a){
  if(!r.game){
   if(r.host!==m.id)return
   if(a.type==='settings'){
+   if(typeof a.laps==='boolean')r.limit=a.laps?1:ROUNDS
    if(a.board!==undefined)r.board=cleanBoard(a.board)
    if(a.items!==undefined)r.items=itemRules(a.items)
    lobby(r)
   }else if(a.type==='addBot'){
    const id=freeSeat(r)
    if(id===undefined)return error(ws,'This room is full.')
-   const name=[1,2,3,4,5,6].map(n=>'Bot '+n).find(name=>!r.members.some(m=>m.name===name))
+   const name=seatIds.map(n=>'Bot '+(n+1)).find(name=>!r.members.some(m=>m.name===name))
    const free=racers.map((_,i)=>i).filter(i=>!r.members.some(m=>m.character===i))
    r.members.push({id,name,character:free[randomInt(free.length)],bot:true})
    lobby(r)

@@ -1,10 +1,14 @@
-# Tumble Track
+# Mad Dash
+
+A multiplayer animal racing game for 2–10 players. Roll, chain abilities and use items on any turn. [Play online](https://race.bevsoft.com/).
 
 Run `npm ci` and `npm start` with Node 22 or later. Open http://localhost:4173 on the host. The server builds the game on startup. Use `npm test` for race simulations and multiplayer tests.
 
 ## Play together
 
-Choose **Create room**, enter a nickname and choose a racer. Each game lasts three rounds. Share the link or the four-letter code with up to five friends. To enter a code, open **Join room** on the same server. The host can add or remove bots before starting with two to six racers. Solo starts with one bot and allows up to five, including from the built index.html file.
+Choose **Create room**, enter a nickname and choose a racer. Under **Game settings → Race mode**, choose **Rounds** for three races or **Laps** for one two-lap race. Share the link or the four-letter code with up to nine friends. To enter a code, open **Join room** on the same server. The host can add or remove bots before starting with two to ten racers. Solo starts with one bot and allows up to nine, including from the built index.html file.
+
+In **Laps**, the chequered line is tile 20 and leads directly to tile 1. The first crossing starts lap two. Reach 40 spaces of total progress to finish. Moving backwards can return you to the previous lap. The first finisher wins, and the race ends once half the racers have finished, rounded up. The rest rank by progress. Items and statuses carry across the line. Racers on different laps can share a tile, trigger Leap Frog or Sting, and slip on the same peels.
 
 ## Players and returning to a race
 

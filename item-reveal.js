@@ -1,5 +1,8 @@
 const itemEffects={Feather:'+1 tile',Backstep:'−1 tile',Bubble:items.Bubble,Reroll:items.Reroll,'Grounded':'Block pushes and pulls until your next turn','Boost':'+3 tiles','Power up':'+1 movement on your next 3 turns','Banana':'Throw 3 peels','Cleanse':'Clear Dizzy','Dizzy Leader':'Leader −3','Catch up':'+5 tiles'}
 const signedMove=v=>(v>0?'+':'−')+Math.abs(v)
+function movementNumber(n){
+ return `<i class="moveValue ${n<0?'backward':'forward'}">${signedMove(n)}</i>`
+}
 function changeText(p,n){
  const result=modifier(p,n)
  return result===n?signedMove(n):signedMove(n)+' × 2 → '+signedMove(result)
@@ -8,8 +11,8 @@ function doubleBadge(n){
  return `<button type="button" class="doubleBadge" data-base="${n}" aria-label="Double Trouble ×2. Show how ${signedMove(n)} becomes ${signedMove(2*n)}" aria-controls="effectHelp" aria-expanded="false"><i>${abilities[6]}</i>×2</button>`
 }
 function changeMarkup(p,n){
- if(modifier(p,n)===n)return signedMove(n)
- return '<span class="doubleMath">'+signedMove(n)+' '+doubleBadge(n)+' = '+signedMove(modifier(p,n))+'</span>'
+ if(modifier(p,n)===n)return movementNumber(n)
+ return '<span class="doubleMath">'+signedMove(n)+' '+doubleBadge(n)+' = '+movementNumber(modifier(p,n))+'</span>'
 }
 function leaderPreview(target,user){
  const name=target.id===user.id?'Hits YOU':'Hits '+target.name
@@ -49,7 +52,7 @@ function revealItem(stage,chain){
  <div class="flashRail"></div>
  <div class="flashBody">
  <div class="flashFace">${face(p)}</div>
- <div class="flashWords"><b>${p.name}</b><strong>${item}</strong><span>${effect||itemEffects[item]}</span></div>
+ <div class="flashWords"><b>${p.name} · Item</b><strong>${item}</strong><span>${effect||itemEffects[item]}</span></div>
  ${itemIcon(item)}
  </div>
  ${recent.length?`<div class="itemChain"><b>Chain ×${chain.length}</b>${recent.map(entry=>face(entry.p)+itemIcon(entry.item)+'<span>›</span>').join('')}${face(p)}${itemIcon(item)}</div>`:''}

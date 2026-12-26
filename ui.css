@@ -60,7 +60,7 @@ select{background:transparent;border:1px solid #c1c9bc;padding:7px 11px;margin-l
 .tile{height:clamp(108px,14vh,130px);padding:7px}
 .tile small{color:#3b524c}
 .tile strong{font-weight:900}
-.flag strong{font-size:16px}
+.flag strong{display:none}
 aside{margin-top:82px}
 aside .bar{margin:0 4px 14px}
 .row{width:100%;background:transparent;text-align:left;padding:9px 6px;border:0;font-size:14px;min-height:57px}
@@ -89,7 +89,7 @@ aside .bar{margin:0 4px 14px}
  .tile{height:clamp(88px,12vh,106px);padding:3px;border-radius:8px}
  .tile small{font-size:10px}
  .tile strong{font-size:15px}
- .flag strong,.tile[data-x="0"] strong{font-size:11px}
+ .tile[data-x="0"] strong{font-size:11px}
  .bend:after{top:-20px}
  .controls{min-height:74px;padding:9px 0}
  .controls button{padding:10px}
@@ -264,7 +264,7 @@ button.tile[aria-expanded=true],button.tile:focus-visible{outline:3px solid #ffd
  #levelEditor .board{padding:8px}
  #levelGrid{gap:11px 4px}
  #levelGrid .tile{padding:3px}
- #levelGrid .flag strong,#levelGrid [data-x="0"] strong{font-size:10px}
+ #levelGrid [data-x="0"] strong{font-size:10px}
  .presets button,#levelTools button{padding:8px;font-size:13px}
 }
 /* Leave the tile numbers readable where a route crosses the label. */

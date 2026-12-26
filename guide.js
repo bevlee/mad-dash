@@ -31,6 +31,7 @@ function rules(){
  const character=picker?picked:lobby?member(online.id).character:me.character
  const racer={character,id:character}
  const size=playing?game.players.length:lobby?online.members.length:modeId===0?soloBots+1:0
+ const laps=playing?game.laps:lobby?online.laps:lapsSelected&&modeId!==2
  const cut=Math.ceil(size/2)
  const unknown=picker&&modeId===2
  const pool=playing?game.itemPool:unknown?itemNames:(lobby?online.items:createItems).selected
@@ -43,18 +44,18 @@ function rules(){
  const scoring=size>=2?'<div class=pointStrip>'+Array.from({length:size},(_,i)=>`<span>#${i+1}<b>${points(size,i+1)}</b></span>`).join('')+'</div>':'A higher finish earns more points. Check here once another racer joins for the exact scores.'
  const action=character===14?'Roll 1–4. Add 0 on your first turn, 1 on your second, 2 on your third, and so on. The bonus resets each round.':character===2?'Pick a move of 1–4 tiles or roll a die for 1–6.':character===3?'Roll 1–6, then keep the roll or flip it. For example, a 2 flips to 5.':'Roll 1–6 and move forward. Your skill applies at the time shown below.'
  guide.innerHTML=`<div class=guideHead><div class=bar><h2 id=guideTitle tabindex=-1>How to play</h2><button class=plain aria-label="Close how to play" onclick="$('guide').close()">Close</button></div><div id=guideClock role=status></div></div>
- ${guideRow(tile('check','20'),'Win the game','Reach or pass tile 20. Finish higher to earn more points. Whoever has the most points after 3 rounds wins.')}
+ ${guideRow(tile('check','20'),'Win the game',laps?'Cross the line twice to win. Tile 20 leads to tile 1. Moving back across the line can cost you a lap.':unknown?'The host chooses three rounds or a two-lap race.':'Reach or pass tile 20. Finish higher to earn more points. Whoever has the most points after 3 rounds wins.')}
  ${guideRow(face(racer),racers[character][0]+' · Your turn',action+' If you wait 10 seconds, the game rolls for you.'+(character===3?' You have 10 seconds to decide. If you don’t choose, you keep the roll.':''))}
  <h3>When you land</h3>
  <p>Land on a tile at the end of any move to trigger it. Follow the yellow path to your destination. A bonus move can trigger another tile.${character===5?' Leap Frog skips landing effects when you leap. Boxes and peels still work.':''}</p>
  <div class=tilePair>${guideRow(tile('up','+2'),'Forward',distances+' tiles')}${guideRow(tile('down','−2'),'Back',distances+' tiles')}</div>
  ${guideRow(tile('purple',dizzyHalo()),dizzyTerm,dizzyHelp())}
  ${enabled?guideRow(tile('gold',giftIcon),unknown?'If items are on':'Items · Use on any turn','Pass or land on a box in either direction to collect one item. Tap it even during a move. Use it before collecting another. A gift beside a racer means they’re holding an item.') :''}
- ${guideRow(tile('check','<svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 22V3h14l-4 5 4 5H5"/></svg>'),'Round finish',finish)}
+ ${guideRow(tile('check','<svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 22V3h14l-4 5 4 5H5"/></svg>'),laps?'Race finish':'Round finish',laps?finish.replaceAll('the round','the race'):finish)}
  <details><summary>Your skill · ${abilities[character]}</summary>${hero(character)}</details>
  <details><summary>Other racers</summary>${racers.map((_,i)=>i===character?'':hero(i)).join('')}</details>
  ${enabled?'<details><summary>'+(unknown?'Possible items':'Available items')+'</summary>'+pool.map(n=>guideRow(itemIcon(n),effectText(n),effectText(itemDescription(n,racer)))).join('')+'</details>':''}
- <details><summary>Points by place</summary>${scoring}<p>Tied racers split the points for their places equally.</p></details>
+ ${laps?'':`<details><summary>Points by place</summary>${scoring}<p>Tied racers split the points for their places equally.</p></details>`}
  <details><summary>Special rules</summary>
  <p>Tap a tile or racer for details. Tap a crowd to pick a racer.</p>
  ${unknown||Object.values(board).some(t=>t?.to!==undefined)?'<p>Snakes and ladders skip straight to their destination. Landing effects still apply.</p>':''}

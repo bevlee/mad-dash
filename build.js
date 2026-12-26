@@ -2,7 +2,10 @@ const fs=require('node:fs')
 const read=name=>fs.readFileSync(name,'utf8')
 const page=read('page.html')
 const fontData=fs.readFileSync(require.resolve('@fontsource/lilita-one/files/lilita-one-latin-400-normal.woff2')).toString('base64')
-const fontCSS='/* '+read('node_modules/@fontsource/lilita-one/LICENSE')+' */\n'+
+const movementFont=fs.readFileSync(require.resolve('@fontsource/archivo-black/files/archivo-black-latin-400-normal.woff2')).toString('base64')
+const fontCSS='/* '+read('node_modules/@fontsource/archivo-black/LICENSE')+' */\n'+
+ `@font-face{font-family:Movement;src:url(data:font/woff2;base64,${movementFont}) format('woff2');font-display:swap}`+
+ '/* '+read('node_modules/@fontsource/lilita-one/LICENSE')+' */\n'+
  `@font-face{font-family:'Lilita One';src:url(data:font/woff2;base64,${fontData}) format('woff2');font-display:swap}`
 // Store each portrait once, shared by the board, picker and animation overlays.
 // Artwork follows the roster ID even if a racer gets a nickname later.

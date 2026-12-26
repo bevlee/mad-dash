@@ -135,10 +135,8 @@ body:has(#modal:is(.picker,.lobby)[open]) main{visibility:hidden}
 #track .tile{height:clamp(99px,13vh,116px);padding:5px;align-items:center;justify-content:center}
 #track .tile>small{position:absolute;top:4px;left:6px;font:750 11px/1 system-ui}
 #track .tile>strong{display:grid;justify-items:center;font:normal 30px/1 'Lilita One',system-ui;color:#173331}
-#track .tile>strong:empty{width:7px;height:7px;border-radius:50%;background:#adbbb3}
 #track .tile>strong em{font:800 12px/1.1 system-ui;letter-spacing:0}
 #track .flag>small{padding:2px 3px}
-#track .tile.flag>strong,#track .tile.flag:has(.piece)>strong{padding:2px 3px;font:850 clamp(10px,2.5vw,16px)/1.2 system-ui;letter-spacing:-.4px}
 #track .tile[data-x="0"] strong{font-size:20px}
 #track .tile>strong svg,#track .dizzySymbol{width:36px;height:36px}
 #track .dizzySymbol{visibility:visible}
@@ -147,7 +145,7 @@ body:has(#modal:is(.picker,.lobby)[open]) main{visibility:hidden}
 #track .pack{width:100%}
 #track .pack:empty{display:none}
 #track .tile:has(.piece)>strong{margin-top:9px;font-size:22px}
-#track .tile:has(.piece)>strong:empty,#track .tile:has(.piece)>strong em{display:none}
+#track .tile>strong:empty,#track .tile:has(.piece)>strong em{display:none}
 #track .tile:has(.piece)>strong svg,#track .tile:has(.piece) .dizzySymbol{width:23px;height:23px}
 #track .tile:has(.piece:nth-child(3))>strong{margin-top:4px;font-size:16px}
 #track .tile:has(.piece:nth-child(3)) .piece{max-width:23px}
@@ -161,12 +159,9 @@ body:has(#modal:is(.picker,.lobby)[open]) main{visibility:hidden}
 .connector:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:3px 3px 0 0;transform:translateX(-1px) rotate(45deg)}
 .connector.forward,.connector.reverse{color:#ffe152}
 .connector.reverse:after{transform:translateX(1px) rotate(225deg)}
-#track .onRoute{box-shadow:0 3px #0004,inset 0 -5px #ffda48}
 #track .destination{outline:3px solid #ffdb52;outline-offset:1px}
 #track .destination>small{background:#ffdb52;color:#173331;padding:2px 4px;top:0;left:0;border-radius:6px}
-#track .destination:not(:has(.piece)):has(>strong:empty){background:#ffef96}
-#track .destination:not(:has(.piece)):has(>strong:empty)>small{position:static;background:none;font:normal 26px/1 'Lilita One',system-ui}
-#track .destination:not(:has(.piece))>strong:empty{display:none}
+#track .destination:not(.flag):not(:has(.piece)):has(>strong:empty)>small{position:static;background:none;font:normal 26px/1 'Lilita One',system-ui}
 #track .arrived{animation:arrival .34s ease-out both}
 @keyframes arrival{from{box-shadow:inset 0 0 0 8px #ffdf52}to{box-shadow:inset 0 0 0 3px #ffdf52}}
 #track .dizzyHit{z-index:6;animation:dizzyPulse .56s ease-out 2}
@@ -202,10 +197,7 @@ body:has(#modal:is(.picker,.lobby)[open]) main{visibility:hidden}
 #cue .dizzyNotice>div{min-width:0}
 .dizzyNotice>div>div:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dizzyNotice>div>div:last-child{color:#ffe36b;margin-top:3px}
-#cue .rollBonus{font-size:15px;max-width:calc(50% - 56px)}
-#cue .rollBonus small{letter-spacing:0}
 @media(max-width:550px){
- #cue .rollBonus{font-size:13px}
  #track .pack:has(.piece:nth-child(2)):not(:has(.piece:nth-child(3))) .piece{width:135%;max-width:24px}
  #track .pack:has(.piece:nth-child(2)):not(:has(.piece:nth-child(3))){margin-bottom:8px}
 }
@@ -307,7 +299,9 @@ body:has(#modal:is(.picker,.lobby)[open]) main{visibility:hidden}
 .standingTile{margin-top:12px;border-top:1px solid #afc2b7;padding-top:10px;font-size:14px}
 .standingTile p{margin:3px 0}
 .offItem{display:inline-block;border-radius:6px;background:#e3e2de;color:#494d4a;padding:2px 6px;font-weight:800}
-.dizzyTerm[role=button]{cursor:help;text-decoration:underline dotted;text-underline-offset:2px}
+button.effectKeyword{background:none;color:inherit;border:0;box-shadow:none;padding:0;font:inherit;border-radius:2px}
+button.effectKeyword,.dizzyTerm[role=button]{cursor:help;font-weight:900;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px}
+button.effectKeyword:is(:hover,:focus-visible,[aria-expanded=true]),.dizzyTerm[role=button]:is(:hover,:focus-visible,[aria-expanded=true]){text-decoration-thickness:3px;transform:none}
 #modal.picker{scroll-padding-bottom:190px}
 .picker .launchBar{border-top:1px solid #bdccc0;box-shadow:0 -6px 9px -8px #17333166}
 .picker #ability{display:flex;align-items:center;gap:12px;margin:0 auto 9px;text-align:left;text-wrap:pretty;line-height:1.24;font-size:14px}
@@ -322,7 +316,7 @@ button.skillWhen:is(:hover,:focus-visible,[aria-expanded=true]){background:#cff1
 .skillScene small{display:block;font-size:12px;font-weight:850}
 .sampleMath>div,.miniRoad{height:36px;position:relative;margin-top:4px}
 .sampleMath>div{display:flex;justify-content:center;align-items:center;gap:6px;font:22px/1 'Lilita One',system-ui}
-.sampleMath i{font:900 17px system-ui}
+.sampleMath i:not(.moveValue){font:900 17px system-ui}
 .sampleMath b{display:grid;place-items:center;background:var(--ink);color:white;border-radius:9px;min-width:34px;height:34px;font-weight:400}
 .sampleMath .dieFace{width:29px;height:29px;background:white;border:2px solid var(--ink);border-radius:8px;display:block;color:var(--ink)}
 .miniRoad{height:46px;display:grid;grid-template-columns:1fr 1fr;gap:3px}
@@ -372,3 +366,74 @@ button.skillWhen:is(:hover,:focus-visible,[aria-expanded=true]){background:#cff1
 
 /* Keep the player's colour ring while giving Raccoon a charcoal mask and white muzzle. */
 .portraitArt[data-racer="3"]{filter:grayscale(1) contrast(1.65)}
+
+/* Signed travel distances only. Tile addresses, pips and scores keep their own type. */
+.moveValue{
+ display:inline-block;white-space:nowrap;font:400 1.12em/1.1 Movement,system-ui;
+ letter-spacing:-.025em;transform:skewX(-7deg);padding:0 .07em;
+ color:#65ffc0;-webkit-text-stroke:.115em #103533;paint-order:stroke fill;
+ text-shadow:0 .09em 0 #103533,0 .13em 0 #103533;
+}
+.moveValue.backward{color:#ff927f;-webkit-text-stroke-color:#451e35;text-shadow:0 .09em 0 #451e35,0 .13em 0 #451e35}
+#track .moveValue{font-size:.98em}
+#cue .tileMove b:has(.moveValue){border:0;background:none;box-shadow:none;min-width:0}
+#cue .tileMove b .moveValue{font-size:1.28em}
+#cue .doubleCue b .moveValue{font-size:1.1em}
+.sampleMath b:has(.moveValue){background:none}
+.sampleMath .moveValue{font-size:21px}
+
+.tileReadout{display:grid;justify-items:center;gap:3px}
+#cue .tileReadout>span{font:800 13px/1.1 system-ui;color:#814600;background:#ffedbc;padding:3px 8px;border-radius:7px}
+
+.rollReadout{display:flex;align-items:center;justify-content:center;width:100%;gap:clamp(10px,3vw,22px);font:750 13px/1.2 system-ui}
+.rollPlayer,.rollTotal{display:grid;justify-items:center}
+button.rollPlayer{min-width:54px;max-width:23%;gap:2px;grid-template-columns:minmax(0,1fr);padding:3px 6px 4px;border:1px solid #82a99b;border-radius:13px;background:#fff;color:#183b35;box-shadow:0 2px #82a99b;font:inherit;cursor:pointer}
+button.rollPlayer:is(:hover,:focus-visible){background:#d4f6e9;border-color:#155749}
+button.rollPlayer:active{transform:translateY(2px);box-shadow:none}
+.rollPlayer svg{width:34px}
+.rollPlayer span{padding-bottom:3px;text-decoration:underline;text-underline-offset:2px;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+
+#cue .rollReadout .die{width:38px;height:38px;border-width:2px;border-radius:9px;box-shadow:0 2px #173331}
+.rollArrow{font:900 21px system-ui;color:#55796d}
+button.rollTotal{background:none;border:0;box-shadow:none;gap:5px;padding:1px 6px;color:#194d44;font:800 12px/1.1 system-ui}
+.rollTotal span{text-decoration:underline;text-underline-offset:2px}
+.rollTotal .moveValue{font-size:clamp(36px,7vw,48px)}
+button.rollTotal:is(:hover,:focus-visible){background:#dcf2e8}
+#lastRollButton{font-size:13px;margin-top:6px;text-decoration:underline}
+.rollWho,.rollLine,.rollSum{display:flex;align-items:center;gap:12px;padding:10px 0;font-weight:800}
+.rollWho svg{width:36px;flex:none}
+.rollWho{overflow-wrap:anywhere}
+.rollLine,.rollSum{justify-content:space-between;border-top:1px solid #cdd8cf}
+.rollLine small{display:block;color:#455953;font:550 13px/1.4 system-ui;margin-top:3px}
+.rollLine b{font:21px Movement;padding:4px 9px;border-radius:9px;white-space:nowrap;background:#ffe05b}
+.rollLine.ability{color:#572884}.rollLine.ability b{background:#efe4ff}
+.rollLine.item{color:#114f99}.rollLine.item b{background:#dceeff}
+.rollLine.status{color:#99233f}.rollLine.status b{background:#ffe4df}
+.rollSum .moveValue{font-size:36px}
+
+/* Keep large groups in seat order and leave space for the tile effect. */
+#track .tile:has(.piece:nth-child(7)) .pack{
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px 1px;
+ max-width:80px;margin: auto 0 4px;
+}
+#track .tile:has(.piece:nth-child(7)) .pack .piece{margin:0;width:100%;max-width:16px}
+#track .tile:has(.piece:nth-child(7)) .pack .piece:not(.lifted) .dizzyHalo{width:65%;bottom:72%}
+
+.raceFormat{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0;font-weight:800}
+.raceFormat select{font:inherit;padding:8px;border:2px solid #193932;border-radius:10px;background:#fff;color:#193932}
+#track.circuit{grid-template-columns:repeat(7,minmax(0,1fr));row-gap:14px}
+#track.circuit .tile{height:clamp(66px,9vh,88px)}
+#track.circuit .connector.turn{top:-16px}
+#track.circuit .connector.downward{top:100%;height:17px;left:50%;transform:translateX(-50%) rotate(90deg)}
+#track.circuit .tile.flag>strong:empty,#levelGrid.circuit .tile.flag>strong:empty{display:none}
+#track.circuit .tile:has(.piece:nth-child(7)) strong{display:none}
+#track.circuit .tile:has(.piece:nth-child(7)) .piece{max-width:13px}
+.lapMeter{grid-area:2/2/5/7;display:grid;place-content:center;justify-items:center;gap:6px;color:#fff;pointer-events:none}
+.lapMeter b{font:clamp(34px,6vw,56px)/1 'Lilita One',system-ui;color:#ffe15f}
+.lapMeter small{text-transform:uppercase;letter-spacing:2px;font-weight:800}
+.lapMeter span{font-size:14px;font-weight:750}
+#track.circuit:has(.links) .lapMeter{z-index:2;align-self:center;justify-self:center;padding:10px 16px;border-radius:16px;background:#123a35ed}
+#levelGrid.circuit{--lane:6px;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px var(--lane)}
+#levelGrid.circuit .tile{height:clamp(48px,7vh,72px)}
+#levelGrid.circuit .connector.downward{top:100%;left:50%;height:14px;transform:translateX(-50%) rotate(90deg)}
+#levelGrid.circuit .connector.turn{top:-14px;height:14px}
