@@ -106,14 +106,14 @@ function raceSound(f){
  case 'skill':return playEffect(f.title==='Leap Frog'?'leap':'select',.22)
  case 'push':return playEffect('back',.17)
  case 'pickup':return playEffect('pickup',.19)
- case 'banana':return playEffect('banana')
+ case 'honey':return playEffect('banana')
  case 'item':
   if(f.item==='Bubble')return playEffect('shield')
   if(f.item==='Backstep')return playEffect('back')
   return playEffect(itemMoves[f.item]?'boost':'select',.24)
  case 'clear':return playEffect('forward')
  case 'blocked':return playEffect('shield',.22)
- case 'dizzy':return playEffect('dizzy',.21)
+ case 'slowed':return playEffect('dizzy',.21)
  case 'finish':return playEffect('finish',.35)
  }
 }

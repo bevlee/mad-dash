@@ -206,11 +206,11 @@ button.tile[aria-expanded=true],button.tile:focus-visible{outline:3px solid #ffd
 #tileInfo>button{position:absolute;top:0;right:0;font:24px/1 system-ui;width:40px;height:40px;padding:0}
 #tileText{display:flex;align-items:center;gap:12px;line-height:1.3}
 .tileBadge{display:grid;place-items:center;flex:none;width:44px;height:48px;border-radius:10px;background:var(--tileTone);border:2px solid var(--ink);font-size:21px;font-weight:900}
-.tileBadge .dizzySymbol{width:30px}
+.tileBadge .slowedSymbol{width:30px}
 #tileText p{font-size:14px;margin:3px 0 0}
 
-.dizzyTerm{color:#6925a6;font-weight:900}
-#cue .badge .dizzyTerm{color:#e0bcff}
+.slowedTerm{color:#6925a6;font-weight:900}
+#cue .badge .slowedTerm{color:#e0bcff}
 .racerHeading,#playerEffects>div{display:flex;align-items:center;gap:12px}
 .racerHeading svg{width:58px;flex:none}
 .racerHeading h2{margin:0;line-height:1.15}
@@ -252,7 +252,7 @@ button.tile[aria-expanded=true],button.tile:focus-visible{outline:3px solid #ffd
 .tool.up{background:#9ce9b4}
 .tool.down{background:#ffa48d}
 .tool.box{background:#ffda55}
-.tool.dizzy{background:#ceb5ff}
+.tool.slowed{background:#ceb5ff}
 .ladder{background:#b1ead5}
 .snake{background:#ffc7d3}
 .linkLabel{white-space:nowrap;font-weight:900;letter-spacing:-.06em}
@@ -289,10 +289,8 @@ button.tile[aria-expanded=true],button.tile:focus-visible{outline:3px solid #ffd
 #boardOption .ruleLine,#lobbyBoard .ruleLine{cursor:pointer}
 
 .raceGoal{font-size:14px;color:var(--muted);text-wrap:balance}
-#raceGoal{padding-top:5px}
 .raceGoal b{color:var(--ink)}
 .picker .raceGoal{margin-top:6px}
-.results #raceGoal{display:none}
 #focus small{font-size:14px;letter-spacing:0;font-weight:550}
 .controls .turnActions{flex-basis:100%;gap:7px}
 .turnActions .actionHeading{flex-basis:100%}

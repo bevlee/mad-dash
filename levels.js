@@ -29,13 +29,19 @@ function cellNumber(i){
  return x+4-2*(x%5)
 }
 const giftIcon=`<svg class="giftIcon" aria-hidden="true" viewBox="0 0 40 40" stroke="#173331" stroke-width="2.4" stroke-linejoin="round"><path fill="#fffdf1" d="M4 12h32v23H4z"/><path fill="#ff9864" d="M2 10h36v8H2zM16 10h8v25h-8zM20 10Q6 11 10 4Q16 -1 20 10Q29 -2 31 6Q31 11 20 10Z"/></svg>`
+const mudIcon=`<svg class="mudIcon" aria-hidden="true" viewBox="0 0 44 40" fill="#995334" stroke="#432737" stroke-width="2.2" stroke-linejoin="round">
+ <path d="M9 23C0 19 4 13 13 17L10 10Q11 5 16 10L22 18Q24 4 30 7Q34 9 29 18Q44 11 39 22L34 25C46 29 40 35 30 33C24 39 14 37 12 33C1 35-2 26 9 23Z"/>
+ <path fill="#66372c" stroke="none" d="M6 28Q13 23 24 26T38 28Q36 32 28 30Q22 36 13 30Q8 32 6 28"/>
+ <circle cx="5" cy="9" r="2.4"/><circle cx="38" cy="6" r="3"/>
+ <path fill="none" stroke="#ffc187" stroke-width="2.5" stroke-linecap="round" d="M11 25Q14 22 19 23M26 15L28 11M23 31L26 30"/>
+</svg>`
 function tileFace(x,t){
  if(x===0)return 'Start'
  if(t?.to!==undefined)return ''
- return t==='box'?giftIcon:t==='dizzy'?dizzyHalo():t?movementNumber(t):''
+ return t==='mud'?mudIcon:t==='box'?giftIcon:t==='slowed'?slowedHalo():t?movementNumber(t):''
 }
 function boardFace(x,t){
- const label=t==='box'?'Item':t==='dizzy'?'Dizzy':''
+ const label=t==='mud'?'Mud':t==='box'?'Item':t==='slowed'?'Slowed':''
  return tileFace(x,t)+(label?'<em>'+label+'</em>':'')
 }
 function connector(x){
@@ -76,7 +82,7 @@ function openLevel(board,edit){
  const observer=new ResizeObserver(()=>drawLinks(grid,draft))
  observer.observe(grid)
  panel.addEventListener('close',()=>observer.disconnect(),{once:true})
- const effects=[['Regular',null],['+1',1],['+2',2],['+3',3],['−1',-1],['−2',-2],['−3',-3],['Dizzy','dizzy'],['Item box','box'],['Ladder','ladder'],['Snake','snake']]
+ const effects=[['Regular',null],['+1',1],['+2',2],['+3',3],['−1',-1],['−2',-2],['−3',-3],['Mud','mud'],['Slowed','slowed'],['Item box','box'],['Ladder','ladder'],['Snake','snake']]
  function allowed(x,type=placing){
   return validLink(selected,x,circuit)&&(type==='ladder'?x>selected:x<selected)
  }
@@ -115,7 +121,8 @@ function openLevel(board,edit){
    })
    $('saveLevel').disabled=!!placing
   }
-  $('levelHint').textContent=placing?`Pick a highlighted tile on a ${placing==='ladder'?'higher':'lower'} row or tap ${selected} to cancel.`:
+  if(!placing&&t==='mud')$('levelHint').innerHTML=effectText(mudHelp)
+  else $('levelHint').textContent=placing?`Pick a highlighted tile on a ${placing==='ladder'?'higher':'lower'} row or tap ${selected} to cancel.`:
    t==='box'&&!itemsOn?'Items are off.':tileDetails(selected,t,draft,itemsOn)[1]
  }
  grid.onclick=e=>{

@@ -133,7 +133,7 @@ function begin(r){
   r.series=new Series(roster.map(p=>p.id),r.limit)
  }else r.order.push(r.order.shift())
  r.game=new Race(r.order,Math.random,(msg,info={})=>{
-  r.frames.push({msg,actor:r.game.current.id,peels:[...r.game.peels],players:structuredClone(r.game.standings()),...info})
+  r.frames.push({msg,actor:r.game.current.id,puddles:[...r.game.puddles],players:structuredClone(r.game.standings()),...info})
  },r.items,r.board,r.format==='laps')
  publishPicks(r)
  r.frames=[];r.itemBatch=null;r.playback=new Playback();r.choice=null;r.busy=false;r.seq++
@@ -403,7 +403,7 @@ function handle(ws,a){
  }else if(a.type==='item'&&a.index===0&&typeof a.item==='string'){
   const q=r.game.players.find(p=>p.id===m.id)
   const index=q.itemIds?.indexOf(a.itemId)??-1
-  if(index<0||q.place||q.pendingItem||q.bag[index]!==a.item||(a.item==='Dizzy Leader'&&a.targetId!==r.game.active()[0].id))return send(ws,{type:'itemRejected'})
+  if(index<0||q.place||q.pendingItem||q.bag[index]!==a.item||(a.item==='Slow Leader'&&a.targetId!==r.game.active()[0].id))return send(ws,{type:'itemRejected'})
   if(positionalItem(a.item)&&a.origin!==(q.moveTo??q.x))return send(ws,{type:'itemRejected',reason:'moved'})
   if(r.playback.queueOnLanding(r.game,q,index))return send(ws,{type:'itemQueued',itemId:a.itemId})
   const action={type:'item',index,id:m.id,item:a.item}

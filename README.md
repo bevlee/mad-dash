@@ -10,7 +10,7 @@ After your first interaction, Cozy Puzzle Stage Select plays in the menu and lob
 
 Choose **Create room**, enter a nickname and choose a racer. **Single Race** is the default. The first racer to reach tile 19 wins. On the main screen or in the host lobby, choose **Gauntlet** for three races scored by total points or **Laps** for one two-lap race. Share the link or the four-letter code with up to nine friends. To enter a code, open **Join room** on the same server. The host can add or remove bots before starting with two to ten racers. Solo starts with one bot and allows up to nine, including from the built index.html file.
 
-In **Laps**, the chequered line is tile 20 and leads directly to tile 1. The first crossing starts lap two. Reach 40 spaces of total progress to finish. Moving backwards can return you to the previous lap. The first finisher wins, and the race ends once half the racers have finished, rounded up. The rest rank by progress. Items and statuses carry across the line. Racers on different laps can share a tile, trigger Leap Frog or Sting, and slip on the same peels.
+In **Laps**, the chequered line is tile 20 and leads directly to tile 1. The first crossing starts lap two. Reach 40 spaces of total progress to finish. Moving backwards can return you to the previous lap. The first finisher wins, and the race ends once half the racers have finished, rounded up. The rest rank by progress. Items and statuses carry across the line. Racers on different laps can share a tile, trigger Leap Frog or Sting, and slip on the same puddles.
 
 ## Turn order
 
@@ -35,7 +35,7 @@ The server assigns an ID separate from the nickname and seat colour. The browser
 
 Open **Edit board** in Solo, Create room or the host lobby. Pick Classic or Snakes & Ladders, select a tile and choose its effect. To place a ladder, tap a destination in a higher row. For a snake, pick a lower row. Start and Finish can be destinations but never starting points for links. **Use board** applies the changes. The browser remembers one custom layout. Guests see the board name and all Gauntlet rounds use the same layout.
 
-Frog leaps 1 tile forward when landing with another racer. A leap skips the printed landing effect. Boxes and peels still apply. Leaps can chain without a fixed limit. Landing again on a tile already resolved in that move ends the chain to prevent loops.
+Frog leaps 1 tile forward when landing with another racer. A leap skips the printed landing effect. Boxes and puddles still apply. Leaps can chain without a fixed limit. Landing again on a tile already resolved in that move ends the chain to prevent loops.
 
 A link activates at the end of a move. Racers skip intervening tiles and resolve the destination normally. A chain cannot activate the same landing effect twice. The editor allows unconventional layouts, including ones that may be difficult or impossible to finish.
 
@@ -45,17 +45,17 @@ Dragon’s **Double Trouble** doubles signed tile movement, boosts, Power up bon
 
 Items start enabled. Open **Game settings** to change bots, the board or the item pool. In **Create room** or the lobby, the host can switch **Items** on or open **Customise** to choose individual items. Guests see the selection in the lobby. Starting the race locks the settings for the whole game. Solo also has an optional Items switch. With Items off, box spaces act as regular tiles.
 
-**Grounded** blocks pushes and pulls from other racers until your next turn starts. Activate it before the movement begins, including during the skill announcement. It does not cancel Dizzy, your own movement or tile effects.
+**Grounded** blocks pushes and pulls from other racers until your next turn starts. Activate it before the movement begins, including during the skill announcement. It does not cancel Slowed, your own movement or tile effects.
 
 With items enabled, crossing a yellow box in either direction grants one eligible item if a slot is free. Carry one item at a time and tap it during any turn. Catch up is limited to the bottom three active racers. If it is the only item selected, racers outside those positions receive nothing.
 
-Banana drops a peel one tile behind you, or on Start if you’re still there. Peels stack on the target tile, including Start. Each landing uses the oldest peel and leaves the rest for later landings.
+Honey drops a puddle one tile behind you, or on Start if you’re still there. Puddles stack on the target tile, including Start. Each landing uses the oldest puddle and leaves the rest for later landings.
 
 ## Movement timing
 
 Multiplayer uses one server clock per race. The server sends the active step, its start time and its deadline. Ordinary hops take 720 ms, with another 550 ms on the final hop. Each step starts at the previous deadline. A host debug push replaces the current timer and the interrupted move resumes afterwards.
 
-Tap Banana, Boost, Feather, Backstep or Catch up anytime. If you’re moving, the item activates when you finish the full move, before landing effects. This includes Gravity pulls and board links. If the server has already moved you past that tile, you keep the item and can tap again. When you’re stationary these items fire immediately, even while someone else moves.
+Tap Honey, Boost, Feather, Backstep or Catch up anytime. If you’re moving, the item activates when you finish the full move, before landing effects. This includes Gravity pulls and board links. If the server has already moved you past that tile, you keep the item and can tap again. When you’re stationary these items fire immediately, even while someone else moves.
 
 Other items still activate immediately when eligible. Use Grounded before a pull begins. Items queued for the same landing resolve in server arrival order before the interrupted move continues.
 
@@ -75,7 +75,7 @@ Allow 13 minutes for the process manager to stop Node (for systemd, use `Timeout
 
 ## Penguin · Steady
 
-Before rolling, Penguin can choose a base move of 1, 2, 3 or 4 tiles. The buttons show the distance after Power up and Dizzy. Choosing Steady skips the die and does not count toward roll highlights. Rolling or running out of time commits to a normal roll.
+Before rolling, Penguin can choose a base move of 1, 2, 3 or 4 tiles. The buttons show the distance after Power up and Slowed. Choosing Steady skips the die and does not count toward roll highlights. Rolling or running out of time commits to a normal roll.
 
 ## Piglet · Dirt Scramble
 
@@ -87,7 +87,7 @@ Turtle rolls 1–4 and adds the number of previous turns taken this round. Rerol
 
 ## Raccoon · Sneaky Flip
 
-Roll first, then keep the roll or flip to the opposite face. The pairs are 1 and 6, 2 and 5, and 3 and 4. Power up and Dizzy apply to either face. A manual roll starts a fresh 10-second decision in solo and online races. The timer defaults to the original roll.
+Roll first, then keep the roll or flip to the opposite face. The pairs are 1 and 6, 2 and 5, and 3 and 4. Power up and Slowed apply to either face. A manual roll starts a fresh 10-second decision in solo and online races. The timer defaults to the original roll.
 
 ## Live standings
 
@@ -97,9 +97,9 @@ Hover, focus or tap an effect icon for details. The gift icon indicates a held i
 
 Fox pushes rivals back without advancing herself. Bear pulls rivals one tile closer, then advances one tile per racer actually moved, up to three tiles. Grounded racers and racers already on Bear’s tile do not count.
 
-## Dizzy
+## Slowed
 
-On both presets, tiles 7 and 16, banana peels, Sting and Dizzy Leader reduce the next regular move by 3 for every racer after bonuses, with a minimum of 1 tile. This includes Penguin’s Steady move and both of Raccoon’s choices. Repeated hits don’t stack. Boxes only give Cleanse to Dizzy racers. Use it to remove Dizzy before committing to a move. An unused Cleanse expires when the penalty is applied. Dizzy Leader previews its target. If the leader changes before the server receives the action, you keep the item. A hit during an already committed roll applies next turn. Boosts, pushes, leaps, pulls and tile effects keep their full distance.
+Each Honey puddle adds 1 stack. Mud adds 2 stacks every time a racer lands on it and stays on the board. Slowed tiles, Sting and Slow Leader add 3. Each stack costs 1 tile on your next regular move after bonuses, up to 3 stacks and with a minimum move of 1 tile. Honey resolves before the printed tile. Bubble blocks one hit. The penalty applies to Penguin’s Steady move and both of Raccoon’s choices. Cleanse removes every stack. Boxes only give Cleanse to Slowed racers. Use it to remove Slowed before committing to a move. An unused Cleanse expires when the penalty is applied. Slow Leader previews its target. If the leader changes before the server receives the action, you keep the item. A hit during an already committed roll applies next turn. Boosts, pushes, leaps, pulls and tile effects keep their full distance.
 
 ## Production deployment
 

@@ -11,7 +11,7 @@ if(process.argv[2]==='test-server'){
  const duration=engine.stepDuration
  let started=false
  engine.stepDuration=frame=>{
-  if(frame.kind==='hop'&&frame.players.some(p=>p.bag?.[0]==='Banana'))return 180
+  if(frame.kind==='hop'&&frame.players.some(p=>p.bag?.[0]==='Honey'))return 180
   if(!started&&frame.kind==='land')started=true
   // Leave enough time for six local sockets to deliver a simultaneous item burst.
   if(started&&frame.kind==='item')return Math.ceil(duration(frame)/10)
@@ -105,8 +105,8 @@ async function test(){
  const transferred=await b.read('lobby')
  assert.equal(transferred.host,1)
  assert.deepEqual(transferred.items,lobby.items)
- b.send({type:'settings',items:{enabled:true,selected:['Banana','Banana','unknown']}})
- assert.deepEqual((await b.read('lobby')).items,{enabled:true,selected:['Banana']})
+ b.send({type:'settings',items:{enabled:true,selected:['Honey','Honey','unknown']}})
+ assert.deepEqual((await b.read('lobby')).items,{enabled:true,selected:['Honey']})
  const c=await connect({type:'resume',code,token})
  const returned=await c.read('seat')
  assert.equal(returned.id,0)
@@ -131,10 +131,10 @@ async function test(){
  assert.equal(initial.host,1)
  assert.equal(initial.limit,1)
  assert.equal(initial.game.finish,19)
- assert.deepEqual(initial.game.itemPool,['Banana'])
+ assert.deepEqual(initial.game.itemPool,['Honey'])
  b.send({type:'settings',seq:initial.seq,items:{enabled:false}})
  b.send({type:'sync'})
- assert.deepEqual((await b.read('state')).game.itemPool,['Banana'])
+ assert.deepEqual((await b.read('state')).game.itemPool,['Honey'])
  await c.read('state')
  const d=await connect({...pick,type:'create',format:'gauntlet'},true)
  const nextCode=(await d.read('seat')).code
@@ -266,13 +266,13 @@ async function test(){
  assert.equal(again.members.length,2)
  d.send({type:'profile',name:'Renamed',character:1})
  assert.equal((await d.read('lobby')).members[0].name,'Renamed')
- d.send({type:'settings',items:{enabled:true,selected:['Dizzy Leader','Power up','Reroll']}})
+ d.send({type:'settings',items:{enabled:true,selected:['Slow Leader','Power up','Reroll']}})
  await d.read('lobby')
  d.send({type:'start'})
  const fresh=await step([d,e])
  assert.equal(fresh.rounds.length,0)
  assert.equal(fresh.game.players.find(p=>p.id===0).character,1)
- assert.deepEqual(fresh.game.itemPool,['Dizzy Leader','Power up','Reroll'])
+ assert.deepEqual(fresh.game.itemPool,['Slow Leader','Power up','Reroll'])
  const give={type:'debug',command:'give',target:0,item:'Power up'}
  let state=fresh
  d.send({...give,seq:state.seq})
@@ -293,15 +293,15 @@ async function test(){
  assert.equal(after.power,3)
  assert.deepEqual(after.itemIds,[])
  // A lead change in transit must never redirect a shot to the wrong racer.
- d.send({...give,seq:state.seq,item:'Dizzy Leader'})
+ d.send({...give,seq:state.seq,item:'Slow Leader'})
  state=await finishAction([d,e],await step([d,e]))
  const shotLeader=state.game.players[0]
- const shot={seq:state.seq,type:'item',index:0,item:'Dizzy Leader',itemId:state.game.players.find(p=>p.id===0).itemIds[0]}
+ const shot={seq:state.seq,type:'item',index:0,item:'Slow Leader',itemId:state.game.players.find(p=>p.id===0).itemIds[0]}
  d.send({...shot,targetId:state.game.players[1].id})
  await d.read('itemRejected')
  d.send({...shot,targetId:shotLeader.id})
  state=await finishAction([d,e],await step([d,e]))
- assert(state.game.players[0].dizzy)
+ assert.equal(state.game.players[0].slowed,3)
  assert.deepEqual(state.game.players.find(p=>p.id===0).bag,[])
  // The server offers one retry and commits the replacement roll for both peers.
  const retryActor=state.game.players[state.game.turn].id
@@ -405,18 +405,18 @@ async function test(){
  // A stale origin keeps the item. A valid tap waits for the destination, survives
  // sync and fires once, even when delivered two hops late or repeated.
  for(const delay of [0,2]){
-  const host=await connect({...pick,type:'create',board:{},items:{enabled:true,selected:['Banana']}},true)
+  const host=await connect({...pick,type:'create',board:{},items:{enabled:true,selected:['Honey']}},true)
   const guest=await connect({...join,code:(await host.read('seat')).code,character:1})
   await guest.read('seat')
   host.send({type:'start'})
   const pair=[host,guest]
   let s=await step(pair)
-  host.send({...give,item:'Banana',seq:s.seq})
+  host.send({...give,item:'Honey',seq:s.seq})
   s=await finishAction(pair,await step(pair))
   const itemId=s.game.players[0].itemIds[0]
   host.send({type:'roll',steady:3,seq:s.seq})
   do{s=await step(pair)}while(s.events[0]?.kind!=='hop')
-  const tap={type:'item',index:0,item:'Banana',itemId,seq:s.seq,origin:3}
+  const tap={type:'item',index:0,item:'Honey',itemId,seq:s.seq,origin:3}
   host.send({...tap,seq:s.seq-1,origin:0})
   assert.equal((await host.read('itemRejected')).reason,'moved')
   for(let i=0;i<delay;i++)s=await step(pair)
@@ -436,12 +436,12 @@ async function test(){
    assert.equal(s.game.players[0].stats.used,0)
    s=await step(pair)
   }
-  assert.equal(s.events[0].kind,'banana')
+  assert.equal(s.events[0].kind,'honey')
   assert.equal(s.events[0].origin,3)
   assert.equal(s.events[0].to,2)
   s=await step(pair)
-  assert.equal(s.events[0].kind,'peel')
-  assert.deepEqual(s.game.peels,[2])
+  assert.equal(s.events[0].kind,'puddle')
+  assert.deepEqual(s.game.puddles,[2])
   s=await finishAction(pair,s)
   assert.equal(s.game.players[0].x,3)
   assert.equal(s.game.players[0].stats.used,1)

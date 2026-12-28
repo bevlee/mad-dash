@@ -1,24 +1,24 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Mad Dash</title>
+<!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Mad Dash</title>
 <style>
-.track{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:19px 5px;margin:15px 0}.tile{position:relative;background:#fffcee;color:#223336;border-radius:12px;min-width:0;height:clamp(90px,9vw,118px);box-shadow:0 4px #0005;padding:5px;display:flex;flex-direction:column}.tile small{font-weight:800;font-size:12px}.tile strong{text-align:center;font-size:clamp(13px,2vw,22px);letter-spacing:-.5px}.tile.up{background:#9ce9b4}.tile.down{background:#ffa48d}.tile.box{background:#ffda55}.tile.dizzy{background:#ceb5ff}.flag{background:repeating-conic-gradient(#304148 0 25%,white 0 50%) 0 0/min(24px,50%) 24px round}.flag strong,.flag small{background:white;border-radius:6px}.bend:after{content:'↑';color:white;position:absolute;top:-22px;left:43%;font-weight:900}.pack{display:grid;grid-template-columns:repeat(3,1fr);margin:auto 0 0;align-items:end}.pack svg{width:100%;max-height:32px}.pack svg:only-child{grid-column:1/-1;max-height:51px}
+.track{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:19px 5px;margin:15px 0}.tile{position:relative;background:#fffcee;color:#223336;border-radius:12px;min-width:0;height:clamp(90px,9vw,118px);box-shadow:0 4px #0005;padding:5px;display:flex;flex-direction:column}.tile small{font-weight:800;font-size:12px}.tile strong{text-align:center;font-size:clamp(13px,2vw,22px);letter-spacing:-.5px}.tile.up{background:#9ce9b4}.tile.down{background:#ffa48d}.tile.box{background:#ffda55}.tile.slowed{background:#ceb5ff}.flag{background:repeating-conic-gradient(#304148 0 25%,white 0 50%) 0 0/min(24px,50%) 24px round}.flag strong,.flag small{background:white;border-radius:6px}.bend:after{content:'↑';color:white;position:absolute;top:-22px;left:43%;font-weight:900}.pack{display:grid;grid-template-columns:repeat(3,1fr);margin:auto 0 0;align-items:end}.pack svg{width:100%;max-height:32px}.pack svg:only-child{grid-column:1/-1;max-height:51px}
 /* ITEM_CSS */
 /* MOTION_CSS */
 /* RESULTS_CSS */
 /* UI_CSS */
 /* UX_CSS */
-</style>
+</style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <radialGradient id="bubbleGlass" cx="45%" cy="40%" r="60%">
  <stop offset="45%" stop-color="#e3ffff"/><stop offset="88%" stop-color="#52dbff"/><stop offset="100%" stop-color="#1aafff"/>
 </radialGradient>
 <!-- PORTRAITS --></defs></svg>
 <main>
-<header><h1><i aria-hidden="true"></i>Mad Dash</h1>
+<header>
  <div id=roomTools hidden>
   <button id=copyCode type=button onclick="copyRoomCode()" title="Copy room code"><span id=codeLabel aria-live=polite>Room</span> <b id=roomCode></b><svg aria-hidden=true width=14 height=16 viewBox="0 0 16 18" fill=none stroke=currentColor stroke-width=1.6><rect x=5 y=5 width=10 height=12 rx=2 /><path d="M3 13H2a1 1 0 0 1-1-1V3a2 2 0 0 1 2-2h7a1 1 0 0 1 1 1v1"/></svg></button>
   <button id=leaveRace type=button onclick="confirmLeave()">Leave room</button>
  </div>
- <div class=bar><button id=music class="plain musicToggle" onclick="toggleMusic()" aria-label="Background music"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M9 17V5l12-2v12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><ellipse cx="6" cy="17" rx="4.2" ry="3.2"/><ellipse cx="18" cy="15" rx="4.2" ry="3.2"/><path class=musicOff d="M2 2l20 20" stroke="currentColor" stroke-width="2.5"/></svg></button><button id=chime class=plain onclick="toggleChime()" aria-label="Sound effects"></button><button class=plain onclick="rules()">How to play</button></div></header><div class=raceGoal id=raceGoal></div><small id=connection role=status></small>
+ <div class=bar><button id=music class="plain musicToggle" onclick="toggleMusic()" aria-label="Background music"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M9 17V5l12-2v12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><ellipse cx="6" cy="17" rx="4.2" ry="3.2"/><ellipse cx="18" cy="15" rx="4.2" ry="3.2"/><path class=musicOff d="M2 2l20 20" stroke="currentColor" stroke-width="2.5"/></svg></button><button id=chime class=plain onclick="toggleChime()" aria-label="Sound effects"></button><button class=plain onclick="rules()">How to play</button></div></header><small id=connection role=status></small>
 <div hidden id=roundStatus><b id=roundText></b><button type=button hidden id=startNextRound>Start now</button></div>
 <div id=results></div><div id=confetti aria-hidden=true></div>
 <div class=layout>
@@ -102,7 +102,6 @@ function choose(id){
 const lapGoal='First to complete <b>2 laps</b> wins.'
 const raceGoal=`First to reach <b>tile ${finishTile}</b> wins.`
 const gauntletGoal=`Race to <b>tile ${finishTile}</b>. Earn the most points across <b>${ROUNDS} rounds</b>.`
-$('raceGoal').innerHTML=raceGoal
 function setup(initial=false){
  if(online)return confirmLeave()
  popup(`<div class=bar><div class=brand><i></i>Mad Dash</div><div class=pickerHelp>${menuMusicButton()}<button class=plain id=itemGuideButton onclick="browseItems()">${giftIcon}Items</button><button class=plain onclick="rules()">How to play</button></div></div>
@@ -131,9 +130,13 @@ function setup(initial=false){
 }
 function closeDialog(){$('guide').close();$('modal').close()}
 $('modal').oncancel=e=>{if($('modal').classList.contains('lobby')||$('modal').classList.contains('roomClosed')||$('modal').classList.contains('picker')&&$('modal').dataset.initial==='yes')e.preventDefault()}
-const dizzyTerm='<strong class="dizzyTerm" tabindex="0" role="button" aria-label="Dizzy" aria-controls="effectHelp" aria-expanded="false">Dizzy</strong>'
-function dizzyHelp(){return 'Move '+dizzyPenalty+' fewer tiles next turn, after bonuses. Minimum 1 tile.'}
-function effectText(text){return text.replaceAll('Dizzy',dizzyTerm)}
+function slowKeyword(label){
+ return `<strong class="slowedTerm" tabindex="0" role="button" aria-label="${label}" aria-controls="effectHelp" aria-expanded="false">${label}</strong>`
+}
+const slowedTerm=slowKeyword('Slowed'),slowTerm=slowKeyword('Slow')
+const mudHelp='Landing adds 2 stacks of Slow.'
+function slowedHelp(){return 'Move 1 fewer tile per stack on your next turn, after bonuses. Up to 3 stacks. You always move at least 1 tile. All stacks clear when you commit to that move.'}
+function effectText(text){return text.replaceAll('Slowed',slowedTerm).replace('stacks of Slow.', 'stacks of '+slowTerm+'.')}
 /* GUIDE */
 function inspect(id,fromTile=false){
  const action=!online?'':id===me.id?'<button class=plain onclick="editProfile()">Edit name</button>':
@@ -182,7 +185,7 @@ function refreshEffects(players){
  const raw=game.tile(p.x)
  const tile=tileDetails(game.space(p.x),typeof raw==='number'?modifier(me,raw):raw)
  if(!p.place&&!game.over){
-  if(p.dizzy)effects.push(`<div class=penalty>${dizzyHalo()}<div>${dizzyTerm}<p>${dizzyHelp()}</p></div></div>`)
+  if(p.slowed)effects.push(`<div class=penalty>${slowedHalo(false,p.slowed)}<div>${slowedTerm} −${p.slowed}<p>${slowedHelp()}</p></div></div>`)
   for(const name of ['Bubble','Reroll'])if(p[name.toLowerCase()])effects.push(`<div class=bonus>${itemIcon(name)}<div><b>${name}</b><p>${itemDescription(name,p)}</p></div></div>`)
   if(p.grounded)effects.push(`<div class=bonus>${itemIcon('Grounded')}<div><b>Grounded</b><p>${items.Grounded}</p></div></div>`)
   if(p.power){
@@ -282,7 +285,8 @@ function tileDetails(x,t,board=game.board,itemsOn=game.itemPool.length){
  if(x===0)return ['Start','You can’t move farther back.']
  if(!laps&&x===finishTile)return ['Finish','Reach this tile to finish the race.']
  if(t==='box')return ['Item box','Pass or land here in either direction to collect an item if your slot is empty.']
- if(t==='dizzy')return ['Dizzy',dizzyHelp()]
+ if(t==='mud')return ['Mud',mudHelp]
+ if(t==='slowed')return ['Slowed −3','Landing adds 3 stacks. '+slowedHelp()]
  if(typeof t==='number'){
   const n=Math.abs(t),direction=t>0?'forward':'back'
   const box=itemsOn&&board[x+t]==='box'?' Collect an item there if your slot is empty.':''
@@ -301,13 +305,14 @@ function showTileInfo(x){
  const tile=$('track').querySelector(`[data-x="${x}"]`)
  const info=$('tileInfo'),t=game.tile(x)
  const doubled=typeof t==='number'&&me.character===6
- const [title,help]=tileDetails(x,doubled?modifier(me,t):t)
- const peel=(frame?.peels||game.peels).filter(n=>n===x).length
- if(selectedTile!==x||info.dataset.peel!==String(peel)){
-  const symbol=t&&tileFace(x,t)||(game.laps&&!x?20:x)
+ const puddle=(frame?.puddles||game.puddles).filter(n=>n===x).length
+ const honeyOnly=puddle&&!t&&x!==0
+ const [title,help]=honeyOnly?[puddleLabel(puddle),'Landing adds 1 stack of Slowed and clears one puddle.']:tileDetails(x,doubled?modifier(me,t):t)
+ if(selectedTile!==x||info.dataset.puddle!==String(puddle)){
+  const symbol=honeyOnly?puddleIcon:t&&tileFace(x,t)||(game.laps&&!x?20:x)
   info.style.setProperty('--tileTone',getComputedStyle(tile).backgroundColor)
-  $('tileText').innerHTML=`<span class=tileBadge aria-hidden=true>${symbol}</span><div><b>Tile ${game.laps&&!x?20:x} · ${doubled?'Double Trouble · ':''}${effectText(title)}</b><p>${help}</p>${peel?'<p><b>'+peelLabel(peel)+'</b> · End a move here to become '+dizzyTerm+' and clear one peel.</p>':''}</div>`
-  info.dataset.peel=String(peel)
+  $('tileText').innerHTML=`<span class=tileBadge aria-hidden=true>${symbol}</span><div><b>Tile ${game.laps&&!x?20:x} · ${doubled?'Double Trouble · ':''}${effectText(title)}</b><p>${effectText(help)}</p>${puddle&&!honeyOnly?'<p><b>'+puddleLabel(puddle)+'</b> · Landing adds 1 stack of '+slowedTerm+' and clears one puddle.</p>':''}</div>`
+  info.dataset.puddle=String(puddle)
  }
  const group=(frame?.players||game.players).filter(p=>game.space(p.x)===x)
  const buttons=group.map(p=>`<button onclick="inspect(${p.id},true)">${face(p)}<span>${p.name}${p.id===me.id?' · You':''}<small>${abilities[p.character]}</small>${hasBubble(p)?'<small class="bubbleLabel">Bubble active</small>':''}</span></button>`).join('')
@@ -340,7 +345,6 @@ document.addEventListener('keydown',e=>{
 function draw(){
  const focused=document.activeElement?.dataset.x
  const g=game,ps=frame?.players||g.standings(),done=g.over&&!online?.busy&&!frame&&!events.length,p=frame?ps.find(q=>q.id===frame.actor):g.current,user=ps.find(q=>q.id===me.id)
- $('raceGoal').innerHTML=g.laps?lapGoal:series.limit>1?gauntletGoal:raceGoal
  $('track').classList.toggle('circuit',g.laps)
  $('track').innerHTML=Array.from({length:g.laps?20:finishTile+1},(_,i)=>{
   const x=g.laps?i:cellNumber(i),t=g.tile(x),cell=g.laps?loopCell(x):null
@@ -348,9 +352,10 @@ function draw(){
   // Match the seat order used to resolve Sting on every client.
   const group=ps.filter(q=>g.space(q.x)===x).sort((a,b)=>a.i-b.i)
   const protectedNames=group.filter(hasBubble).map(q=>q.name).join(', ')
-  const label=g.laps&&!x?'':boardFace(x,t)
-  const peel=(frame?.peels||g.peels).filter(n=>n===x).length
-  return `<button type=button ${cell?cell.style:''} data-x="${x}" aria-controls=tileInfo aria-expanded=false aria-label="Tile ${number} · ${tileDetails(x,t)[0]}${peel?' · '+peelLabel(peel):''}${group.length?' · '+group.length+' racers.'+(protectedNames?' Bubble active · '+protectedNames+'.':'')+' Tap for details.':''}" class="tile ${g.laps&&!x?'flag':tileTone(x,t,g.laps)}">${cell?cell.arrow:connector(x)}<small>${number}</small><strong>${label}</strong>${peelStack(peel)}<span class=pack>${group.map(piece).join('')}</span></button>`
+  const puddle=(frame?.puddles||g.puddles).filter(n=>n===x).length
+  const honeyOnly=puddle&&!t&&x!==0
+  const label=honeyOnly?puddleStack(puddle)+'<em>Honey</em>':g.laps&&!x?'':boardFace(x,t)
+  return `<button type=button ${cell?cell.style:''} data-x="${x}" aria-controls=tileInfo aria-expanded=false aria-label="Tile ${number} · ${tileDetails(x,t)[0]}${puddle?' · '+puddleLabel(puddle):''}${group.length?' · '+group.length+' racers.'+(protectedNames?' Bubble active · '+protectedNames+'.':'')+' Tap for details.':''}" class="tile ${honeyOnly?'honeyTile':g.laps&&!x?'flag':tileTone(x,t,g.laps)}">${cell?cell.arrow:connector(x)}<small>${number}</small><strong>${label}</strong>${honeyOnly?'':puddleStack(puddle)}<span class=pack>${group.map(piece).join('')}</span></button>`
  }).join('')
  if(g.laps)$('track').insertAdjacentHTML('beforeend',`<div class=lapMeter><small>${user.place?'Finished':'Your lap'}</small><b>${Math.min(2,1+Math.floor(user.x/20))} / 2</b><span>${g.finish-user.x} tiles left</span></div>`)
  drawLinks($('track'),g.board)

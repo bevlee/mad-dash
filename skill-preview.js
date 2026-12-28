@@ -4,7 +4,7 @@ const timingHelp={
  'Instead of rolling':'Choose a move before you roll. If you choose a move, you skip the die roll.',
  'Each turn':'The bonus starts at zero and grows by 1 after each of your turns. Extra moves and rerolls don’t increase it.',
  'After rolling':'Once you know the number on the die, before you move.',
- 'On any turn':'Roll a 4 and move 4 tiles. Land on +3 and move 6 more. Dizzy still costs 3 tiles. Gravity still moves you 1 tile. Snakes and ladders take you to their usual destinations.'
+ 'On any turn':'Roll a 4 and move 4 tiles. Land on +3 and move 6 more. Slowed is never doubled. Gravity still moves you 1 tile. Snakes and ladders take you to their usual destinations.'
 }
 function skillTiming(id){
  switch(id){
@@ -32,7 +32,7 @@ function skillPreview(id){
   const token=(who,from,to,marker='')=>`<div class="miniToken ${from===to?'':'travelling'}" style="--from:${from}%;--to:${to}%">${from===to?'':`<i class="miniTrail ${to<from?'leftward':''}"></i>`}${face({id:who})}${marker}</div>`
   const leap=layout==='leap',sting=layout==='sting'
   const actor=leap?token(id,36,75):sting?token(id,25,64):token(id,14,14)
-  const other=leap?token(1,14,14):sting?token(1,86,86,'<i class=miniSting>'+dizzyHalo()+'</i>'):token(1,75,36)
+  const other=leap?token(1,14,14):sting?token(1,86,86,'<i class=miniSting>'+slowedHalo()+'</i>'):token(1,75,36)
   return `<div class=miniLane><small>${label}</small><div class="miniRoad ${layout}"><div></div><div></div>${other}${actor}</div></div>`
  }
  let scene
@@ -49,7 +49,7 @@ function skillPreview(id){
   case 9: scene=die(2,5,'Low roll');break
   case 10: scene=lane('Push back','push');break
   case 11: scene=die(3,5,'3 tiles behind');break
-  case 12: scene=lane('Make Dizzy','sting');break
+  case 12: scene=lane('Slowed −3','sting');break
   case 13: scene=die(6,10,'First roll · +4');break
   case 14: scene=die(2,4,'Turn 3 · +2');break
   case 15: scene=die(5,8,'High roll');break

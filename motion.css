@@ -67,7 +67,7 @@
 .piece.mine:only-child:after{content:"YOU";width:32px;height:14px;top:calc(100% + 1px);text-align:center;font:bold 10px/14px system-ui;color:#063b50;clip-path:none;border-radius:5px;box-shadow:0 0 0 1.5px #063b50}
 .pack:has(>:nth-child(4)) .piece{max-width:24px}
 .tile:has(.target){outline:3px solid #ffe566;outline-offset:1px}
-.tile:has(.dizzyHalo) .dizzySymbol{visibility:hidden}
+.tile:has(.slowedHalo) .slowedSymbol{visibility:hidden}
 @media(max-width:790px){
  #focus{font-size:12px;gap:6px;padding:5px 7px}
  #focus .self{font-size:10px;padding:4px}
@@ -123,36 +123,34 @@
 .track:has(.vortex) .tile>small,.track:has(.vortex) .tile>strong{
  text-shadow:-1px 0 #fffef3,1px 0 #fffef3,0 -1px #fffef3,0 1px #fffef3,0 0 5px #fffef3
 }
-.dizzySymbol,.dizzyHalo{display:inline-block;width:24px;aspect-ratio:1;vertical-align:middle;pointer-events:none}
-.dizzySymbol svg,.dizzyHalo svg{display:block;width:100%;height:100%}
-#dizzyKey .dizzySymbol{width:16px}
-.piece .dizzyHalo{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% + 5px);width:min(26px,70%);z-index:3}
-.piece:not(:only-child) .dizzyHalo{bottom:100%;width:min(18px,95%)}
-.pack:has(.dizzyHalo):has(>:nth-child(4)){row-gap:16px}
-.tile:has(.dizzyHalo) strong{font-size:14px;line-height:1}
-@media(max-width:790px){.dizzySymbol{width:19px}.piece:only-child .dizzyHalo{width:21px}}
+.slowedSymbol,.slowedHalo{display:inline-block;width:24px;aspect-ratio:48/44;vertical-align:middle;pointer-events:none}
+.slowedSymbol svg,.slowedHalo svg{display:block;width:100%;height:100%}
+#slowedKey .slowedSymbol{width:16px}
+.piece .slowedHalo{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% + 5px);width:min(32px,108%);z-index:3}
+.piece:not(:only-child) .slowedHalo{bottom:100%;width:min(24px,100%)}
+.pack:has(.slowedHalo):has(>:nth-child(4)){row-gap:16px}
+.tile:has(.slowedHalo) strong{font-size:14px;line-height:1}
+@media(max-width:790px){.slowedSymbol{width:19px}.piece:only-child .slowedHalo{width:26px}}
 @media(prefers-reduced-motion:no-preference){
- .dizzyHalo svg{animation:wobble 1.7s ease-in-out infinite}
- .dizzyHit .dizzyHalo svg{animation:dizzySpin 1.5s ease-out}
- @keyframes dizzySpin{0%{transform:rotate(-360deg) scale(1.45)}100%{transform:rotate(0) scale(1)}}
+ @keyframes slowedSpin{0%{transform:rotate(-360deg) scale(1.45)}100%{transform:rotate(0) scale(1)}}
 }
  @keyframes wobble{25%{transform:rotate(-9deg)}75%{transform:rotate(9deg)}}
 .track:has(.vortex){clip-path:inset(-12px)}
 .vortex i{top:21%;background:linear-gradient(transparent 0%,#fff09d 20%,#fff 100%);box-shadow:0 0 3px #982473}
 .vortex i:nth-child(odd){top:23%}
 .stream b:first-child,.stream b:nth-child(3){height:2px;box-shadow:0 0 0 1px #3a173c}
-.piece .dizzyHalo{bottom:calc(100% - 2px)}
-.piece:not(:only-child) .dizzyHalo{bottom:89%}
+.piece .slowedHalo{bottom:calc(100% - 2px)}
+.piece:not(:only-child) .slowedHalo{bottom:89%}
 #confetti{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:8}
 #confetti i{position:absolute;width:8px;height:13px;border-radius:2px}
 #cue .podium{background:#ffdf60;color:#243231;border:2px solid #223433;min-width:195px;justify-content:center;font-size:20px}
 #cue .podium small{color:#534006}
-.tile>.peel{position:absolute;right:-4px;top:-8px;width:clamp(22px,3vw,34px);z-index:2;filter:drop-shadow(0 1px 1px #fff);pointer-events:none}
-.tile.peelTarget{outline:3px solid #ffcf23;outline-offset:1px}
-.tile>.peelCount{position:absolute;right:-4px;top:clamp(5px,1.2vw,15px);z-index:8;background:#173331;color:#fff8b3;border-radius:12px;padding:2px 4px;font:900 clamp(10px,1.1vw,13px)/1 system-ui;pointer-events:none}
-.tile>.peel.inFlight{z-index:7}
+.tile>.puddle{position:absolute;right:-4px;top:-8px;width:clamp(22px,3vw,34px);z-index:2;filter:drop-shadow(0 1px 1px #fff);pointer-events:none}
+.tile.puddleTarget{outline:3px solid #ffcf23;outline-offset:1px}
+.tile .puddleCount{position:absolute;right:-4px;top:clamp(5px,1.2vw,15px);z-index:8;background:#173331;color:#fff8b3;border-radius:12px;padding:2px 4px;font:900 clamp(10px,1.1vw,13px)/1 system-ui;pointer-events:none}
+.tile .puddle.inFlight{z-index:7}
 @media(max-width:480px){
- .tile>.peel{top:-11px;right:-3px;width:19px}
+ .tile>.puddle{top:-11px;right:-3px;width:19px}
 }
 
 .piece .itemIcon{position:absolute;bottom:-2px;right:-5px;width:clamp(14px,60%,22px);height:auto;aspect-ratio:1;border-radius:50%;pointer-events:none;z-index:4}
@@ -248,7 +246,7 @@ button.doubleBadge:hover,button.doubleBadge[aria-expanded=true]{outline:2px soli
  inset:calc(-4 * var(--unit));border-width:calc(2 * var(--unit));
  outline-width:var(--unit);box-shadow:0 0 0 var(--unit) #35204a
 }
-#track .piece.lifted .dizzyHalo{width:72%;bottom:95%}
+#track .piece.lifted .slowedHalo{width:72%;bottom:95%}
 #track .pack:has(.lifted) .piece:not(.lifted){opacity:.66}
 .abilityCallout:is(.besideLeft,.besideRight){transform-origin:var(--tip) 50%}
 .abilityCallout.besideLeft:after{left:100%;top:50%;transform:translate(-1px,-50%) rotate(-90deg)}

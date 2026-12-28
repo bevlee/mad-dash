@@ -4,7 +4,7 @@ const {ROUNDS}=require('../series')
 const assert=require('node:assert/strict')
 const n=Number(process.argv[2]),blocks=Number(process.argv[3]||1000)
 assert(Number.isInteger(n)&&n>=2&&n<=6&&Number.isInteger(blocks)&&blocks>0)
-const old=['Dizzy Leader','Boost','Power up','Banana','Cleanse','Grounded','Catch up']
+const old=['Slow Leader','Boost','Power up','Honey','Cleanse','Grounded','Catch up']
 function rng(seed){
  return ()=>{
   seed=(seed+0x6D2B79F5)|0

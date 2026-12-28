@@ -5,7 +5,7 @@ let g=make(),[a,b,c,d,e,f]=g.players
 assert.deepEqual(g.players.map(p=>points(6,p.i+1)),[10,7,5,3,2,1])
 a.x=4;g.move(a,-2);assert.equal(a.x,4)
 b.x=8;g.move(f,11);assert.equal(f.x,12) // Back to Dog, leap to 9, then take the +3.
-g.move(c,7);assert(c.dizzy);g.turn=2;g.play(4);assert(!c.dizzy);assert.equal(c.x,8)
+g.move(c,7);assert(c.slowed);g.turn=2;g.play(4);assert(!c.slowed);assert.equal(c.x,8)
 g.move(b,12);g.move(d,25);assert.equal(g.finished,2)
 g.move(e,20);assert(g.over)
 assert.deepEqual(g.standings().map(p=>p.score),[10,7,5,3,2,1])
@@ -16,7 +16,7 @@ g=make([1,3,5,4]);g.move(g.players[0],20);g.move(g.players[1],20)
 assert.deepEqual(g.standings().map(p=>p.score),[8,5,2,2])
 // Absolute progress crosses the same physical line twice.
 {
- const race=new Race([1,2],()=>0,undefined,{enabled:true},{2:2,5:'box',8:'dizzy',10:{to:17}},true)
+ const race=new Race([1,2],()=>0,undefined,{enabled:true},{2:2,5:'box',8:'slowed',10:{to:17}},true)
  const [a,b]=race.players
  race.move(a,20)
  assert.equal(a.place,0)
@@ -26,7 +26,7 @@ assert.deepEqual(g.standings().map(p=>p.score),[8,5,2,2])
  race.move(a,3)
  assert.equal(a.x,24)
  race.move(a,4)
- assert(a.dizzy&&a.bag.length===1)
+ assert(a.slowed&&a.bag.length===1)
  race.move(b,18)
  assert.equal(race.active()[0],a)
  race.move(a,2)
@@ -70,19 +70,19 @@ assert.deepEqual(beats.slice(0,skill).filter(b=>b.kind==='hop').map(b=>b.positio
 assert.equal(beats[skill+1].kind,'hop')
 assert.deepEqual(beats[skill+1].positions,[2,5,11,12,12,16])
 assert.deepEqual(demo.players.map(p=>p.x),[4,4,8,12,15,16])
-assert(demo.players[5].dizzy)
-// Forced movement leaves Dizzy pending until the next turn move.
+assert(demo.players[5].slowed)
+// Forced movement leaves Slowed pending until the next turn move.
 const status=[]
-const race=new Race([1,2,3],()=>0,(_,info)=>status.push([info?.kind,race.players[0].dizzy]))
+const race=new Race([1,2,3],()=>0,(_,info)=>status.push([info?.kind,race.players[0].slowed]))
 const racer=race.current
 race.move(racer,7)
 race.move(racer,1)
-assert(racer.dizzy)
+assert(racer.slowed)
 status.length=0
 race.play(5)
-assert.deepEqual(status.filter(([kind])=>kind==='hop'),[['hop',false],['hop',false]])
+assert.deepEqual(status.filter(([kind])=>kind==='hop'),[['hop',0],['hop',0]])
 assert.equal(racer.stats.dizzyLoss,3)
-assert(!racer.dizzy)
+assert(!racer.slowed)
 assert.equal(racer.x,10)
 // The die stays raw for awards. Apply bonuses first and clamp the move,
 // including fixed moves, without changing any subsequent board effects.
@@ -92,7 +92,7 @@ for(const [character,die,power,base,expected] of [
  const frames=[]
  const testRace=new Race([character,4],()=>(die-.5)/6,(_,event)=>frames.push(event))
  const p=testRace.current
- testRace.applyDizzy(p);testRace.applyDizzy(p)
+ testRace.applySlowed(p);testRace.applySlowed(p)
  p.power=power
  const roll=testRace.roll()
  assert.equal(roll,base)
@@ -103,23 +103,23 @@ for(const [character,die,power,base,expected] of [
  assert.equal(p.stats.dizzyHits,1)
  assert.equal(p.stats.dizzyLoss,base-expected)
  assert.equal(p.power,0)
- assert(!p.dizzy)
+ assert(!p.slowed)
  if(expected===2)assert.equal(p.x,4)
 }
 {
  const r=new Race([3,4],()=>.99,()=>{},{enabled:true})
  const p=r.current
- r.dizzy(p,'Banana')
+ r.slowed(p,'Honey')
  p.bag.push('Boost')
  r.use(p,0)
  assert.equal(p.x,3)
- assert(p.dizzy)
+ assert(p.slowed)
  const roll=r.roll()
  for(const step of r.showRollSteps(roll)){}
- assert(p.dizzy)
+ assert(p.slowed)
  assert(r.debug({command:'give',target:p.id,item:'Cleanse'}))
  r.use(p,0)
- assert(!p.dizzy)
+ assert(!p.slowed)
  r.play(roll)
  assert.equal(p.x,12) // Full six onto +3.
 }
@@ -127,7 +127,7 @@ for(const [character,die,power,base,expected] of [
  const r=make([5,2])
  const p=r.current
  r.players[1].x=1
- r.applyDizzy(p)
+ r.applySlowed(p)
  r.play(3)
  assert.equal(p.x,4) // Land on 1, leap to 2, then take the +2.
 }
@@ -136,10 +136,10 @@ for(const [character,die,power,base,expected] of [
  const p=r.current
  const turn=r.playSteps(6,{})
  turn.next()
- r.applyDizzy(p)
+ r.applySlowed(p)
  for(const step of turn){}
  assert.equal(p.x,6)
- assert(p.dizzy) // A hit after the roll starts affects the following move.
+ assert(p.slowed) // A hit after the roll starts affects the following move.
 }
 const {Series,highlights}=require('./series')
 const series=new Series([0,1,2,3],2)
@@ -180,7 +180,7 @@ for(const steps of [1,2,3,4]){
  const frames=[]
  const r=new Race([2,4],Math.random,(_,event)=>frames.push(event))
  const p=r.current
- p.power=2;p.dizzy=true
+ p.power=2;p.slowed=3
  assert.equal(r.steady(3),4)
  r.play(r.steady(3),{fixed:true})
  assert.equal(frames[0].chosen,3)
@@ -188,13 +188,13 @@ for(const steps of [1,2,3,4]){
  assert.equal(frames[0].d,1)
  assert.equal(p.x,1)
  assert.equal(p.power,1)
- assert(!p.dizzy)
+ assert(!p.slowed)
 }
 // Only actual die faces count, including Raccoon's original roll before Sneaky Flip.
 const dice=new Race([1,2,3,5],()=>0)
 assert.equal(dice.roll(),2)
 assert.equal(dice.current.stats.ones,1)
-dice.current.dizzy=true
+dice.current.slowed=3
 assert.equal(dice.botMove(),2)
 assert.equal(dice.current.stats.rolls,2)
 dice.turn=1
@@ -248,7 +248,7 @@ for(const x of [3,8,13,17]){
  plain.move(plain.current,x)
  assert.equal(track[x],undefined)
  assert.equal(plain.current.x,x)
- assert(!plain.current.dizzy)
+ assert(!plain.current.slowed)
  assert(!('bag' in plain.current))
 }
 const debugRace=new Race([0,0,1],()=>.2)
@@ -258,7 +258,7 @@ const push={target:subject.id,command:'back',tiles:3}
 for(const tiles of [-1,0,1.2,Infinity,'3'])assert(!debugRace.debug({...push,tiles}))
 assert(debugRace.debug(push))
 assert.equal(subject.x,7)
-assert(subject.dizzy)
+assert(subject.slowed)
 assert(debugRace.debug({...push,tiles:1000}))
 assert.equal(subject.x,0)
 assert.equal(debugRace.moves,0)
@@ -268,7 +268,7 @@ const {itemNames}=require('./race')
 for(const name of itemNames){
  const game=new Race([2,1],()=>0,()=>{},{enabled:true,selected:[name]})
  assert.equal(game.tile(3),'box')
- game.current.dizzy=name==='Cleanse'
+ game.current.slowed=name==='Cleanse'?3:0
  game.move(game.current,4)
  game.move(game.current,-1)
  assert.deepEqual(game.current.bag,[name])
@@ -379,7 +379,7 @@ assert.equal(shove.players[0].stats.hits,1)
 assert.equal(shove.players[1].stats.forcedBack,1)
 assert.equal(shove.players[1].stats.targeted,2)
 const trap=new Race([2,1],()=>0,()=>{},{enabled:true})
-trap.current.x=5;trap.current.bag=['Banana']
+trap.current.x=5;trap.current.bag=['Honey']
 trap.use(trap.current,0)
 trap.advance()
 trap.play(4)
@@ -447,10 +447,10 @@ for(const enabled of [true,false]){
  assert.equal(p.stats.back,10)
  assert.equal(p.stats.badTiles,1)
  assert.deepEqual(p.bag,['Boost'])
- const chain=new Race([2,3],undefined,undefined,undefined,{2:{to:10},10:{to:3},3:1,4:'dizzy'})
+ const chain=new Race([2,3],undefined,undefined,undefined,{2:{to:10},10:{to:3},3:1,4:'slowed'})
  chain.move(chain.current,2)
  assert.equal(chain.current.x,4)
- assert(chain.current.dizzy)
+ assert(chain.current.slowed)
  const loop=new Race([2,3],undefined,undefined,undefined,{1:{to:7},7:{to:1}})
  loop.move(loop.current,1)
  assert.equal(loop.current.x,1)
@@ -462,7 +462,7 @@ for(const enabled of [true,false]){
  assert.equal(pass.players[0].x,3)
 }
 
-// Double Trouble scales modifiers, never the base die, Gravity or Dizzy.
+// Double Trouble scales modifiers, never the base die, Gravity or Slowed.
 {
  const frames=[]
  const race=new Race([6,1],()=>.99,(_,e)=>frames.push(e),{enabled:true},{2:3,8:-2})
@@ -477,9 +477,9 @@ for(const enabled of [true,false]){
  }
  assert.equal(max.x,10)
  assert.equal(race.roll(),8)
- race.applyDizzy(max)
+ race.applySlowed(max)
  race.play(8)
- assert.equal(max.x,15) // 10 + 6 rolled + 2 Power up − 3 Dizzy
+ assert.equal(max.x,15) // 10 + 6 rolled + 2 Power up − 3 Slowed
  assert.equal(max.power,2)
  assert.equal(max.stats.dizzyLoss,3)
  const catchup=new Race([6,6],undefined,undefined,{enabled:true,selected:['Catch up']},{})
@@ -487,7 +487,7 @@ for(const enabled of [true,false]){
  catchup.draw(catchup.current)
  catchup.use(catchup.current,0)
  assert.equal(catchup.current.x,5)
- catchup.applyDizzy(catchup.current)
+ catchup.applySlowed(catchup.current)
  catchup.play(3)
  assert.equal(catchup.players[0].x,6)
 }
@@ -536,7 +536,7 @@ for(let face=1;face<=6;face++){
  assert.equal(flippedRoll(p),7-face)
  p.power=3
  assert.equal(flippedRoll(p),8-face)
- p.dizzy=true
+ p.slowed=3
  r.play(flippedRoll(p))
  assert.equal(p.x,Math.max(1,8-face-3))
  assert.equal(p.stats.rolls,1)
@@ -563,7 +563,7 @@ for(const count of [0,1,2,3,4,5]){
  const p=r.current
  r.draw(p)
  assert.deepEqual(p.bag,[])
- r.applyDizzy(p)
+ r.applySlowed(p)
  r.draw(p)
  assert.deepEqual(p.bag,['Cleanse'])
  r.play(r.steady(4))
@@ -596,30 +596,30 @@ for(const character of [0,4]){
 {
  const frames=[]
  const r=new Race([2,1],()=>0,(_,e)=>frames.push(e),{enabled:true},{})
- r.random=()=>assert.fail('Banana must not roll')
+ r.random=()=>assert.fail('Honey must not roll')
  r.current.x=2
- r.throwBananas(r.current)
+ r.dropHoney(r.current)
  assert.equal(frames[1].to,1)
- assert.deepEqual(r.peels,[1])
- assert.equal(frames[1].kind,'peel')
+ assert.deepEqual(r.puddles,[1])
+ assert.equal(frames[1].kind,'puddle')
  assert.equal(frames.length,2)
- r.throwBananas(r.current)
- assert.deepEqual(r.peels,[1,1])
+ r.dropHoney(r.current)
+ assert.deepEqual(r.puddles,[1,1])
  assert.equal(frames.at(-1).count,2)
  r.players[1].x=1
  r.land(r.players[1],new Set())
- assert(r.players[1].dizzy)
- assert.deepEqual(r.peels,[1])
+ assert(r.players[1].slowed)
+ assert.deepEqual(r.puddles,[1])
  r.current.x=1
- r.throwBananas(r.current)
- r.throwBananas(r.players[1])
- assert.deepEqual(r.peels,[1,0,0])
+ r.dropHoney(r.current)
+ r.dropHoney(r.players[1])
+ assert.deepEqual(r.puddles,[1,0,0])
  r.players[1].x=0
  r.land(r.players[1],new Set())
  assert.equal(frames.at(-1).sourceId,r.current.id)
  r.land(r.players[1],new Set())
  assert.equal(frames.at(-1).sourceId,r.players[1].id)
- assert.deepEqual(r.peels,[1])
+ assert.deepEqual(r.puddles,[1])
 }
 {
  const fs=require('node:fs')
@@ -632,7 +632,7 @@ for(const character of [0,4]){
  assert.equal(ui.leaderPreview({...max,bubble:true},user),'Hits Sam · Pops Bubble instead')
  assert.equal(ui.leaderPreview(max,user),'Hits Sam · −3 next move')
  assert.equal(ui.leaderPreview(user,user),'Hits YOU · −3 next move')
- assert.equal(ui.leaderPreview({...max,dizzy:true},user),'Hits Sam · Already Dizzy')
+ assert.equal(ui.leaderPreview({...max,slowed:3},user),'Hits Sam · Already Slowed')
  assert.equal(ui.itemSummary('Power up',user),'+1 movement on your next 3 turns')
  assert.match(ui.changeMarkup(max,3),/\+3 .*Double Trouble.*×2.*= .*\+6/)
  assert.match(ui.changeMarkup(max,-3),/−3 .*Double Trouble.*×2.*= .*−6/)
@@ -700,7 +700,7 @@ for(const character of [0,4]){
  stampede.play(5)
  assert.deepEqual(stampede.players.map(p=>p.x),[5,2,5,6,8])
  const sting=rollFor(12);sting.players[1].x=4;sting.play(4)
- assert(sting.players[1].dizzy)
+ assert(sting.players[1].slowed)
 }
 
 {
@@ -720,10 +720,10 @@ for(const character of [0,4]){
  assert(!p.bubble)
  r.move(p,-1)
  use(p,'Bubble')
- r.peels.push(7)
+ r.puddles.push(7)
  r.move(p,1)
- assert.equal(p.x,6) // Peel pops Bubble, then −3 lands on +2.
- assert(!p.dizzy)
+ assert.equal(p.x,6) // Puddle pops Bubble, then −3 lands on +2.
+ assert(!p.slowed)
  assert(!p.bubble)
  max.x=10
  use(max,'Backstep')
@@ -731,9 +731,9 @@ for(const character of [0,4]){
  use(max,'Feather')
  assert.equal(max.x,10)
  use(max,'Bubble')
- use(ed,'Dizzy Leader')
- assert.equal(frames.find(e=>e.kind==='item'&&e.item==='Dizzy Leader').shielded,true)
- assert(!max.dizzy&&!max.bubble)
+ use(ed,'Slow Leader')
+ assert.equal(frames.find(e=>e.kind==='item'&&e.item==='Slow Leader').shielded,true)
+ assert(!max.slowed&&!max.bubble)
  use(max,'Bubble')
  ed.x=6
  r.gravity(ed)
@@ -770,7 +770,7 @@ for(const character of [0,4]){
  const r=new Race([4,1,2,3],()=>0,(_,e)=>frames.push(e),{enabled:true},{})
  const [bear,dog,penguin,raccoon]=r.players
  bear.x=raccoon.x=8;dog.x=4;penguin.x=12
- for(const [p,item] of [[dog,'Feather'],[penguin,'Banana'],[raccoon,'Bubble'],[bear,'Boost']])
+ for(const [p,item] of [[dog,'Feather'],[penguin,'Honey'],[raccoon,'Bubble'],[bear,'Boost']])
   r.debug({command:'give',target:p.id,item})
  play.start(r.gravitySteps(bear))
  assert(play.resume())
@@ -784,11 +784,79 @@ for(const character of [0,4]){
  assert(raccoon.bubble)
  assert.equal(penguin.stats.used,0)
  assert(play.resume())
- assert.equal(frames.at(-1).kind,'banana')
+ assert.equal(frames.at(-1).kind,'honey')
  assert.equal(frames.at(-1).origin,11)
  while(play.resume()){}
  assert.equal(dog.x,6)
  assert.equal(penguin.stats.used,1)
  assert.equal(dog.stats.used,1)
  assert.equal(bear.x,10)
+}
+
+{
+ const r=new Race([1,2],()=>0,undefined,{enabled:true,selected:['Banana','Dizzy Leader']},{2:'dizzy'})
+ assert.deepEqual(r.itemPool,['Slow Leader','Honey'])
+ assert.equal(r.tile(2),'slowed')
+}
+// Honey costs one per landing, including for Dragon. Bonus movement
+// preserves the penalty and the next committed move consumes it.
+for(const stacks of [1,2,3,4]){
+ const events=[]
+ const r=new Race([6,2],()=>0,(_,f)=>events.push(f),{enabled:true},{})
+ const [dragon,owner]=r.players
+ owner.x=5;dragon.x=4
+ for(let i=0;i<stacks;i++)r.dropHoney(owner)
+ for(let i=0;i<stacks;i++){
+  r.land(dragon,new Set())
+  assert.equal(dragon.slowed,Math.min(3,i+1))
+  assert.equal(r.puddles.length,stacks-i-1)
+ }
+ dragon.bag=['Feather']
+ r.use(dragon,0)
+ assert.equal(dragon.x,6)
+ r.play(5,{})
+ assert.equal(dragon.x,11-Math.min(3,stacks))
+ assert.equal(events.find(f=>f.kind==='result').slowed,Math.min(3,stacks))
+ assert.equal(dragon.slowed,0)
+}
+{
+ const r=new Race([12,2],()=>0,undefined,{enabled:true},{4:'slowed'})
+ const [scorpion,p]=r.players
+ scorpion.x=5;p.x=4
+ r.dropHoney(scorpion)
+ p.bubble=true
+ r.land(p,new Set())
+ assert.equal(p.bubble,false)
+ assert.equal(p.slowed,3) // Bubble blocked Honey, then the tile applied.
+ p.bag=['Cleanse'];r.use(p,0)
+ assert.equal(p.slowed,0)
+ p.x=7;r.applySlowed(p,1)
+ r.play(2)
+ assert.equal(p.slowed,3) // Sting tops up partial stacks.
+ scorpion.x=6;p.slowed=1
+ scorpion.bag=['Slow Leader'];r.use(scorpion,0)
+ assert.equal(p.slowed,3)
+ r.play(2)
+ assert.equal(p.x,8)
+ assert.equal(p.slowed,0)
+}
+
+// Mud is permanent, stacks with Honey, and counts as one hit against Bubble.
+{
+ const r=new Race([6,2],()=>0,undefined,{enabled:true},{2:'mud'})
+ const p=r.current
+ r.move(p,2)
+ assert.equal(p.slowed,2)
+ r.play(5)
+ assert.equal(p.x,5)
+ assert.equal(p.slowed,0)
+ p.bubble=true
+ r.move(p,-3)
+ assert.equal(p.bubble,false)
+ assert.equal(p.slowed,0)
+ r.puddles.push(2)
+ r.land(p,new Set())
+ assert.equal(p.slowed,3)
+ assert.equal(r.tile(2),'mud')
+ assert.equal(r.puddles.length,0)
 }

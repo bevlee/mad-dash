@@ -1,6 +1,6 @@
 let playback=new Playback(),demo=false
 function capture(msg,info={}){
- events.push({msg,actor:game.current.id,peels:[...game.peels],players:game.standings().map(p=>({...p,bag:p.bag?.slice()})),...info})
+ events.push({msg,actor:game.current.id,puddles:[...game.puddles],players:game.standings().map(p=>({...p,bag:p.bag?.slice()})),...info})
 }
 function announce(html){
  $('cue').innerHTML=html
@@ -49,7 +49,7 @@ function nextFrame(){
    const isolated=demo==='gravity'
    demo=false;started=false
    announce('')
-   $('focus').innerHTML=isolated?'Gravity':'Frog is '+dizzyTerm+' · −3 next move.'
+   $('focus').innerHTML=isolated?'Gravity':'Frog is '+slowedTerm+' · −3 next move.'
 
   }
   return
@@ -61,14 +61,14 @@ function nextFrame(){
  if(caster)abilityCallout(caster)
  raceSound(frame)
  frame.time=Math.max(landing||0,stepDuration(frame)/1000)
- const item=kind==='banana'?'Banana':kind==='clear'?'Cleanse':kind==='item'?frame.item:null
+ const item=kind==='honey'?'Honey':kind==='clear'?'Cleanse':kind==='item'?frame.item:null
  if(item){
   const p=player(id??frame.targets[0])
-  const effect=item==='Dizzy Leader'?player(frame.targets[0]).name+' · '+(frame.shielded?'Bubble popped':signedMove(-dizzyPenalty)+' next move'):itemSummary(item,p,changeMarkup)
+  const effect=item==='Slow Leader'?player(frame.targets[0]).name+' · '+(frame.shielded?'Bubble popped':signedMove(-maxSlowStacks)+' next move'):itemSummary(item,p,changeMarkup)
   if(p===me&&positionalItem(item))highlightOrigin(p.x)
   itemChain.push({p,item,effect})
   revealItem($('itemStage'),itemChain)
-  if(kind==='banana')bananaCue(frame)
+  if(kind==='honey')honeyCue(frame)
   else announce('')
   return
  }
@@ -77,8 +77,8 @@ function nextFrame(){
   showBlocks(frame.targets)
   announce('<div class=badge>'+itemIcon(frame.item||'Grounded')+msg+'</div>')
   break
- case 'peel':
-  bananaCue(frame)
+ case 'puddle':
+  honeyCue(frame)
   break
  case 'finish':{
   const finisher=frame.players.find(q=>q.id===id)
@@ -92,7 +92,7 @@ function nextFrame(){
   break
  }
  case 'result':
-  announce(resultHTML(id,frame.base,fixed,frame.raw,frame.dizzy,frame.flipped))
+  announce(resultHTML(id,frame.base,fixed,frame.raw,frame.slowed,frame.flipped))
   if(!fixed)$('cue').querySelector('.die').classList.add('revealed')
   break
  case 'tile':
@@ -134,14 +134,14 @@ function nextFrame(){
   const pushed=player(frame.targets[0])
   announce(pushed.id===me.id?`<div class=badge>${face(player(frame.actor))}<span>${player(frame.actor).name} targets you · ${changeMarkup(pushed,-(frame.distance??1))}</span></div>`:pushed.character===6?'<div class=badge>'+face(pushed)+changeMarkup(pushed,-(frame.distance??1))+'</div>':'')
   break
- case 'dizzy':
+ case 'slowed':
   const target=$('track').querySelector('[data-id="'+frame.targets[0]+'"]')
   const lift=liftFromPack(target)
-  dizzyImpact(target)
+  slowedImpact(target)
   impact(target,'#cd93ff',lift?280:90,10,lift)
   const hit=player(frame.targets[0])
   const source=frame.sourceId===undefined?effectText(frame.source):(frame.sourceId===me.id?'Your':player(frame.sourceId).name+'’s')+' '+frame.source
-  announce(`<div class="badge dizzyNotice">${face(hit)}<div><small>${frame.source?.startsWith('Tile ')?'Tile effect':frame.source==='Sting'?'Ability':'Item'}</small><div>${hit.id===me.id?'You’re':hit.name+' is'} ${dizzyTerm} · ${source}</div><div>${signedMove(-dizzyPenalty)} next move</div></div></div>`)
+  announce(`<div class="badge slowedNotice">${face(hit)}<div><small>${frame.source?.startsWith('Tile ')?'Tile effect':frame.source==='Sting'?'Ability':'Item'}</small><div>${hit.id===me.id?'You’re':hit.name+' is'} ${slowedTerm} · ${source}</div><div>${slowedHalo(false,hit.slowed)} ${signedMove(-hit.slowed)} next move</div></div></div>`)
   break
  default:
   announce(`<div class=badge>${msg}</div>`)
@@ -166,9 +166,9 @@ function openRollDetails(){
  guide.scrollTop=0
  updateGuideClock()
 }
-function resultHTML(id,base,fixed,raw=me.lastRoll??base,dizzy=player(id).dizzy,flipped=false){
+function resultHTML(id,base,fixed,raw=me.lastRoll??base,slowed=player(id).slowed,flipped=false){
  const p=frame?.kind==='result'?frame.players.find(q=>q.id===id):player(id)
- const character=p.character,d=turnDistance(base,p,dizzy)
+ const character=p.character,d=turnDistance(base,p,slowed)
  const value=flipped?7-p.lastRoll:fixed?frame?.chosen??base:raw
  const bonus=fixed||flipped?0:p.rollSkill||0
  const power=base-value-bonus
@@ -177,9 +177,9 @@ function resultHTML(id,base,fixed,raw=me.lastRoll??base,dizzy=player(id).dizzy,f
  const parts=[fixed||flipped?ability(flipped?p.lastRoll+' → '+value:value):row('base','Roll',value)]
  if(bonus)parts.push(ability(signedMove(bonus)))
  if(power>0)parts.push(row('item','Item · Power up',signedMove(power),character===6?'Double Trouble doubles the +1 bonus.':'Adds 1 tile to this move.'))
- if(dizzy)parts.push(row('status','Status · Dizzy',signedMove(-dizzyPenalty),'Applied after bonuses. Minimum 1 tile.'))
+ if(slowed)parts.push(row('status','Status · Slowed',signedMove(-slowed),'Applied after bonuses. Minimum 1 tile.'))
  lastRollDetails=`<div class="rollBreakdown"><div class="rollWho">${face(p)}${p.name}</div>${parts.join('')}
-  <div class="rollSum">${dizzy&&base<=dizzyPenalty?'Minimum move':'Move'}${movementNumber(d)}</div></div>`
+  <div class="rollSum">${slowed&&base<=slowed?'Minimum move':'Move'}${movementNumber(d)}</div></div>`
  $('lastRollButton').hidden=false
  return `<div class="rollReadout">
   <button type="button" class="rollPlayer" onclick="inspect(${id})" aria-label="View ${p.name}’s ability and effects" aria-haspopup="dialog">${face(p)}<span>${p.name}</span></button>
@@ -207,12 +207,15 @@ function previewRace(isolated=false){
  nextFrame()
 }
 
-function dizzyHalo(moving=false){
- return `<i class="${moving?'dizzyHalo':'dizzySymbol'}" aria-hidden="true">
-  <svg viewBox="0 0 30 30">
-   <circle cx="15" cy="15" r="13.5" fill="#fff7df" stroke="#553581" stroke-width="2"/>
-   <path d="M21 22.5C12 28 3.5 19 7 11.5C10.8 3.6 23.5 6 23 14.5C22.6 21 13 22.5 11.7 16.5C10.8 12.2 16.8 10.8 17 15" fill="none" stroke="#65409c" stroke-width="2.7" stroke-linecap="round"/>
-  </svg></i>`
+function slowedHalo(moving=false,stacks=3){
+ return `<i class="${moving?'slowedHalo':'slowedSymbol'}" aria-hidden="true"><svg viewBox="0 0 48 44">
+  <g fill="#914bc7" stroke="#411863" stroke-width="2.6" stroke-linejoin="round">
+   <path d="M3 3l17 8 17-8v10l-17 8-17-8Z"/>
+   <path d="M3 18l17 8 17-8v10l-17 8-17-8Z"/>
+  </g>
+  <circle cx="36" cy="32" r="12" fill="#411863"/>
+  <text x="36" y="39.5" text-anchor="middle" fill="white" style="font:900 21px system-ui;letter-spacing:0">${stacks}</text>
+ </svg></i>`
 }
 // Roll and movement modifiers resolve in their existing frames, without a skill pause.
 function abilityCaster(f){
@@ -233,7 +236,7 @@ function liftFromPack(token){
  if(!rect.width)return
  const size=36,scale=size/rect.width
  const dx=stack.left+stack.width/2-rect.left-rect.width/2
- const minTop=$('track').parentElement.getBoundingClientRect().top+(token.querySelector('.dizzyHalo')?32:6)
+ const minTop=$('track').parentElement.getBoundingClientRect().top+(token.querySelector('.slowedHalo')?32:6)
  const dy=Math.max(minTop,stack.top-10-size)-rect.top+(size-rect.height)/2
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
  const rest={translate:'0px 0px',scale:1},up={translate:dx+'px '+dy+'px',scale}
@@ -284,13 +287,13 @@ function hasBubble(p){return p.bubble&&!p.place}
 function piece(p){
  const focus=frame?.ids||frame?.targets||[]
  const source=['skill','explain','spin','result','gravityBonus'].includes(frame?.kind)?frame.id:frame?.gravity
- const activeSkill=frame?.kind==='explain'&&source===p.id||frame?.kind==='dizzy'&&frame.sourceId===p.id&&frame.source==='Sting'
+ const activeSkill=frame?.kind==='explain'&&source===p.id||frame?.kind==='slowed'&&frame.sourceId===p.id&&frame.source==='Sting'
  const casting=source===p.id||activeSkill
  const selected=!casting&&frame?.kind!=='skill'&&focus.includes(p.id)
- const hasDizzy=p.dizzy&&!p.place
+ const hasSlowed=p.slowed&&!p.place
  const grounded=p.grounded&&!p.place
- const label=p.name+(p.id===me.id?' (you)':'')+(hasBubble(p)?' · Bubble active':'')+(grounded?' · Grounded':'')+(hasDizzy?' · Dizzy · −'+dizzyPenalty+' next move':'')
- return `<span data-id="${p.id}" class="piece ${activeSkill?'abilitySource':''} ${casting?'casting':''} ${frame?.ids?.includes(p.id)?'moving':''} ${p.id===me.id?'mine':''} ${selected?'target':''}" title="${label}" aria-label="${label}">${face(p,true)}${grounded?itemIcon('Grounded'):''}${hasDizzy?dizzyHalo(true):''}</span>`
+ const label=p.name+(p.id===me.id?' (you)':'')+(hasBubble(p)?' · Bubble active':'')+(grounded?' · Grounded':'')+(hasSlowed?' · Slowed · −'+p.slowed+' next move':'')
+ return `<span data-id="${p.id}" class="piece ${activeSkill?'abilitySource':''} ${casting?'casting':''} ${frame?.ids?.includes(p.id)?'moving':''} ${p.id===me.id?'mine':''} ${selected?'target':''}" title="${label}" aria-label="${label}">${face(p,true)}${grounded?itemIcon('Grounded'):''}${hasSlowed?slowedHalo(true,p.slowed):''}</span>`
 }
 function focusLine(ps,actor,done){
  // The die, item and skill overlays already identify their own actions.
@@ -299,10 +302,10 @@ function focusLine(ps,actor,done){
   if(done){portrait=ps[0];text=portrait.name+' · 1st this round'}
   else if(actor.id!==me.id)text=`<b>${actor.name}’s turn</b><small>${racers[actor.character][0]} · ${abilities[actor.character]}</small>`
   else if(choice!==null&&actor.retryChoice)text='<b>Reroll ready</b><small>A new roll replaces this one.</small>'
-  else if(actor.dizzy)text='<b>Your turn</b><small>'+dizzyTerm+' · −'+dizzyPenalty+' this move (min 1)</small>'
+  else if(actor.slowed)text='<b>Your turn</b><small>'+slowedTerm+' · −'+actor.slowed+' this move (min 1)</small>'
   else{
    const skill=actor.character
-   const hint=['Push others back 1 tile','Add 1','Choose 1–4 tiles','Keep or flip the die','Pull others closer','Leap 1 tile if you land on another player','Double movement from +/− tiles, items and pushes, except Catch up','Even rolls get +2',game.isAlone(actor)?'Alone · add 2':'Another player nearby · no bonus','Roll 1 or 2 to add 3','Push nearby players back 2 tiles','Add 2 if 3+ tiles behind','Make others on your tile Dizzy','Add 4 to your first roll',actor.turnMoves?'Roll 1–4 and add '+actor.turnMoves:'Roll 1–4 · next turn +1','Roll 5 or 6 to add 3','Odd rolls get +2'][skill]
+   const hint=['Push others back 1 tile','Add 1','Choose 1–4 tiles','Keep or flip the die','Pull others closer','Leap 1 tile if you land on another player','Double movement from +/− tiles, items and pushes, except Catch up','Even rolls get +2',game.isAlone(actor)?'Alone · add 2':'Another player nearby · no bonus','Roll 1 or 2 to add 3','Push nearby players back 2 tiles','Add 2 if 3+ tiles behind','Slowed −3 for others on your tile','Add 4 to your first roll',actor.turnMoves?'Roll 1–4 and add '+actor.turnMoves:'Roll 1–4 · next turn +1','Roll 5 or 6 to add 3','Odd rolls get +2'][skill]
    text=`<b>Your turn</b><small>${timingKeyword(skill)} · ${effectText(hint)}</small>`
   }
  }else if(frame.kind==='hop'||frame.kind==='push'||frame.kind==='land'){
@@ -501,7 +504,7 @@ function statusIcons(q){
  function add(label,icon,help){
   icons.push(`<button type=button class=statusHelp aria-label="${label}" aria-controls="effectHelp" aria-expanded=false data-help="${help}">${icon}</button>`)
  }
- if(q.dizzy)add('Dizzy',dizzyHalo(),dizzyHelp())
+ if(q.slowed)add('Slowed −'+q.slowed,slowedHalo(false,q.slowed),slowedHelp())
  if(q.bubble)add('Bubble',itemIcon('Bubble'),bubbleDescription(game.board))
  if(q.reroll)add('Reroll',itemIcon('Reroll'),items.Reroll)
  if(q.grounded)add('Grounded',itemIcon('Grounded'),items.Grounded)
@@ -636,7 +639,9 @@ function landingLabel(user,distance){
  if(user.x+distance>=game.finish)return 'Finish'
  const t=game.tile(x)
  let effect=''
- if(game.peels.includes(x)||t==='dizzy')effect='Dizzy'
+ if(t==='mud')effect=game.puddles.includes(x)?'Mud + Honey −3':'Mud −2'
+ else if(t==='slowed')effect='Slowed −3'
+ else if(game.puddles.includes(x))effect='Honey −1'
  else if(t==='box'&&!user.bag?.length)effect='Item box'
  else if(t?.to!==undefined)effect=t.to>x?'Ladder':'Snake'
  else if(typeof t==='number')effect=signedMove(t)
@@ -691,11 +696,11 @@ function renderItemSlot(user){
  slot.hidden=!user.bag||!!user.place||game.over||!!demo
  if(slot.hidden)return
  const item=user.bag[0]
- const leader=item==='Dizzy Leader'?game.active()[0]:null
- const locked=item==='Bubble'&&user.bubble||item==='Reroll'&&user.reroll||item==='Cleanse'&&!user.dizzy||item==='Grounded'&&user.grounded
+ const leader=item==='Slow Leader'?game.active()[0]:null
+ const locked=item==='Bubble'&&user.bubble||item==='Reroll'&&user.reroll||item==='Cleanse'&&!user.slowed||item==='Grounded'&&user.grounded
  const disabled=!item||locked||!!me.pendingItem||!!online&&!online.connected
- const summary=!item?'':locked?(item==='Cleanse'?'Use when Dizzy':'Already active'):
-  item==='Banana'?'Drop a peel one tile behind you. Land on it to become '+dizzyTerm+'.':
+ const summary=!item?'':locked?(item==='Cleanse'?'Use when Slowed':'Already active'):
+  item==='Honey'?'Drop Honey one tile behind you. Landing adds 1 stack of '+slowedTerm+'.':
   leader?leaderPreview(leader,user):itemSummary(item,user,changeMarkup)
  const copy=`<b><span class=itemLabel>Item:</span> ${item?effectText(item):'Empty'}</b> <span>${leader?face(leader):''}${item==='Bubble'||item==='Cleanse'?effectText(summary):summary}</span>`
  if(detail.dataset.copy!==copy){
@@ -775,35 +780,35 @@ function previewFinish(){
  }
  nextFrame()
 }
-const peelIcon=`<svg class="peel" viewBox="0 0 48 48" stroke="#173331" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" role="img" aria-label="Banana peel"><title>Banana · Land here to get dizzy</title>${itemArt.Banana[1]}</svg>`
-function peelLabel(count){return count===1?'Banana peel':count+' banana peels'}
-function peelStack(count){
- return count?peelIcon+(count>1?'<span class="peelCount" aria-hidden="true">×'+count+'</span>':''):''
+const puddleIcon=`<svg class="puddle" viewBox="0 0 48 48" stroke="#57360e" stroke-width="3" stroke-linejoin="round" aria-hidden="true"><path fill="#ffb013" d="M3 33q0-6 10-8 4-4 11-2 6-3 12 2 10 1 9 9-2 6-13 5-7 6-16 1Q3 41 3 33Z"/><path fill="#ffdd43" d="M24 3Q13 17 14 22a10 10 0 0 0 20 0Q35 17 24 3Z"/><path stroke="#fff9c3" stroke-linecap="round" d="M20 19l-1 4M9 32l5-2"/></svg>`
+function puddleLabel(count){return count===1?'Honey puddle':count+' Honey puddles'}
+function puddleStack(count){
+ return count?puddleIcon+(count>1?'<span class="puddleCount" aria-hidden="true">×'+count+'</span>':''):''
 }
-function bananaCue(f){
- announce(f.kind==='banana'?'':f.msg)
+function honeyCue(f){
+ announce(f.kind==='honey'?'':f.msg)
  const tile=x=>$('track').querySelector('[data-x="'+game.space(x)+'"]')
  const target=tile(f.to)
- target.classList.add('peelTarget')
- if(f.kind==='banana')return
+ target.classList.add('puddleTarget')
+ if(f.kind==='honey')return
  f.time=1.05
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
  const origin=tile(f.from).querySelector('[data-id="'+f.id+'"]')||tile(f.from)
  const a=origin.getBoundingClientRect()
  // Animate in board coordinates so the arc stays attached when the page scrolls.
- const peel=target.querySelector('.peel')
- const badge=target.querySelector('.peelCount')
+ const puddle=target.querySelector('.puddle')
+ const badge=target.querySelector('.puddleCount')
  if(badge){
-  // Keep the previous stack visible until the new peel touches down.
-  target.insertAdjacentHTML('beforeend',peelStack(f.count-1))
-  for(const old of target.querySelectorAll('.peel:not(.inFlight),.peelCount')){
-   if(old!==peel&&old!==badge)old.animate([{opacity:1},{opacity:0}],{delay:630,duration:1,fill:'forwards'})
+  // Keep the previous stack visible until the new puddle touches down.
+  puddle.insertAdjacentHTML('afterend',puddleStack(f.count-1))
+  for(const old of target.querySelectorAll('.puddle:not(.inFlight),.puddleCount')){
+   if(old!==puddle&&old!==badge)old.animate([{opacity:1},{opacity:0}],{delay:630,duration:1,fill:'forwards'})
   }
   badge.animate([{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'scale(1.35)'},{opacity:1,transform:'none'}],{delay:630,duration:260,fill:'backwards'})
  }
- peel.classList.add('inFlight')
+ puddle.classList.add('inFlight')
  target.style.zIndex=6
- const b=peel.getBoundingClientRect()
+ const b=puddle.getBoundingClientRect()
  const dx=a.left+a.width/2-b.left-b.width/2,dy=a.top+a.height/2-b.top-b.height/2
  const height=38
  const poses=Array.from({length:13},(_,i)=>{
@@ -811,7 +816,7 @@ function bananaCue(f){
   return {transform:`translate(${dx*(1-t)}px,${dy*(1-t)-height*arc}px) rotate(${(t-1)*360}deg) scale(${1+arc*.55})`}
  })
  poses.push({transform:'scale(1.25,.74)'},{transform:'none'})
- peel.animate(poses,{duration:740,fill:'forwards'})
+ puddle.animate(poses,{duration:740,fill:'forwards'})
 }
 
 let lastTurn=null
@@ -833,7 +838,7 @@ function setupEffectHelp(){
  help.id='effectHelp'
  help.hidden=true
  help.setAttribute('role','region')
- const trigger='.doubleBadge,.statusHelp,.dizzyTerm,.skillWhen,.effectKeyword'
+ const trigger='.doubleBadge,.statusHelp,.slowedTerm,.skillWhen,.effectKeyword'
  help.innerHTML='<button type="button" aria-label="Close explanation">×</button><b>Double Trouble</b><p></p><div></div>'
  document.body.append(help)
  let source,pinned=false
@@ -852,7 +857,7 @@ function setupEffectHelp(){
   const n=Number(button.dataset.base)
   const dialog=button.closest('dialog')
   if(help.parentElement!==(dialog||document.body))(dialog||document.body).append(help)
-  const status=button.matches('.dizzyTerm')?dizzyHelp():button.dataset.help
+  const status=button.matches('.slowedTerm')?slowedHelp():button.dataset.help
   const label=status?button.getAttribute('aria-label'):'Double Trouble'
   help.setAttribute('aria-label',label)
   help.querySelector('b').textContent=label
@@ -891,7 +896,7 @@ function setupEffectHelp(){
   if(e.target===help.parentElement&&!e.target.open){close();document.body.append(help)}
  },true)
  document.addEventListener('keydown',e=>{
-  if(e.target.matches('.dizzyTerm')&&['Enter',' '].includes(e.key)){e.preventDefault();e.target.click()}
+  if(e.target.matches('.slowedTerm')&&['Enter',' '].includes(e.key)){e.preventDefault();e.target.click()}
  })
  document.addEventListener('pointerover',e=>{
   const button=e.target.closest(trigger)
@@ -906,7 +911,7 @@ function setupEffectHelp(){
  })
  document.addEventListener('click',e=>{
   const button=e.target.closest(trigger)
-  if(button?.matches('.dizzyTerm'))e.preventDefault()
+  if(button?.matches('.slowedTerm'))e.preventDefault()
   if(button&&(!pinned||source!==button))show(button,true)
   else if(!help.contains(e.target)||e.target.closest('button'))close()
  })
@@ -938,18 +943,8 @@ function showRoute(f){
  destination.setAttribute('aria-label',destination.getAttribute('aria-label')+' · Destination')
  if(f.kind==='land'||f.end)destination.classList.add('arrived')
 }
-function dizzyImpact(token){
- const eyes=token.querySelector('.eyes')
- // Eye centres in the portrait's 50 × 50 viewBox, in roster order.
- const [left,right,y]=[
-  [20,30,30],[19,31,26],[18,32,31],[18,32,27],
-  [18,32,30],[16,34,17],[19,31,29],[19,32,24],
-  [18,32,26],[19,31,31],[20,31,25],[17,33,22],
-  [19,31,29],[18,32,23],[18,33,22],[17,32,24],[18,32,26]
- ][eyes.dataset.character]
- eyes.innerHTML=[left,right].map(x=>`<g transform="translate(${x} ${y})" stroke="#203237" stroke-width="1.5"><circle r="6" fill="#fffcee"/><path d="M0 0q-1-2-2 0t3 3Q6 2 4-3Q0-8-5-3" fill="none"/></g>`).join('')
- token.closest('.tile').classList.add('dizzyHit')
+function slowedImpact(token){
+ token.closest('.tile').classList.add('slowedHit')
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
- eyes.animate([{transform:'scale(1)'},{transform:'scale(1.2,.84)'},{transform:'scale(1)'}],{duration:340,iterations:4})
- token.animate(['none','scale(1.38) rotate(-23deg)','scale(1.24) rotate(22deg)','scale(1.16) rotate(-16deg)','rotate(12deg)','rotate(-7deg)','none'].map(transform=>({transform})),{duration:1080})
+ token.animate([{transform:'none'},{transform:'translateY(5px) scale(1.12,.79)'},{transform:'none'}],{duration:480})
 }
