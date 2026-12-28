@@ -748,7 +748,7 @@ function celebrate(q){
  const layer=$('confetti')
  layer.replaceChildren()
  const final=document.querySelector('.finalTable .top')
- const rect=(final||$('track').querySelector(game.laps?'[data-x="0"]':'[data-x="20"]')).getBoundingClientRect()
+ const rect=(final||$('track').querySelector('[data-x="'+game.space(game.finish)+'"]')).getBoundingClientRect()
  const token=final||$('track').querySelector('[data-id="'+q.id+'"]')
  token.animate([{transform:'none'},{transform:final?'scale(1.04)':'translateY(-24px) rotate(-14deg) scale(1.32)'},{transform:'none'}],{duration:650})
  const colors=['#ffcd34','#20dab6','#ff638b','#ae8aff','#4abefa','#fffad1']
@@ -774,7 +774,7 @@ function previewFinish(){
  game=new Race(ids,Math.random,capture)
  series=new Series(ids,1)
  me=game.current
- game.players.forEach((p,i)=>p.x=[18,19,18,15,12,9][i])
+ game.players.forEach((p,i)=>p.x=[17,18,17,15,12,9][i])
  draw()
  for(let i=0;i<3;i++){
   game.move(game.current,3)

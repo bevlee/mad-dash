@@ -27,7 +27,8 @@ function modifier(p,amount){return p.character===6?amount*2:amount}
 // player commits so Cleanse or a new hit can still change Raccoon's choice.
 const dizzyPenalty=3
 function turnDistance(d,p,dizzy=p.dizzy){return dizzy?Math.max(1,d-dizzyPenalty):d}
-const track={2:2,5:-1,7:'dizzy',9:3,11:-3,14:1,16:'dizzy',19:-2}
+const finishTile=19
+const track={2:2,5:-1,7:'dizzy',9:3,11:-3,14:1,16:'dizzy'}
 const itemMoves={'Boost':3,'Catch up':5,Feather:1,Backstep:-1}
 const items={
  'Dizzy Leader':'Makes the leading racer Dizzy, even if it’s you.',
@@ -49,29 +50,34 @@ function itemRules(input){
 }
 const classicBoard={...track,3:'box',8:'box',13:'box',17:'box'}
 const snakesBoard={...classicBoard,1:{to:10},4:{to:12},15:{to:13},18:{to:8}}
-const lapSnakesBoard={...snakesBoard,1:{to:12},4:{to:10}}
+const lapClassicBoard={...classicBoard,19:-2}
+const lapSnakesBoard={...snakesBoard,19:-2,1:{to:12},4:{to:10}}
 // Rows count upward from zero. The lap line (0/20) is on the left edge.
 function boardRow(x,laps=false){
  if(!laps)return Math.floor(x/5)
  return Math.max(0,4-x,Math.min(x-8,6,24-x))
 }
 function validLink(x,to,laps=false){
- return Number.isInteger(to)&&to>=0&&to<=20&&(to-x)*(boardRow(to,laps)-boardRow(x,laps))>0
+ return Number.isInteger(to)&&to>=0&&to<=(laps?20:finishTile)&&(to-x)*(boardRow(to,laps)-boardRow(x,laps))>0
 }
 // Board data crosses both the room boundary and browser storage.
 function cleanBoard(input,laps=false){
- if(!input||typeof input!=='object'||Array.isArray(input))return {...classicBoard}
+ if(!input||typeof input!=='object'||Array.isArray(input))return {...(laps?lapClassicBoard:classicBoard)}
  const board={}
- for(let x=1;x<20;x++){
+ for(let x=1;x<(laps?20:finishTile);x++){
   const t=input[x]
   if(t==='box'||t==='dizzy'||Number.isInteger(t)&&t!==0&&Math.abs(t)<=3)board[x]=t
-  else if(validLink(x,t?.to,laps))board[x]={to:t.to}
+  else {
+   // Redirect old finish links only when they still cross a row.
+   const to=!laps&&t?.to===20?finishTile:t?.to
+   if(validLink(x,to,laps))board[x]={to}
+  }
  }
  return board
 }
 // Derive the route from each snapshot so an interrupted move can resume
 // from a different tile without leaving an old destination on the board.
-function movementRoute(f,finish=20){
+function movementRoute(f,finish=finishTile){
  if(!f)return
  if(f.kind==='pickup')return f.route
  if(f.kind==='hop'||f.kind==='land')return f.gravity===undefined?f:undefined
@@ -203,7 +209,7 @@ class Race{
  }
  constructor(ids,random=Math.random,emit=()=>{},rules,board,laps=false){
   this.laps=laps===true
-  this.finish=this.laps?40:20
+  this.finish=this.laps?40:finishTile
   this.board=cleanBoard(board,this.laps)
   const {enabled,selected}=itemRules(rules)
   this.itemPool=enabled?selected:[]

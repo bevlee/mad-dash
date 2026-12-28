@@ -4,11 +4,11 @@ A multiplayer animal racing game for 2–10 players. Roll, chain abilities and u
 
 Run `npm ci` and `npm start` with Node 22 or later. Open http://localhost:4173 on the host. The server builds the game on startup. Use `npm test` for race simulations and multiplayer tests.
 
-The music note toggles the looping soundtrack and the speaker toggles sound effects. Both preferences are saved on this device. Music pauses while the tab is hidden. The [sound credits](sounds/README.md) list the CC0 music and effects bundled into the offline build.
+After your first interaction, Cozy Puzzle Stage Select plays in the menu and lobby. The race switches to Sunny City. The music note toggles both tracks and the speaker toggles sound effects. Both preferences are saved on this device. Music pauses while the tab is hidden. The [sound credits](sounds/README.md) list the CC0 music and effects bundled into the offline build.
 
 ## Play together
 
-Choose **Create room**, enter a nickname and choose a racer. **Single Race** is the default. The first racer to reach tile 20 wins. On the main screen or in the host lobby, choose **Gauntlet** for three races scored by total points or **Laps** for one two-lap race. Share the link or the four-letter code with up to nine friends. To enter a code, open **Join room** on the same server. The host can add or remove bots before starting with two to ten racers. Solo starts with one bot and allows up to nine, including from the built index.html file.
+Choose **Create room**, enter a nickname and choose a racer. **Single Race** is the default. The first racer to reach tile 19 wins. On the main screen or in the host lobby, choose **Gauntlet** for three races scored by total points or **Laps** for one two-lap race. Share the link or the four-letter code with up to nine friends. To enter a code, open **Join room** on the same server. The host can add or remove bots before starting with two to ten racers. Solo starts with one bot and allows up to nine, including from the built index.html file.
 
 In **Laps**, the chequered line is tile 20 and leads directly to tile 1. The first crossing starts lap two. Reach 40 spaces of total progress to finish. Moving backwards can return you to the previous lap. The first finisher wins, and the race ends once half the racers have finished, rounded up. The rest rank by progress. Items and statuses carry across the line. Racers on different laps can share a tile, trigger Leap Frog or Sting, and slip on the same peels.
 

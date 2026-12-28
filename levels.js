@@ -1,4 +1,4 @@
-function presets(laps){return {'Classic':classicBoard,'Snakes & Ladders':laps?lapSnakesBoard:snakesBoard}}
+function presets(laps){return {'Classic':laps?lapClassicBoard:classicBoard,'Snakes & Ladders':laps?lapSnakesBoard:snakesBoard}}
 function savedBoard(key){
  try{const raw=stored(key);if(raw)return JSON.parse(raw)}catch{}
 }
@@ -24,16 +24,14 @@ function positionLabel(p){
  return game.laps?'Lap '+Math.min(2,1+Math.floor(p.x/20))+' · '+(game.space(p.x)?'Tile '+game.space(p.x):'Line'):'Tile '+p.x
 }
 function cellNumber(i){
- // The finish is alone on the top row. Reverse alternate full rows.
- const x=20-i
- if(x===20||boardRow(x)%2)return x
+ const x=finishTile-i
+ if(boardRow(x)%2)return x
  return x+4-2*(x%5)
 }
 const giftIcon=`<svg class="giftIcon" aria-hidden="true" viewBox="0 0 40 40" stroke="#173331" stroke-width="2.4" stroke-linejoin="round"><path fill="#fffdf1" d="M4 12h32v23H4z"/><path fill="#ff9864" d="M2 10h36v8H2zM16 10h8v25h-8zM20 10Q6 11 10 4Q16 -1 20 10Q29 -2 31 6Q31 11 20 10Z"/></svg>`
 function tileFace(x,t){
  if(x===0)return 'Start'
- if(x===20)return ''
- if(t?.to!==undefined)return `<span class=linkLabel>${t.to>x?'↑':'↓'}${t.to}</span>`
+ if(t?.to!==undefined)return ''
  return t==='box'?giftIcon:t==='dizzy'?dizzyHalo():t?movementNumber(t):''
 }
 function boardFace(x,t){
@@ -41,13 +39,20 @@ function boardFace(x,t){
  return tileFace(x,t)+(label?'<em>'+label+'</em>':'')
 }
 function connector(x){
- if(x===20)return ''
+ if(x===finishTile)return ''
  const dir=boardRow(x)!==boardRow(x+1)?'turn':boardRow(x)%2?'left':'right'
  return '<i aria-hidden="true" class="connector '+dir+'"></i>'
 }
-function tileTone(x,t){
+function tileTone(x,t,laps=false){
  if(t?.to!==undefined)return t.to>x?'ladder':'snake'
- return x===20?'flag':t>0?'up':t<0?'down':t||''
+ return x===(laps?20:finishTile)?'flag':t>0?'up':t<0?'down':t||''
+}
+function previewCells(circuit,cellInfo){
+ return Array.from({length:circuit?20:finishTile+1},(_,i)=>{
+  const x=circuit?i:cellNumber(i),cell=circuit?loopCell(x):null,line=circuit&&!x
+  const {t,label,extra='',selected=false,disabled=false}=cellInfo(x)
+  return `<button type=button ${cell?.style||''} class="tile ${line?'flag':tileTone(x,t,circuit)} ${extra}" data-x="${x}" aria-pressed="${selected}" aria-label="Tile ${line?20:x}, ${label}" ${disabled?'disabled':''}>${cell?cell.arrow:connector(x)}<small>${line?20:x}</small><strong>${line?'':tileFace(x,t)}</strong></button>`
+ }).join('')
 }
 function openLevel(board,edit){
  if(online&&(online.host!==online.id||online.roundId!==undefined))return
@@ -78,22 +83,23 @@ function openLevel(board,edit){
  function render(){
   const t=draft[selected],name=boardName(draft)
   for(const button of panel.querySelectorAll('.presets button'))button.setAttribute('aria-pressed',button.textContent===name)
-  grid.innerHTML=Array.from({length:circuit?20:21},(_,i)=>{
-   const x=circuit?i:cellNumber(i),v=draft[x],cell=circuit?loopCell(x):null
-   const target=placing&&allowed(destination(x))
-   return `<button ${cell?cell.style:''} class="tile ${circuit&&!x?'flag':tileTone(x,v)} ${v==='box'&&!itemsOn?'inactive':''} ${target?'validEnd':''}" data-x="${x}" aria-pressed="${selected===x}" aria-label="Tile ${x}, ${tileDetails(x,v,draft,itemsOn)[0]}" ${placing?!target&&x!==selected?'disabled':'':edit&&(x===0||x===20)?'disabled':''}>${cell?cell.arrow:connector(x)}<small>${circuit&&!x?20:x}</small><strong>${circuit&&!x?'':tileFace(x,v)}</strong></button>`
-  }).join('')
+  grid.innerHTML=previewCells(circuit,x=>{
+   const v=draft[x],target=placing&&allowed(destination(x))
+   const disabled=placing?!target&&x!==selected:edit&&(x===0||!circuit&&x===finishTile)
+   return {t:v,label:tileDetails(x,v,draft,itemsOn)[0],selected:selected===x,disabled,
+    extra:(v==='box'&&!itemsOn?'inactive ':'')+(target?'validEnd':'')}
+  })
   drawLinks(grid,draft)
   const tools=$('levelTools')
   tools.innerHTML=`<b>Tile ${selected} · ${tileDetails(selected,t,draft,itemsOn)[0]}</b>`
   if(edit){
-   const current=t?.to!==undefined?tileTone(selected,t):t??null
+   const current=t?.to!==undefined?tileTone(selected,t,circuit):t??null
    effects.forEach(([label,value])=>{
     const button=document.createElement('button')
     button.textContent=label
-    button.className='tool '+tileTone(selected,value)
+    button.className='tool '+tileTone(selected,value,circuit)
     if(value==='ladder'||value==='snake'){
-     button.disabled=!Array.from({length:21},(_,x)=>x).some(x=>allowed(x,value))
+     button.disabled=!Array.from({length:(circuit?20:finishTile)+1},(_,x)=>x).some(x=>allowed(x,value))
     }
     button.setAttribute('aria-pressed',(placing||current)===value)
     button.onclick=()=>{
@@ -156,27 +162,32 @@ function linkArt(up,length,w,width,height){
  // The sprite faces up, with a neck one quarter of its width at the bottom.
  // Draw from the landing tile to the neck, then finish under the head.
  const bodyScale=Math.min(w===6?38:48,height*.46,width*.78,length*.68)
- const size=bodyScale*.85
+ const size=bodyScale*.78
+ // Clip the short tongue baked into the sprite and draw a longer fork in head coordinates.
+ const tongue='M.5 .15 C.69 .02 .31 -.015 .46 -.18 L.38 -.32 M.46 -.18 L.6 -.27'
  const tilt=Math.atan2(w*3,length/3),neck=size*.39
  const nx=neck*Math.cos(tilt),ny=neck*Math.sin(tilt)
  const reach=(length-nx)/3
  const curve=`M0 0 C${reach} ${w*4} ${length-nx-reach} ${-ny-reach*Math.tan(tilt)} ${length-nx} ${-ny} L${length} 0`
- const landing=`<circle cx="${length}" r="${size*.51}" fill="#fff8e6" stroke="#b52747" stroke-width="2"/>`
- return `${landing}<path d="${curve}" stroke="#370c24" stroke-width="${bodyScale*.26}"/><path d="${curve}" stroke="#ff4557" stroke-width="${bodyScale*.20}"/><path d="${curve}" stroke="#ffce16" stroke-width="${bodyScale*.11}" stroke-dasharray="2 11" stroke-dashoffset="6"/>
- <use href="#snakeHead" transform="translate(${length} 0) rotate(${tilt*180/Math.PI+90}) scale(${size}) translate(-.5 -.54)"/>`
+ return `<path d="${curve}" stroke="#370c24" stroke-width="${bodyScale*.26}"/><path d="${curve}" stroke="#ff4557" stroke-width="${bodyScale*.20}"/><path d="${curve}" stroke="#ffce16" stroke-width="${bodyScale*.11}" stroke-dasharray="2 11" stroke-dashoffset="6"/>
+ <g transform="translate(${length} 0) rotate(${tilt*180/Math.PI+90}) scale(${size}) translate(-.5 -.54)">
+  <path d="${tongue}" stroke="#9b103b" stroke-width=".088" stroke-linejoin="round"/>
+  <path d="${tongue}" stroke="#ff4262" stroke-width=".047" stroke-linejoin="round"/>
+  <svg width="1" y=".115" height=".885" overflow="hidden"><use href="#snakeHead" y="-.115"/></svg>
+ </g>`
 }
 function drawLinks(grid,board){
  grid.querySelector('.links')?.remove()
  grid.querySelectorAll('.snakeEnd').forEach(tile=>tile.classList.remove('snakeEnd'))
  const links=Object.keys(board).filter(x=>board[x]?.to!==undefined)
  if(!links.length||!grid.offsetWidth)return
- const center=x=>{
+ const center=(x,snakeHead=false)=>{
   if(grid.classList.contains('circuit'))x%=20
   const el=grid.querySelector('[data-x="'+x+'"]')
-  return [el.offsetLeft+el.offsetWidth*.5,el.offsetTop+el.offsetHeight*.72]
+  return [el.offsetLeft+el.offsetWidth*.5,el.offsetTop+el.offsetHeight*(snakeHead ? .65 : .72)]
  }
  const paths=links.map(key=>{
-  const x=+key,to=board[x].to,[a,b]=center(x),[c,d]=center(to)
+  const x=+key,to=board[x].to,[a,b]=center(x),[c,d]=center(to,to<x)
   const length=Math.hypot(c-a,d-b),angle=Math.atan2(d-b,c-a)*180/Math.PI
   const w=grid.clientWidth<480?6:9
   const tile=grid.querySelector('[data-x="'+to+'"]')

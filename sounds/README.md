@@ -24,3 +24,5 @@ From the local Game Audio catalogue. All sources are listed as [CC0 1.0](https:/
 ## Background music
 
 [Sunny City](https://opengameart.org/content/sunny-city) by MintoDog, listed as CC0 1.0 in the local Game Audio catalogue. The 80-second, 120 BPM loop was converted from Ogg to MP3 with a 9.5 dB gain reduction for gameplay.
+
+[Cozy Puzzle Stage Select](https://opengameart.org/content/cozy-puzzle-stage-select) by MintoDog, listed as CC0 1.0 in the local Game Audio catalogue. The 76.8-second, 100 BPM menu loop was converted from Ogg to MP3 with a 9 dB gain reduction.

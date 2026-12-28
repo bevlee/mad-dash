@@ -77,9 +77,9 @@ body:has(#modal:is(.picker,.lobby)[open]) main{visibility:hidden}
 #focus.myTurn{width:fit-content;background:#ffea98;border-radius:18px;padding:5px 16px;animation:turnPop .32s ease-out}
 #focus.myTurn b{font:23px/1 'Lilita One',system-ui;letter-spacing:.1px}
 @keyframes turnPop{from{opacity:0;transform:translateY(6px) scale(.88)}65%{transform:scale(1.06)}}
-#chime,#music{padding:8px}
-#chime[aria-pressed=false],#music[aria-pressed=false]{opacity:.65}
-#music[aria-pressed=true] .musicOff{display:none}
+#chime,.musicToggle{padding:8px}
+#chime[aria-pressed=false],.musicToggle[aria-pressed=false]{opacity:.65}
+.musicToggle[aria-pressed=true] .musicOff{display:none}
 @media(max-width:380px){header .bar{gap:1px}header h1{white-space:nowrap}}
 #scoreInfo{text-align:right;font-size:12px}
 #scoreInfo.urgent{color:#963715;font-weight:800}
@@ -134,14 +134,6 @@ body:has(#modal:is(.picker,.lobby)[open]) main{visibility:hidden}
 }
 
 /* Track addresses sit in the corner. Movement and effects share the centre. */
-/* Tile 20 shares the finish straight with a checkered banner. */
-.track:not(.circuit)::before{
- content:"FINISH";grid-area:1/2/2/6;align-self:center;text-align:center;
- font:24px/1 'Lilita One',system-ui;letter-spacing:.12em;color:#fff4bb;
- background:linear-gradient(90deg,transparent,#1d5047 28% 72%,transparent),
-  repeating-conic-gradient(#ffffff50 0 25%,transparent 0 50%) 0 0/20px 20px;
- padding:8px 0;border-radius:6px
-}
 .playfield>.board{max-width:clamp(500px,calc(100svh - 300px),796px);margin-inline:auto}
 #track{--lane:12px;gap:14px var(--lane)}
 #track .tile{height:clamp(84px,min(18cqw,calc(20svh - 84px)),142px);padding:5px;align-items:center;justify-content:center}
@@ -163,7 +155,7 @@ body:has(#modal:is(.picker,.lobby)[open]) main{visibility:hidden}
 #track .tile:has(.piece:nth-child(3)) .piece{max-width:23px}
 #track .tile:has(.piece:nth-child(3)) .pack{row-gap:5px}
 .giftIcon{width:30px}
-#levelGrid .giftIcon{width:24px;margin:auto}
+:is(#levelGrid,#roomGrid) .giftIcon{width:24px;margin:auto}
 .connector{position:absolute;pointer-events:none;display:grid;place-items:center;width:var(--lane);height:18px;top:calc(50% - 9px);color:#9bbfb1;z-index:3}
 .connector.right{left:100%}
 .connector.left{right:100%;transform:rotate(180deg)}
@@ -447,7 +439,7 @@ button.rollTotal:is(:hover,:focus-visible){background:#dcf2e8}
 #track.circuit .tile{height:clamp(60px,min(17cqw,calc(14svh - 63px)),118px)}
 #track.circuit .connector.turn{top:-16px}
 #track.circuit .connector.downward{top:100%;height:17px;left:50%;transform:translateX(-50%) rotate(90deg)}
-#track.circuit .tile.flag>strong:empty,#levelGrid.circuit .tile.flag>strong:empty{display:none}
+#track.circuit .tile.flag>strong:empty,:is(#levelGrid,#roomGrid).circuit .tile.flag>strong:empty{display:none}
 #track.circuit .tile:has(.piece:nth-child(7)) strong{display:none}
 #track.circuit .tile:has(.piece:nth-child(7)) .piece{max-width:13px}
 .lapMeter{grid-area:2/2/7/5;display:grid;place-content:center;justify-items:center;gap:6px;color:#fff;pointer-events:none}
@@ -455,28 +447,25 @@ button.rollTotal:is(:hover,:focus-visible){background:#dcf2e8}
 .lapMeter small{text-transform:uppercase;letter-spacing:2px;font-weight:800}
 .lapMeter span{font-size:14px;font-weight:750}
 #track.circuit:has(.links) .lapMeter{z-index:2;align-self:center;justify-self:center;padding:10px 16px;border-radius:16px;background:#123a35ed}
-#levelGrid{--lane:6px;gap:12px var(--lane)}
-#levelGrid .connector.turn{top:-12px;height:12px}
+:is(#levelGrid,#roomGrid){--lane:6px;gap:12px var(--lane)}
+:is(#levelGrid,#roomGrid) .connector.turn{top:-12px;height:12px}
 
-#levelGrid.circuit .tile{height:clamp(50px,13vw,78px)}
-#levelGrid.circuit .connector.downward{top:100%;left:50%;height:14px;transform:translateX(-50%) rotate(90deg)}
-#levelGrid.circuit .connector.turn{top:-14px;height:14px}
+:is(#levelGrid,#roomGrid).circuit .tile{height:clamp(50px,13vw,78px)}
+:is(#levelGrid,#roomGrid).circuit .connector.downward{top:100%;left:50%;height:14px;transform:translateX(-50%) rotate(90deg)}
+:is(#levelGrid,#roomGrid).circuit .connector.turn{top:-14px;height:14px}
 
 /* Keep both ends of each snake clear of tile labels. */
-#levelGrid.circuit .snake .linkLabel{font-size:12px;transform:translateY(-4px)}
-#track .tile.snake:not(:has(.piece))>strong{font-size:clamp(12px,2vw,18px);transform:translateY(-12px)}
-#track .linkLabel{font:800 14px/1.15 system-ui;letter-spacing:normal}
 #track .tile.snakeEnd.box:not(:has(.piece))>strong{transform:translateY(-18%) translateY(-7px)}
 #track.circuit .tile.snakeEnd.box:not(:has(.piece))>strong em{display:none}
-#levelGrid.circuit .snakeEnd.box>strong{position:absolute;top:5px;right:3px}
-#levelGrid.circuit .snakeEnd .giftIcon{width:16px}
-.track .snake .linkLabel,.track .tile.snakeEnd>small{background:#a31c40;color:white;text-shadow:none}
+:is(#levelGrid,#roomGrid).circuit .snakeEnd.box>strong{position:absolute;top:5px;right:3px}
+:is(#levelGrid,#roomGrid).circuit .snakeEnd .giftIcon{width:16px}
+.track .tile.snakeEnd>small{background:#a31c40;color:white;text-shadow:none}
 .track .tile.snakeEnd>small{padding:1px 3px;border-radius:5px;align-self:flex-start}
 @media(min-width:760px){
  #track:not(.circuit) .tile.snakeEnd.box:not(:has(.piece))>strong{transform:translateY(-20px)}
 }
-#levelGrid .snakeEnd.box>strong{position:absolute;top:7px;right:10%}
-#levelGrid .snakeEnd .giftIcon{width:20px}
+:is(#levelGrid,#roomGrid) .snakeEnd.box>strong{position:absolute;top:7px;right:10%}
+:is(#levelGrid,#roomGrid) .snakeEnd .giftIcon{width:20px}
 #track.circuit .tile.snakeEnd.box:not(:has(.piece))>strong svg{width:22px;height:22px}
 #track.circuit .tile.snakeEnd.box:not(:has(.piece))>strong{transform:translate(5px,-13px)}
 
@@ -536,9 +525,73 @@ button.rollTotal:is(:hover,:focus-visible){background:#dcf2e8}
 .tourTile .dizzySymbol,.tourTile strong svg{width:26px;height:26px}
 .tourTile .dizzySymbol circle{fill:#ede1ff;stroke-width:1.5}
 .tourTile .dizzySymbol path{stroke:#502676;stroke-width:3}
-.tourTile .linkLabel{font:800 14px/1.15 system-ui;letter-spacing:normal}
-.tourTile.snake .linkLabel{background:#a31c40;color:white;transform:translateY(-10px)}
 .tourLink{position:absolute;inset:0;width:100%;height:100%}
 .tourRacer{flex:0 0 60px;text-align:center;font-size:14px}
 .tourRacer svg{display:block;width:44px;margin:0 auto 2px}
 .tourAbilityLabel,.tourAbilityLabel button.effectKeyword{font:600 14px Rubik,system-ui;color:var(--muted)}
+
+/* Room overview and read-only course preview. */
+#modal.lobby{width:min(860px,96vw);padding:16px 20px 10px;font-family:Rubik,system-ui}
+.lobby .roomSummary{display:flex;align-items:center;flex-wrap:wrap;gap:12px;justify-content:space-between;text-align:left;padding:12px 16px;border-radius:16px;background:#1d5047;color:white}
+.roomSummary small{font-size:13px;color:#d6eee6}
+.roomSummary h2,.roomCount b{margin:0;font:30px/1.05 'Lilita One',system-ui;letter-spacing:.1em}
+.roomCount b{font-size:21px;letter-spacing:0}
+.lobby .roomSummary .invite button{color:var(--ink);background:var(--sun);font-size:14px;box-shadow:0 3px #123a35}
+.roomSummary .invite:has(input:not([hidden])){width:100%}
+.roomSummary .invite input{min-width:0;flex:1}
+#lobbyStatus:not(:empty){margin:9px 0;font-size:13px;color:var(--muted);font-weight:550}
+.roomLayout{display:grid;grid-template-columns:1fr 1.1fr;gap:22px;margin-top:12px}
+.roomLayout>*{min-width:0}
+.roomRoster .seats{margin:0 0 8px;overflow:auto;max-height:310px}
+.roomRoster .seats>div{min-height:54px;padding:3px 1px;font-size:15px}
+.roomRoster .seats b{overflow-wrap:anywhere}
+.roomRoster .seats small{font-size:12px}
+.roomRoster .seats svg{width:38px}
+.roomRoster .raceFormat{font-size:14px}
+.roomViews{display:flex;gap:3px;padding:4px;background:#e7ede5;border-radius:14px;margin-bottom:8px}
+.roomViews button{flex:1;border:0;background:none;font:600 14px Rubik,system-ui;border-radius:10px;padding:10px 2px}
+.roomViews #mapButton{flex:1.45}
+.roomViews [aria-pressed=true]{color:white;background:#1d5047}
+.roomPreview .board{padding:10px;border-radius:16px}
+#roomGrid{--lane:8px;gap:12px var(--lane)}
+#roomGrid .tile{height:62px;align-items:center;justify-content:center;border-radius:9px;padding:0}
+#roomGrid .tile small{position:absolute;top:3px;left:4px;font:700 10px/1 Rubik,system-ui}
+#roomGrid .tile strong{font-size:20px;line-height:1}
+#roomGrid .tile[data-x="0"] strong{font:700 13px/1.1 Rubik,system-ui}
+#roomGrid.circuit .tile{height:46px}
+#roomGrid .tile[aria-pressed=true]{outline:3px solid var(--sun);outline-offset:1px}
+#roomGrid .tile:hover{filter:brightness(1.06)}
+#roomGrid .connector:after{width:4px;height:4px;border-width:2px 2px 0 0}
+#roomItems:not([hidden]){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#roomItems button{display:grid;justify-items:center;align-content:start;gap:7px;border:2px solid transparent;background:#f1f2e9;padding:10px 1px;font-size:12px;line-height:1.2;font-weight:600}
+#roomItems .itemIcon{width:40px}
+#roomItems [aria-pressed=true]{border-color:var(--ink);background:#ffec99}
+#roomHint{margin-top:9px;font-size:14px;text-align:left;background:#edf3e9;border-radius:12px;padding:10px 12px;line-height:1.35}
+#roomHint b{display:block;font:18px/1.2 'Lilita One',system-ui;margin-bottom:3px}
+.lobby #startRoom{font:21px/1.1 'Lilita One',system-ui}
+@media(max-width:720px){
+ #modal.lobby{width:min(454px,98vw);padding:8px 12px 4px}
+ .roomLayout{display:block;margin-top:6px}
+ .lobby .roomSummary{padding:10px;gap:6px}
+ .roomSummary h2{font-size:24px}
+ .roomSummary small{font-size:11px}
+ .roomCount b{font-size:17px}
+ .lobby .roomSummary .invite button{font-size:12px;padding:10px 8px}
+ .roomRoster .seats{max-height:164px}
+ .roomRoster .seats>div{min-height:48px}
+ .roomRoster .seats svg{width:34px}
+ .roomPreview{margin-top:8px}
+ .lobby .launchBar{padding:7px 0 10px;margin-bottom:0}
+ #roomGrid .tile{height:clamp(48px,14vw,60px)}
+ #roomGrid.circuit .tile{height:44px}
+ #roomGrid .tile strong{font-size:17px}
+}
+#roomGrid .linkEnd{outline:3px solid #9fffc4;outline-offset:1px}
+.roomTools{display:flex;align-items:center;justify-content:center;gap:14px;font-size:14px}
+.roomTools #addRoomBot{margin:0;white-space:nowrap}
+.roomTools .options{width:auto;margin:0}
+.roomTools:has(details[open]){display:block}
+.lobby:has(#startRoom) #roomHint{scroll-margin-bottom:72px}
+@media(max-width:720px){
+ .lobby:has(#startRoom) #roomGrid:not(.circuit) .tile{height:clamp(46px,12.5vw,56px)}
+}

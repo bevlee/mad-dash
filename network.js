@@ -16,7 +16,7 @@ function modePicker(format){
 }
 function setRaceFormat(format){
  const current=online?.board||selectedBoard
- const board=boardName(current)==='Snakes & Ladders'?presets(format==='laps')['Snakes & Ladders']:current
+ const board=presets(format==='laps')[boardName(current)]??current
  if(online)return transmit({type:'settings',format,board})
  selectedBoard=board
  selectedFormat=format
@@ -32,13 +32,9 @@ function updateOptions(){
  if($('pickerGoal'))$('pickerGoal').innerHTML=modeId===2?'The host chooses the race mode.':selectedFormat==='laps'?lapGoal:selectedFormat==='gauntlet'?gauntletGoal:raceGoal
  info.textContent=count+boardName(online?.board||selectedBoard)+' · Items '+(rules.enabled?'on':'off')
 }
-function renderItemOptions(container,rules,editable){
+function renderItemOptions(container,rules){
  const count=rules.selected.length
  const summary=rules.enabled?(count===itemNames.length?'All '+itemNames.length:count+' of '+itemNames.length):'Off'
- if(!editable){
-  container.innerHTML=`<b>Items · ${summary}</b>${rules.enabled?'<small>'+rules.selected.join(' · ')+'</small>':''}`
-  return
- }
  container.innerHTML=`<div class=ruleLine>
   <label>Items <input class=switch type=checkbox role=switch ${rules.enabled?'checked':''}></label>
   <button type=button class=plain>Customise · ${summary} ›</button></div>`
@@ -53,7 +49,7 @@ function saveItems(rules){
  }else{
   createItems=clean
   updateOptions()
-  renderItemOptions($('createRules'),clean,true)
+  renderItemOptions($('createRules'),clean)
  }
 }
 function openItemSettings(rules){
@@ -151,7 +147,7 @@ function mode(id){
  $('soloBotsRow').hidden=id!==0
  $('boardOption').hidden=$('createRules').hidden=id===2
  if(id!==2)boardOption($('boardOption'),selectedBoard)
- if(id!==2)renderItemOptions($('createRules'),createItems,true)
+ if(id!==2)renderItemOptions($('createRules'),createItems)
  changeBots(0)
  $('launch').textContent=['Start race →','Create room →','Join room →'][id]
  $('problem').textContent=''
@@ -482,6 +478,67 @@ function refreshRepick(){
   $('profileError').textContent='That racer was just taken. Choose another.'
  }
 }
+// Lobby previews are local to each player. Only the host's settings send updates.
+const lobbyResize=new ResizeObserver(entries=>{
+ for(const {target} of entries)if(target.isConnected&&online)drawLinks(target,online.board)
+})
+$('modal').addEventListener('close',()=>{if(!$('modal').open)lobbyResize.disconnect()})
+function lobbyPreview(board,rules,format,previous){
+ const laps=format==='laps',pool=rules.enabled?rules.selected:[]
+ const grid=$('roomGrid'),list=$('roomItems'),hint=$('roomHint')
+ const mapButton=$('mapButton'),itemsButton=$('itemsButton')
+ const name=boardName(board)
+ mapButton.textContent=name==='Snakes & Ladders'?name:name+' board'
+ const racer=member(online.id)
+ const active=x=>board[x]==='box'&&!rules.enabled?undefined:board[x]
+ grid.classList.toggle('circuit',laps)
+ grid.innerHTML=previewCells(laps,x=>{
+  const t=active(x)
+  return {t,label:tileDetails(x,t,board,rules.enabled)[0]}
+ })
+ list.innerHTML=pool.map(name=>`<button type=button aria-pressed=false data-item="${name}">${itemIcon(name)}<span>${name}</span></button>`).join('')
+ const selected={tile:previous.tile,item:pool.includes(previous.item)?previous.item:pool[0]}
+ function inspect(){
+  const items=!list.hidden
+  const buttons=items?list:grid
+  const key=items?'item':'tile'
+  let info
+  grid.querySelector('.linkEnd')?.classList.remove('linkEnd')
+  for(const button of buttons.querySelectorAll('button')){
+   const value=items?button.dataset.item:button.dataset.x
+   const pressed=value===selected[key]
+   button.setAttribute('aria-pressed',pressed)
+   if(!pressed)continue
+   if(items)info=[value,itemDescription(value,racer,board)]
+   else{
+    const x=Number(value),t=active(x)
+    if(t?.to!==undefined)grid.querySelector('[data-x="'+(laps?t.to%20:t.to)+'"]').classList.add('linkEnd')
+    const [title,description]=tileDetails(x,t,board,rules.enabled)
+    info=['Tile '+(laps&&!x?20:x)+' · '+title,description]
+   }
+  }
+  hint.innerHTML=info?`<b>${info[0]}</b> ${info[1]}`:'Tap a tile to see what it does.'
+ }
+ function switchView(items){
+  mapButton.setAttribute('aria-pressed',!items)
+  itemsButton.setAttribute('aria-pressed',items)
+  grid.parentElement.hidden=items
+  list.hidden=!items
+  inspect()
+ }
+ grid.onclick=e=>{
+  const tile=e.target.closest('[data-x]')
+  if(tile){selected.tile=tile.dataset.x;inspect();hint.scrollIntoView({block:'nearest'})}
+ }
+ list.onclick=e=>{
+  const button=e.target.closest('[data-item]')
+  if(button){selected.item=button.dataset.item;inspect();hint.scrollIntoView({block:'nearest'})}
+ }
+ mapButton.onclick=()=>switchView(false)
+ itemsButton.onclick=()=>switchView(true)
+ switchView(!!pool.length&&previous.items)
+ lobbyResize.observe(grid)
+}
 function showLobby({members,host,format,items:rules,board,seq}){
  if(online.roundId!==undefined)$('guide').close()
  if(online.roundId!==undefined){
@@ -493,34 +550,57 @@ function showLobby({members,host,format,items:rules,board,seq}){
  $('roundStatus').hidden=true
  const mine=host===online.id,enough=members.length>=2
  const expanded=$('options')?.open&&$('modal').classList.contains('lobby')
- const scroll=expanded?$('modal').scrollTop:0
+ const scroll=$('modal').classList.contains('lobby')?$('modal').scrollTop:0
+ const previous={
+  items:$('itemsButton')?.getAttribute('aria-pressed')==='true',
+  tile:$('roomGrid')?.querySelector('[aria-pressed=true]')?.dataset.x,
+  item:$('roomItems')?.querySelector('[aria-pressed=true]')?.dataset.item,
+  seats:$('modal').querySelector('.seats')?.scrollTop||0
+ }
+ lobbyResize.disconnect()
  function seatAction(m){
   if(m.bot&&mine)return `<button class=plain aria-label="Remove ${m.name}" onclick="transmit({type:'removeBot',id:${m.id}})">Remove</button>`
   const status=m.bot?'Bot':!m.online?'Away':m.id===host?'Host':''
   const action=m.id===online.id?'<button class=plain onclick="editProfile()">Edit</button>':mine?`<button class=plain onclick="removePlayer(${m.id})">Remove</button>`:''
   return `<small>${status}</small>${action}`
  }
- popup(`<div class=bar><div class=brand><i></i>Mad Dash</div><button class=plain onclick="confirmLeave()">Leave</button></div>
- <small>Room code</small><h2>${online.code}</h2>
- <div class=invite><input hidden readonly aria-label="Invite link" id=invite onclick="this.select()"><button onclick="copyInvite(this)">Copy invite link</button></div>
+ popup(`<div class=bar><div class=brand><i></i>Mad Dash</div><div class=pickerHelp>${menuMusicButton()}<button class=plain onclick="confirmLeave()">Leave</button></div></div>
+ <div class=roomSummary>
+  <div><small>Room code</small><h2>${online.code}</h2></div>
+  <div class=roomCount><b>${members.length}/${maxPlayers} racers</b><small>${formatLabels[format]}</small></div>
+  <div class=invite><input hidden readonly aria-label="Invite link" id=invite onclick="this.select()"><button onclick="copyInvite(this)">Copy invite link</button></div>
+ </div>
+ <small id=lobbyStatus role=status>${mine?'':'Waiting for host to start'}</small>
+ <div class=roomLayout><div class=roomRoster>
  <div class=seats>${members.map(m=>`<div>${face(m)}<b>${m.name}${m.id===online.id?' · You':''}<small>${racers[m.character][0]} · ${abilities[m.character]}</small></b>${seatAction(m)}</div>`).join('')}</div>
- ${mine&&members.length<maxPlayers?`<button id=addRoomBot onclick="transmit({type:'addBot'})">+ Add bot</button>`:''}
- ${mine?modePicker(format):''}
- ${mine?'<details class=options id=options><summary>Game settings <small id=optionInfo></small></summary>':''}
- <div id=lobbyBoard></div><div id=lobbyRules></div>${mine?'</details>':''}
+ ${mine?`<div class=roomTools>
+  ${members.length<maxPlayers?'<button id=addRoomBot>+ Add bot</button>':''}
+  <details class=options id=options><summary>Game settings</summary>
+   ${modePicker(format)}<div id=lobbyBoard></div><div id=lobbyRules></div>
+  </details></div>`:''}
+ </div>
+ <section class=roomPreview aria-label="Race preview">
+  <div class=roomViews>
+   <button id=mapButton aria-controls=roomGrid></button>
+   <button id=itemsButton aria-controls=roomItems ${rules.enabled&&rules.selected.length?'':'disabled'}>Items · ${rules.enabled?rules.selected.length:'Off'}</button>
+  </div>
+  <div class=board><div id=roomGrid class=track></div></div>
+  <div id=roomItems hidden></div>
+  <div id=roomHint role=status></div>
+ </section></div>
  <button class=plain onclick="rules()">How to play</button>
- <small id=lobbyStatus>${members.length}/${maxPlayers} racers · ${formatLabels[format]}${mine?'':' · Waiting for host'}</small>
  ${mine?(enough?'<div class=launchBar><button class=primary id=startRoom>Start race →</button></div>':'<p class=waiting>Invite a friend or add a bot to start.</p>'):''}`)
  $('modal').className='lobby'
  if(!mine){$('levelEditor').close();$('itemSettings').close()}
- if(mine)boardOption($('lobbyBoard'),board)
- else $('lobbyBoard').textContent='Board · '+boardName(board)
- renderItemOptions($('lobbyRules'),rules,mine)
  if(mine){
+  boardOption($('lobbyBoard'),board)
+  renderItemOptions($('lobbyRules'),rules)
   $('options').open=!!expanded
-  updateOptions()
-  $('modal').scrollTop=scroll
+  if($('addRoomBot'))$('addRoomBot').onclick=()=>transmit({type:'addBot'})
  }
+ lobbyPreview(board,rules,format,previous)
+ $('modal').querySelector('.seats').scrollTop=previous.seats
+ $('modal').scrollTop=scroll
  if(mine&&enough)$('startRoom').onclick=()=>transmit({type:'start'})
  const link=new URL('/r/'+online.code,location.origin)
  if(['localhost','127.0.0.1','[::1]'].includes(link.hostname))link.hostname=online.lanHost
@@ -598,6 +678,7 @@ function onlineRoll(flip,steady,retry=false){
 function onlineItem(i,button){
  const shown=frame?.players.find(p=>p.id===me.id)||me
  const item=shown.bag[i]
+ if(!online.connected||!item||button.disabled)return
  if(!online.connected||!item||button.disabled)return
  button.disabled=true
  transmit({type:'item',index:i,item,itemId:shown.itemIds[i],targetId:item==='Dizzy Leader'?game.active()[0].id:undefined})

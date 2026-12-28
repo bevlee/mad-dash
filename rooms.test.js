@@ -129,7 +129,7 @@ async function test(){
  assert.match((await extra.read('error')).message,/started/)
  assert.equal(initial.host,1)
  assert.equal(initial.limit,1)
- assert.equal(initial.game.finish,20)
+ assert.equal(initial.game.finish,19)
  assert.deepEqual(initial.game.itemPool,['Banana'])
  b.send({type:'settings',seq:initial.seq,items:{enabled:false}})
  b.send({type:'sync'})

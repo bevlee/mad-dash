@@ -346,7 +346,7 @@ assert.equal(sweep[1].award.title,'Like Clockwork')
 const improved=checkAwards([{...twins[0],ranks:[5,4,3],stats:{}}])
 assert.equal(improved[0].award.detail,'Improved every round, from #5 to #4 to #3')
 const scenic=new Series([0],1)
-scenic.record({over:true,standings:()=>[{id:0,x:20,rank:1,score:3,stats:{forward:27,back:7}}]})
+scenic.record({over:true,finish:20,standings:()=>[{id:0,x:20,rank:1,score:3,stats:{forward:27,back:7}}]})
 assert.equal(highlights(scenic.results())[0].award.detail,'Travelled 34 tiles to finish a race · Round 1')
 const swing=new Race([5,1,3,2],undefined,undefined,undefined,{4:3,7:3})
 swing.players[1].x=3;swing.players[2].x=6
@@ -386,10 +386,10 @@ trap.play(4)
 assert.equal(trap.players[0].stats.hits,1)
 assert.equal(trap.players[1].stats.targeted,1)
 const records=new Series([1,2],2)
-for(const x of [17,19]){
+for(const x of [16,18]){
  const close=new Race([1,2])
  close.players[1].x=x
- close.current.x=x===17?14:12
+ close.current.x=x===16?13:11
  close.play(8)
  records.record(close)
 }
@@ -423,10 +423,12 @@ for(const enabled of [true,false]){
  const {classicBoard,snakesBoard,lapSnakesBoard,cleanBoard}=require('./race')
  assert.deepEqual(cleanBoard({0:1,20:-1,21:3,2:{to:4},3:{to:21},5:7,6:'junk',8:{to:1,id:'x'}}),{8:{to:1}})
  // Standard rows turn every five tiles. On laps, check both height and progress.
- assert.deepEqual(cleanBoard({4:{to:5},5:{to:9},10:{to:9},19:{to:20}}),{4:{to:5},10:{to:9},19:{to:20}})
+ assert.deepEqual(cleanBoard({4:{to:5},5:{to:9},10:{to:9},19:{to:20}}),{4:{to:5},10:{to:9}})
+ assert.deepEqual(cleanBoard({4:{to:20},16:{to:20},19:-2}),{4:{to:19}})
+ assert.equal(cleanBoard(undefined,true)[19],-2)
  assert.deepEqual(cleanBoard({1:{to:2},3:{to:1},4:{to:8},9:{to:13},15:{to:13},18:{to:8},19:{to:20}},true),{9:{to:13},15:{to:13},18:{to:8}})
  assert.deepEqual(cleanBoard(lapSnakesBoard,true),lapSnakesBoard)
- assert.deepEqual(cleanBoard(lapSnakesBoard),lapSnakesBoard)
+ assert.deepEqual(cleanBoard(lapSnakesBoard),{...snakesBoard,1:{to:12},4:{to:10}})
  assert.deepEqual(cleanBoard({1:{to:11},8:{to:18}}),{1:{to:11},8:{to:18}})
  assert.deepEqual(cleanBoard({1:{to:12},4:{to:10}}),{1:{to:12},4:{to:10}})
  assert.deepEqual(cleanBoard({1:{to:10},4:{to:12}}),{1:{to:10},4:{to:12}})
@@ -635,7 +637,7 @@ for(const character of [0,4]){
  assert.deepEqual(movementRoute({kind:'tile',targets:[6],players,delta:-6}),{from:3,to:0})
  assert.deepEqual(movementRoute({kind:'push',targets:[6],players}),{from:3,to:1})
  assert.deepEqual(movementRoute({kind:'tile',targets:[6],players:[{...players[0],x:11}],delta:-6}),{from:11,to:5})
- assert.deepEqual(movementRoute({kind:'item',item:'Boost',targets:[6],players:[{...players[0],x:17}]}),{from:17,to:20})
+ assert.deepEqual(movementRoute({kind:'item',item:'Boost',targets:[6],players:[{...players[0],x:17}]}),{from:17,to:19})
  assert.equal(movementRoute({kind:'hop',gravity:4,ids:[6]}),undefined)
 }
 

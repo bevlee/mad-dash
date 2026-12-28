@@ -10,7 +10,7 @@ class Series{
  get complete(){return this.rounds.length===this.limit}
  record(race){
   if(!race.over||this.complete||this.rounds.some(r=>r.race===race))return false
-  const rows=race.standings().map(({id,character,name,rank,score,stats,x})=>({id,character,name,rank,score,stats:{...stats,finishes:Number(x===(race.finish??20)),oneShort:Number(x===(race.finish??20)-1)}}))
+  const rows=race.standings().map(({id,character,name,rank,score,stats,x})=>({id,character,name,rank,score,stats:{...stats,finishes:Number(x===race.finish),oneShort:Number(x===race.finish-1)}}))
   if(rows.length!==this.ids.length||rows.some(p=>!this.ids.includes(p.id)))throw Error('Roster changed')
   this.rounds.push({race,rows})
   return true

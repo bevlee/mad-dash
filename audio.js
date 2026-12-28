@@ -5,12 +5,18 @@ let audioContext,soundEpoch=0
 let soundOn=stored('turnChime')!=='off'
 const savedMusic=stored('music')
 let musicOn=savedMusic?savedMusic==='on':soundOn
-let musicBuffer,musicVoice,musicOffset=0,musicStart=0
-
+const tracks={menu:{offset:0},music:{offset:0}}
+let currentTrack
+function menuMusicButton(){
+ const button=$('music').cloneNode(true)
+ button.removeAttribute('id')
+ return button.outerHTML
+}
 function showMusic(){
- const button=$('music')
- button.setAttribute('aria-pressed',musicOn)
- button.title=musicOn?'Mute music':'Enable music'
+ for(const button of document.querySelectorAll('.musicToggle')){
+  button.setAttribute('aria-pressed',musicOn)
+  button.title=musicOn?'Mute music':'Enable music'
+ }
 }
 function toggleMusic(){
  musicOn=!musicOn
@@ -20,25 +26,29 @@ function toggleMusic(){
  else syncMusic()
 }
 function syncMusic(){
- const active=musicOn&&started&&!document.hidden&&!document.body.classList.contains('results')&&
-  !$('modal').matches('.picker[open],.lobby[open]')
- if(!active){
-  if(musicVoice){
-   musicOffset=(audioContext.currentTime-musicStart)%musicVoice.buffer.duration
-   musicVoice.stop()
-   musicVoice=null
-  }
-  return
+ const menu=$('modal').matches('.picker[open],.lobby[open]')
+ const next=menu?tracks.menu:started&&!document.body.classList.contains('results')?tracks.music:null
+ const target=musicOn&&!document.hidden?next:null
+ if(currentTrack===target)return
+ if(currentTrack){
+  const {voice,volume,start}=currentTrack
+  const now=audioContext.currentTime
+  currentTrack.offset=(now-start)%voice.buffer.duration
+  const fade=target?.buffer ? .35 : .04
+  volume.gain.setTargetAtTime(0,now,fade/5)
+  voice.stop(now+fade)
+  currentTrack=null
  }
- if(!musicBuffer||musicVoice||audioContext.state!=='running')return
- musicVoice=audioContext.createBufferSource()
- musicVoice.buffer=musicBuffer
- musicVoice.loop=true
- const volume=audioContext.createGain()
- volume.gain.value=.16
- musicVoice.connect(volume).connect(audioContext.destination)
- musicStart=audioContext.currentTime-musicOffset
- musicVoice.start(0,musicOffset)
+ if(!target?.buffer||audioContext.state!=='running')return
+ const voice=audioContext.createBufferSource(),volume=audioContext.createGain()
+ voice.buffer=target.buffer
+ voice.loop=true
+ volume.gain.value=0
+ volume.gain.setTargetAtTime(.16,audioContext.currentTime,.1)
+ voice.connect(volume).connect(audioContext.destination)
+ Object.assign(target,{voice,volume,start:audioContext.currentTime-target.offset})
+ currentTrack=target
+ voice.start(0,target.offset)
 }
 showMusic()
 const musicObserver=new MutationObserver(syncMusic)
@@ -57,7 +67,7 @@ function enableChime(){
    for(const [key,encoded] of Object.entries(clips)){
     const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))
     const decoded=audioContext.decodeAudioData(bytes.buffer).catch(()=>null)
-    if(key==='music')decoded.then(buffer=>{musicBuffer=buffer;syncMusic()})
+    if(Object.hasOwn(tracks,key))decoded.then(buffer=>{tracks[key].buffer=buffer;syncMusic()})
     else sounds.set(key,decoded)
    }
   }

@@ -62,14 +62,14 @@ function rules(tour=false){
   const examples=unknown?{}:cleanBoard(board,laps)
   const tiles=Object.keys(examples).map(Number)
   function preview(x){
-   const t=examples[x],tone=tileTone(x,t)
+   const t=examples[x],tone=tileTone(x,t,laps)
    const link=t?.to===undefined?'':`<svg class=tourLink viewBox="0 0 60 60" fill="none" stroke-linecap="round">
     <g transform="${t.to>x?'translate(12 51) rotate(-45)':'translate(19 29) rotate(35)'}">${linkArt(t.to>x,t.to>x?54:29,6,60,60)}</g></svg>`
    return `<span class="tile tourTile ${tone}" aria-hidden="true"><small>${x}</small>${link}<strong>${boardFace(x,t)}</strong></span>`
   }
   const effects=[]
   for(const type of ['up','down','dizzy','ladder','snake']){
-   const matches=tiles.filter(x=>tileTone(x,examples[x])===type)
+   const matches=tiles.filter(x=>tileTone(x,examples[x],laps)===type)
    if(!matches.length)continue
    const x=matches.find(x=>Math.abs(examples[x])===2)??matches[0],t=examples[x]
    let copy
@@ -82,7 +82,7 @@ function rules(tour=false){
   }
   const gift=tiles.find(x=>examples[x]==='box')
   const steps=[
-   row(preview(20),goal)+row(tile('gold',dieFace(5)),turn),
+   row(preview(laps?20:finishTile),goal)+row(tile('gold',dieFace(5)),turn),
    effects.length&&'<p>Landing on special tiles may cause additional effects.</p>'+effects.join(''),
    tourAbility(character)+
     (enabled&&pool.length&&gift!==undefined?row(preview(gift),'Pass or land on a gift to collect an item. Tap Use on any turn.'):'')+
@@ -105,7 +105,7 @@ function rules(tour=false){
  }
  guide.innerHTML=`<div class=guideHead><div class=bar><h2 id=guideTitle tabindex=-1>How to play</h2><button class=plain aria-label="Close how to play" onclick="$('guide').close()">Close</button></div><div id=guideClock role=status></div></div>
  <button class=quickTour onclick="rules(true)">Quick tour →</button>
- ${guideRow(tile('check','20'),'Win the game',laps?'Cross the line twice to win. Tile 20 leads to tile 1. Moving back across the line can cost you a lap.':unknown?'The host chooses Single Race, Gauntlet or Laps.':!gauntlet?'First to reach or pass tile 20 wins.':'Reach or pass tile 20. Finish higher to earn more points. Whoever has the most points after 3 rounds wins.')}
+ ${guideRow(tile('check',laps?20:finishTile),'Win the game',laps?'Cross the line twice to win. Tile 20 leads to tile 1. Moving back across the line can cost you a lap.':unknown?'The host chooses Single Race, Gauntlet or Laps.':!gauntlet?'First to reach the finish wins.':'Finish higher to earn more points. Whoever has the most points after 3 rounds wins.')}
  ${guideRow(face(racer),racers[character][0]+' · Your turn',action+' If you wait 10 seconds, the game rolls for you.'+(character===3?' You have 10 seconds to decide. If you don’t choose, you keep the roll.':''))}
  <h3>When you land</h3>
  <p>Land on a tile at the end of any move to trigger it. Follow the yellow path to your destination. A bonus move can trigger another tile.${character===5?' Leap Frog skips landing effects when you leap. Boxes and peels still work.':''}</p>
