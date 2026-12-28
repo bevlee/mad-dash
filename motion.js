@@ -223,7 +223,7 @@ function abilityCaster(f){
   if(f.fixed||f.flipped||p.rollSkill||p.character===14)return p
   if(p.character===6&&f.base>f.raw)return p
  }
- if(p.character===6&&(f.kind==='tile'||f.kind==='push'&&!p.grounded&&!p.bubble||f.kind==='item'&&itemMoves[f.item]))return p
+ if(p.character===6&&(f.kind==='tile'||f.kind==='push'&&!p.grounded&&!p.bubble||f.kind==='item'&&itemMoves[f.item]&&itemDistance(p,f.item)!==itemMoves[f.item]))return p
 }
 // Move the real piece without changing its grid slot or the shared seat order.
 function liftFromPack(token){
@@ -302,7 +302,7 @@ function focusLine(ps,actor,done){
   else if(actor.dizzy)text='<b>Your turn</b><small>'+dizzyTerm+' · −'+dizzyPenalty+' this move (min 1)</small>'
   else{
    const skill=actor.character
-   const hint=['Push others back 1 tile','Add 1','Choose 1–4 tiles','Keep or flip the die','Pull others closer','Leap 1 tile if you land on another player','Double movement from +/− tiles, items and pushes','Even rolls get +2',game.isAlone(actor)?'Alone · add 2':'Another player nearby · no bonus','Roll 1 or 2 to add 3','Push nearby players back 2 tiles','Add 2 if 3+ tiles behind','Make others on your tile Dizzy','Add 4 to your first roll',actor.turnMoves?'Roll 1–4 and add '+actor.turnMoves:'Roll 1–4 · next turn +1','Roll 5 or 6 to add 3','Odd rolls get +2'][skill]
+   const hint=['Push others back 1 tile','Add 1','Choose 1–4 tiles','Keep or flip the die','Pull others closer','Leap 1 tile if you land on another player','Double movement from +/− tiles, items and pushes, except Catch up','Even rolls get +2',game.isAlone(actor)?'Alone · add 2':'Another player nearby · no bonus','Roll 1 or 2 to add 3','Push nearby players back 2 tiles','Add 2 if 3+ tiles behind','Make others on your tile Dizzy','Add 4 to your first roll',actor.turnMoves?'Roll 1–4 and add '+actor.turnMoves:'Roll 1–4 · next turn +1','Roll 5 or 6 to add 3','Odd rolls get +2'][skill]
    text=`<b>Your turn</b><small>${timingKeyword(skill)} · ${effectText(hint)}</small>`
   }
  }else if(frame.kind==='hop'||frame.kind==='push'||frame.kind==='land'){

@@ -1609,7 +1609,7 @@ const racers = [
  ['Raccoon','#b4bdc5','Keep your roll or flip the die. Opposite sides add up to 7.'],
  ['Bear','#ffa2d4','Pull every other player 1 tile closer. Move forward 1 tile per player pulled, up to 3 tiles.'],
  ['Frog','#9adb78','If you land on another player, skip the tile’s effect and leap 1 tile forward. Once per tile per move.'],
- ['Dragon','#69e1d6','Double movement from +/− tiles, items and pushes. Rolls, Gravity and Dizzy stay the same.'],
+ ['Dragon','#69e1d6','Double movement from +/− tiles, items and pushes. Catch up, rolls, Gravity and Dizzy stay the same.'],
  ['Seal','#93ddef','Add 2 to every even roll.'],
  ['Piglet','#ffb6bb','Add 2 to your roll if no other player is on your tile or 1 tile ahead or behind you.'],
  ['Donkey','#c2bdcc','Add 3 when you roll a 1 or 2.'],
@@ -1634,6 +1634,10 @@ function turnDistance(d,p,dizzy=p.dizzy){return dizzy?Math.max(1,d-dizzyPenalty)
 const finishTile=19
 const track={2:2,5:-1,7:'dizzy',9:3,11:-3,14:1,16:'dizzy'}
 const itemMoves={'Boost':3,'Catch up':5,Feather:1,Backstep:-1}
+function itemDistance(p,item){
+ const base=itemMoves[item]
+ return item==='Catch up'?base:modifier(p,base)
+}
 const items={
  'Dizzy Leader':'Makes the leading racer Dizzy, even if it’s you.',
  'Boost':'Move forward 3 tiles.',
@@ -1692,7 +1696,7 @@ function movementRoute(f,finish=finishTile){
  else if(f.kind==='tile')d=f.delta
  else if(f.kind==='push')d=modifier(p,-(f.distance??1))
  else if(f.kind==='gravityBonus')d=f.bonus
- else if(f.kind==='item'&&itemMoves[f.item])d=modifier(p,itemMoves[f.item])
+ else if(f.kind==='item'&&itemMoves[f.item])d=itemDistance(p,f.item)
  else if(f.kind==='explain'&&p.character===5&&f.id===p.id)d=1
  else return
  return {from:p.x,to:Math.min(finish,Math.max(0,p.x+d))}
@@ -2081,7 +2085,7 @@ class Race{
   if(item==='Dizzy Leader'){
    if(shielded)return yield this.emit(target.name+' blocked a hit',{kind:'blocked',item:'Bubble',id:target.id,targets:[target.id]})
    if(target.dizzy&&!target.place)yield this.emit(target.name+' is dizzy',{kind:'dizzy',source:item,sourceId:p.id,targets:[target.id]})
-  }else if(itemMoves[item])yield* this.moveSteps(p,modifier(p,itemMoves[item]),new Set(),{owner:p,count:1})
+  }else if(itemMoves[item])yield* this.moveSteps(p,itemDistance(p,item),new Set(),{owner:p,count:1})
  }
  isAlone(p){
   return !this.players.some(q=>{
@@ -2522,7 +2526,7 @@ function browseItems(){
  guide.innerHTML=`<div class=guideHead><div class=bar><h2 id=guideTitle tabindex=-1>All items</h2><button class=plain onclick="$('guide').close()">Close</button></div><div id=guideClock role=status></div></div>
  <p class=itemIntro>Pass or land on a gift in either direction to collect one item. Use it on any turn.</p>
  <p>${dizzyTerm} · ${dizzyHelp()}</p>
- <p>${modeId===2?'The host chooses which items are available.':picked===6?'Dragon’s movement items show doubled amounts. Dizzy stays at −3.':''}</p>
+ <p>${modeId===2?'The host chooses which items are available.':picked===6?'Dragon doubles movement items except Catch up. Dizzy stays at −3.':''}</p>
  ${sections.map(([title,names])=>`<section class=itemGroup><h3>${title}</h3>${names.map(n=>guideRow(itemIcon(n),effectText(n)+(disabled(n)?' <small class=offItem>Off</small>':''),effectText(itemDescription(n,selected,modeId===2?{}:selectedBoard)))).join('')}</section>`).join('')}`
  guide.showModal()
  $('guideTitle').focus({preventScroll:true})
@@ -3754,16 +3758,15 @@ const signedMove=v=>(v>0?'+':'−')+Math.abs(v)
 function movementNumber(n){
  return `<i class="moveValue ${n<0?'backward':'forward'}">${signedMove(n)}</i>`
 }
-function changeText(p,n){
- const result=modifier(p,n)
+function changeText(p,n,result=modifier(p,n)){
  return result===n?signedMove(n):signedMove(n)+' × 2 → '+signedMove(result)
 }
 function doubleBadge(n){
  return `<button type="button" class="doubleBadge" data-base="${n}" aria-label="Double Trouble ×2. Show how ${signedMove(n)} becomes ${signedMove(2*n)}" aria-controls="effectHelp" aria-expanded="false"><i>${abilities[6]}</i>×2</button>`
 }
-function changeMarkup(p,n){
- if(modifier(p,n)===n)return movementNumber(n)
- return '<span class="doubleMath">'+signedMove(n)+' '+doubleBadge(n)+' = '+movementNumber(modifier(p,n))+'</span>'
+function changeMarkup(p,n,result=modifier(p,n)){
+ if(result===n)return movementNumber(n)
+ return '<span class="doubleMath">'+signedMove(n)+' '+doubleBadge(n)+' = '+movementNumber(result)+'</span>'
 }
 function leaderPreview(target,user){
  const name=target.id===user.id?'Hits YOU':'Hits '+target.name
@@ -3776,7 +3779,10 @@ function bubbleDescription(board){
 }
 function itemSummary(item,p,format=changeText){
  if(item==='Bubble')return bubbleDescription(game.board)
- if(itemMoves[item])return format(p,itemMoves[item])+(Math.abs(modifier(p,itemMoves[item]))===1?' tile':' tiles')
+ if(itemMoves[item]){
+  const distance=itemDistance(p,item)
+  return format(p,itemMoves[item],distance)+(Math.abs(distance)===1?' tile':' tiles')
+ }
  if(item==='Power up')return format(p,1)+' movement on your next 3 turns'
  return itemEffects[item]
 }
@@ -4172,7 +4178,7 @@ function abilityCaster(f){
   if(f.fixed||f.flipped||p.rollSkill||p.character===14)return p
   if(p.character===6&&f.base>f.raw)return p
  }
- if(p.character===6&&(f.kind==='tile'||f.kind==='push'&&!p.grounded&&!p.bubble||f.kind==='item'&&itemMoves[f.item]))return p
+ if(p.character===6&&(f.kind==='tile'||f.kind==='push'&&!p.grounded&&!p.bubble||f.kind==='item'&&itemMoves[f.item]&&itemDistance(p,f.item)!==itemMoves[f.item]))return p
 }
 // Move the real piece without changing its grid slot or the shared seat order.
 function liftFromPack(token){
@@ -4251,7 +4257,7 @@ function focusLine(ps,actor,done){
   else if(actor.dizzy)text='<b>Your turn</b><small>'+dizzyTerm+' · −'+dizzyPenalty+' this move (min 1)</small>'
   else{
    const skill=actor.character
-   const hint=['Push others back 1 tile','Add 1','Choose 1–4 tiles','Keep or flip the die','Pull others closer','Leap 1 tile if you land on another player','Double movement from +/− tiles, items and pushes','Even rolls get +2',game.isAlone(actor)?'Alone · add 2':'Another player nearby · no bonus','Roll 1 or 2 to add 3','Push nearby players back 2 tiles','Add 2 if 3+ tiles behind','Make others on your tile Dizzy','Add 4 to your first roll',actor.turnMoves?'Roll 1–4 and add '+actor.turnMoves:'Roll 1–4 · next turn +1','Roll 5 or 6 to add 3','Odd rolls get +2'][skill]
+   const hint=['Push others back 1 tile','Add 1','Choose 1–4 tiles','Keep or flip the die','Pull others closer','Leap 1 tile if you land on another player','Double movement from +/− tiles, items and pushes, except Catch up','Even rolls get +2',game.isAlone(actor)?'Alone · add 2':'Another player nearby · no bonus','Roll 1 or 2 to add 3','Push nearby players back 2 tiles','Add 2 if 3+ tiles behind','Make others on your tile Dizzy','Add 4 to your first roll',actor.turnMoves?'Roll 1–4 and add '+actor.turnMoves:'Roll 1–4 · next turn +1','Roll 5 or 6 to add 3','Odd rolls get +2'][skill]
    text=`<b>Your turn</b><small>${timingKeyword(skill)} · ${effectText(hint)}</small>`
   }
  }else if(frame.kind==='hop'||frame.kind==='push'||frame.kind==='land'){

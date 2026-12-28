@@ -3,16 +3,15 @@ const signedMove=v=>(v>0?'+':'−')+Math.abs(v)
 function movementNumber(n){
  return `<i class="moveValue ${n<0?'backward':'forward'}">${signedMove(n)}</i>`
 }
-function changeText(p,n){
- const result=modifier(p,n)
+function changeText(p,n,result=modifier(p,n)){
  return result===n?signedMove(n):signedMove(n)+' × 2 → '+signedMove(result)
 }
 function doubleBadge(n){
  return `<button type="button" class="doubleBadge" data-base="${n}" aria-label="Double Trouble ×2. Show how ${signedMove(n)} becomes ${signedMove(2*n)}" aria-controls="effectHelp" aria-expanded="false"><i>${abilities[6]}</i>×2</button>`
 }
-function changeMarkup(p,n){
- if(modifier(p,n)===n)return movementNumber(n)
- return '<span class="doubleMath">'+signedMove(n)+' '+doubleBadge(n)+' = '+movementNumber(modifier(p,n))+'</span>'
+function changeMarkup(p,n,result=modifier(p,n)){
+ if(result===n)return movementNumber(n)
+ return '<span class="doubleMath">'+signedMove(n)+' '+doubleBadge(n)+' = '+movementNumber(result)+'</span>'
 }
 function leaderPreview(target,user){
  const name=target.id===user.id?'Hits YOU':'Hits '+target.name
@@ -25,7 +24,10 @@ function bubbleDescription(board){
 }
 function itemSummary(item,p,format=changeText){
  if(item==='Bubble')return bubbleDescription(game.board)
- if(itemMoves[item])return format(p,itemMoves[item])+(Math.abs(modifier(p,itemMoves[item]))===1?' tile':' tiles')
+ if(itemMoves[item]){
+  const distance=itemDistance(p,item)
+  return format(p,itemMoves[item],distance)+(Math.abs(distance)===1?' tile':' tiles')
+ }
  if(item==='Power up')return format(p,1)+' movement on your next 3 turns'
  return itemEffects[item]
 }

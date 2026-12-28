@@ -5,7 +5,7 @@ const racers = [
  ['Raccoon','#b4bdc5','Keep your roll or flip the die. Opposite sides add up to 7.'],
  ['Bear','#ffa2d4','Pull every other player 1 tile closer. Move forward 1 tile per player pulled, up to 3 tiles.'],
  ['Frog','#9adb78','If you land on another player, skip the tile’s effect and leap 1 tile forward. Once per tile per move.'],
- ['Dragon','#69e1d6','Double movement from +/− tiles, items and pushes. Rolls, Gravity and Dizzy stay the same.'],
+ ['Dragon','#69e1d6','Double movement from +/− tiles, items and pushes. Catch up, rolls, Gravity and Dizzy stay the same.'],
  ['Seal','#93ddef','Add 2 to every even roll.'],
  ['Piglet','#ffb6bb','Add 2 to your roll if no other player is on your tile or 1 tile ahead or behind you.'],
  ['Donkey','#c2bdcc','Add 3 when you roll a 1 or 2.'],
@@ -30,6 +30,10 @@ function turnDistance(d,p,dizzy=p.dizzy){return dizzy?Math.max(1,d-dizzyPenalty)
 const finishTile=19
 const track={2:2,5:-1,7:'dizzy',9:3,11:-3,14:1,16:'dizzy'}
 const itemMoves={'Boost':3,'Catch up':5,Feather:1,Backstep:-1}
+function itemDistance(p,item){
+ const base=itemMoves[item]
+ return item==='Catch up'?base:modifier(p,base)
+}
 const items={
  'Dizzy Leader':'Makes the leading racer Dizzy, even if it’s you.',
  'Boost':'Move forward 3 tiles.',
@@ -88,7 +92,7 @@ function movementRoute(f,finish=finishTile){
  else if(f.kind==='tile')d=f.delta
  else if(f.kind==='push')d=modifier(p,-(f.distance??1))
  else if(f.kind==='gravityBonus')d=f.bonus
- else if(f.kind==='item'&&itemMoves[f.item])d=modifier(p,itemMoves[f.item])
+ else if(f.kind==='item'&&itemMoves[f.item])d=itemDistance(p,f.item)
  else if(f.kind==='explain'&&p.character===5&&f.id===p.id)d=1
  else return
  return {from:p.x,to:Math.min(finish,Math.max(0,p.x+d))}
@@ -477,7 +481,7 @@ class Race{
   if(item==='Dizzy Leader'){
    if(shielded)return yield this.emit(target.name+' blocked a hit',{kind:'blocked',item:'Bubble',id:target.id,targets:[target.id]})
    if(target.dizzy&&!target.place)yield this.emit(target.name+' is dizzy',{kind:'dizzy',source:item,sourceId:p.id,targets:[target.id]})
-  }else if(itemMoves[item])yield* this.moveSteps(p,modifier(p,itemMoves[item]),new Set(),{owner:p,count:1})
+  }else if(itemMoves[item])yield* this.moveSteps(p,itemDistance(p,item),new Set(),{owner:p,count:1})
  }
  isAlone(p){
   return !this.players.some(q=>{

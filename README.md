@@ -39,7 +39,7 @@ Frog leaps 1 tile forward when landing with another racer. A leap skips the prin
 
 A link activates at the end of a move. Racers skip intervening tiles and resolve the destination normally. A chain cannot activate the same landing effect twice. The editor allows unconventional layouts, including ones that may be difficult or impossible to finish.
 
-Dragon’s **Double Trouble** doubles signed tile movement, boosts, Power up bonuses, and pushes. Gravity always moves one tile. Die faces and fixed destinations stay unchanged. The minimum regular move is still one tile.
+Dragon’s **Double Trouble** doubles signed tile movement, boosts, Power up bonuses, and pushes. Catch up always grants five tiles, even for Dragon. Gravity always moves one tile. Die faces and fixed destinations stay unchanged. The minimum regular move is still one tile.
 
 ## Items
 

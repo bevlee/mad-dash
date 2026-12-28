@@ -486,10 +486,10 @@ for(const enabled of [true,false]){
  assert.notEqual(catchup.current.id,catchup.players[1].id)
  catchup.draw(catchup.current)
  catchup.use(catchup.current,0)
- assert.equal(catchup.current.x,10)
+ assert.equal(catchup.current.x,5)
  catchup.applyDizzy(catchup.current)
  catchup.play(3)
- assert.equal(catchup.players[0].x,11)
+ assert.equal(catchup.players[0].x,6)
 }
 {
  const race=new Race([0,4,6],undefined,undefined,{enabled:true},{})
@@ -637,6 +637,8 @@ for(const character of [0,4]){
  assert.match(ui.changeMarkup(max,3),/\+3 .*Double Trouble.*×2.*= .*\+6/)
  assert.match(ui.changeMarkup(max,-3),/−3 .*Double Trouble.*×2.*= .*−6/)
  assert.match(ui.changeMarkup(user,3),/moveValue forward.*>\+3</)
+ assert.equal(ui.itemSummary('Catch up',max),'+5 tiles')
+ assert.equal(ui.itemSummary('Catch up',max,ui.changeMarkup),ui.changeMarkup(user,5)+' tiles')
  assert.equal(ui.itemSummary('Boost',max),'+3 × 2 → +6 tiles')
 }
 
@@ -654,6 +656,7 @@ for(const character of [0,4]){
  assert.deepEqual(movementRoute({kind:'tile',targets:[6],players,delta:-6}),{from:3,to:0})
  assert.deepEqual(movementRoute({kind:'push',targets:[6],players}),{from:3,to:1})
  assert.deepEqual(movementRoute({kind:'tile',targets:[6],players:[{...players[0],x:11}],delta:-6}),{from:11,to:5})
+ assert.deepEqual(movementRoute({kind:'item',item:'Catch up',targets:[6],players}),{from:3,to:8})
  assert.deepEqual(movementRoute({kind:'item',item:'Boost',targets:[6],players:[{...players[0],x:17}]}),{from:17,to:19})
  assert.equal(movementRoute({kind:'hop',gravity:4,ids:[6]}),undefined)
 }
