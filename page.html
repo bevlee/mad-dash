@@ -1,6 +1,6 @@
 <!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Mad Dash</title>
 <style>
-.track{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:19px 5px;margin:15px 0}.tile{position:relative;background:#fffcee;color:#223336;border-radius:12px;min-width:0;height:clamp(90px,9vw,118px);box-shadow:0 4px #0005;padding:5px;display:flex;flex-direction:column}.tile small{font-weight:800;font-size:12px}.tile strong{text-align:center;font-size:clamp(13px,2vw,22px);letter-spacing:-.5px}.tile.up{background:#9ce9b4}.tile.down{background:#ffa48d}.tile.box{background:#ffda55}.tile.slowed{background:#ceb5ff}.flag{background:repeating-conic-gradient(#304148 0 25%,white 0 50%) 0 0/min(24px,50%) 24px round}.flag strong,.flag small{background:white;border-radius:6px}.bend:after{content:'↑';color:white;position:absolute;top:-22px;left:43%;font-weight:900}.pack{display:grid;grid-template-columns:repeat(3,1fr);margin:auto 0 0;align-items:end}.pack svg{width:100%;max-height:32px}.pack svg:only-child{grid-column:1/-1;max-height:51px}
+.track{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:19px 5px;margin:15px 0}.tile{position:relative;background:#fffcee;color:#223336;border-radius:12px;min-width:0;height:clamp(90px,9vw,118px);box-shadow:0 4px #0005;padding:5px;display:flex;flex-direction:column}.tile small{font-weight:800;font-size:12px}.tile strong{text-align:center;font-size:clamp(13px,2vw,22px);letter-spacing:-.5px}.tile.up{background:#9ce9b4}.tile.down{background:#ffa48d}.tile.box{background:#ffda55}.flag{background:repeating-conic-gradient(#304148 0 25%,white 0 50%) 0 0/min(24px,50%) 24px round}.flag strong,.flag small{background:white;border-radius:6px}.bend:after{content:'↑';color:white;position:absolute;top:-22px;left:43%;font-weight:900}.pack{display:grid;grid-template-columns:repeat(3,1fr);margin:auto 0 0;align-items:end}.pack svg{width:100%;max-height:32px}.pack svg:only-child{grid-column:1/-1;max-height:51px}
 /* ITEM_CSS */
 /* MOTION_CSS */
 /* RESULTS_CSS */
@@ -133,10 +133,11 @@ $('modal').oncancel=e=>{if($('modal').classList.contains('lobby')||$('modal').cl
 function slowKeyword(label){
  return `<strong class="slowedTerm" tabindex="0" role="button" aria-label="${label}" aria-controls="effectHelp" aria-expanded="false">${label}</strong>`
 }
-const slowedTerm=slowKeyword('Slowed'),slowTerm=slowKeyword('Slow')
-const mudHelp='Landing adds 2 stacks of Slow.'
-function slowedHelp(){return 'Move 1 fewer tile per stack on your next turn, after bonuses. Up to 3 stacks. You always move at least 1 tile. All stacks clear when you commit to that move.'}
-function effectText(text){return text.replaceAll('Slowed',slowedTerm).replace('stacks of Slow.', 'stacks of '+slowTerm+'.')}
+const slowedTerm=slowKeyword('Slowed')
+const mudHelp='Move 2 fewer tiles next turn. Mud stays here.'
+function honeyHelp(n){return 'Move '+n+' fewer '+(n===1?'tile':'tiles')+' next turn. Landing clears all Honey here.'}
+function slowedHelp(){return 'Move fewer tiles on your next turn, after bonuses. You always move at least 1 tile.'}
+function effectText(text){return text.replaceAll('Slowed',slowedTerm)}
 /* GUIDE */
 function inspect(id,fromTile=false){
  const action=!online?'':id===me.id?'<button class=plain onclick="editProfile()">Edit name</button>':
@@ -185,7 +186,7 @@ function refreshEffects(players){
  const raw=game.tile(p.x)
  const tile=tileDetails(game.space(p.x),typeof raw==='number'?modifier(me,raw):raw)
  if(!p.place&&!game.over){
-  if(p.slowed)effects.push(`<div class=penalty>${slowedHalo(false,p.slowed)}<div>${slowedTerm} −${p.slowed}<p>${slowedHelp()}</p></div></div>`)
+  if(p.slowed)effects.push(`<div class=penalty>${slowedHalo()}<div>${slowedTerm} −${p.slowed}<p>${slowedHelp()}</p></div></div>`)
   for(const name of ['Bubble','Reroll'])if(p[name.toLowerCase()])effects.push(`<div class=bonus>${itemIcon(name)}<div><b>${name}</b><p>${itemDescription(name,p)}</p></div></div>`)
   if(p.grounded)effects.push(`<div class=bonus>${itemIcon('Grounded')}<div><b>Grounded</b><p>${items.Grounded}</p></div></div>`)
   if(p.power){
@@ -286,7 +287,6 @@ function tileDetails(x,t,board=game.board,itemsOn=game.itemPool.length){
  if(!laps&&x===finishTile)return ['Finish','Reach this tile to finish the race.']
  if(t==='box')return ['Item box','Pass or land here in either direction to collect an item if your slot is empty.']
  if(t==='mud')return ['Mud',mudHelp]
- if(t==='slowed')return ['Slowed −3','Landing adds 3 stacks. '+slowedHelp()]
  if(typeof t==='number'){
   const n=Math.abs(t),direction=t>0?'forward':'back'
   const box=itemsOn&&board[x+t]==='box'?' Collect an item there if your slot is empty.':''
@@ -307,11 +307,11 @@ function showTileInfo(x){
  const doubled=typeof t==='number'&&me.character===6
  const puddle=(frame?.puddles||game.puddles).filter(n=>n===x).length
  const honeyOnly=puddle&&!t&&x!==0
- const [title,help]=honeyOnly?[puddleLabel(puddle),'Landing adds 1 stack of Slowed and clears one puddle.']:tileDetails(x,doubled?modifier(me,t):t)
+ const [title,help]=honeyOnly?[puddleLabel(puddle),honeyHelp(puddle)]:tileDetails(x,doubled?modifier(me,t):t)
  if(selectedTile!==x||info.dataset.puddle!==String(puddle)){
-  const symbol=honeyOnly?puddleIcon:t&&tileFace(x,t)||(game.laps&&!x?20:x)
+  const symbol=honeyOnly?itemIcon('Honey'):t&&tileFace(x,t)||(game.laps&&!x?20:x)
   info.style.setProperty('--tileTone',getComputedStyle(tile).backgroundColor)
-  $('tileText').innerHTML=`<span class=tileBadge aria-hidden=true>${symbol}</span><div><b>Tile ${game.laps&&!x?20:x} · ${doubled?'Double Trouble · ':''}${effectText(title)}</b><p>${effectText(help)}</p>${puddle&&!honeyOnly?'<p><b>'+puddleLabel(puddle)+'</b> · Landing adds 1 stack of '+slowedTerm+' and clears one puddle.</p>':''}</div>`
+  $('tileText').innerHTML=`<span class=tileBadge aria-hidden=true>${symbol}</span><div><b>Tile ${game.laps&&!x?20:x} · ${doubled?'Double Trouble · ':''}${effectText(title)}</b><p>${effectText(help)}</p>${puddle&&!honeyOnly?'<p><b>'+puddleLabel(puddle)+'</b> · '+(t==='mud'?'Move '+(mudPenalty+puddle)+' fewer tiles in total. Landing clears all Honey.':honeyHelp(puddle))+'</p>':''}</div>`
   info.dataset.puddle=String(puddle)
  }
  const group=(frame?.players||game.players).filter(p=>game.space(p.x)===x)
@@ -354,8 +354,8 @@ function draw(){
   const protectedNames=group.filter(hasBubble).map(q=>q.name).join(', ')
   const puddle=(frame?.puddles||g.puddles).filter(n=>n===x).length
   const honeyOnly=puddle&&!t&&x!==0
-  const label=honeyOnly?puddleStack(puddle)+'<em>Honey</em>':g.laps&&!x?'':boardFace(x,t)
-  return `<button type=button ${cell?cell.style:''} data-x="${x}" aria-controls=tileInfo aria-expanded=false aria-label="Tile ${number} · ${tileDetails(x,t)[0]}${puddle?' · '+puddleLabel(puddle):''}${group.length?' · '+group.length+' racers.'+(protectedNames?' Bubble active · '+protectedNames+'.':'')+' Tap for details.':''}" class="tile ${honeyOnly?'honeyTile':g.laps&&!x?'flag':tileTone(x,t,g.laps)}">${cell?cell.arrow:connector(x)}<small>${number}</small><strong>${label}</strong>${honeyOnly?'':puddleStack(puddle)}<span class=pack>${group.map(piece).join('')}</span></button>`
+  const label=honeyOnly?itemIcon('Honey')+'<em>Honey</em>':g.laps&&!x?'':boardFace(x,t)
+  return `<button type=button ${cell?cell.style:''} data-x="${x}" aria-controls=tileInfo aria-expanded=false aria-label="Tile ${number} · ${tileDetails(x,t)[0]}${puddle?' · '+puddleLabel(puddle):''}${group.length?' · '+group.length+' racers.'+(protectedNames?' Bubble active · '+protectedNames+'.':'')+' Tap for details.':''}" class="tile ${honeyOnly?'honeyTile':g.laps&&!x?'flag':tileTone(x,t,g.laps)}">${cell?cell.arrow:connector(x)}<small>${number}</small><strong>${label}</strong>${puddleStack(puddle)}<span class=pack>${group.map(piece).join('')}</span></button>`
  }).join('')
  if(g.laps)$('track').insertAdjacentHTML('beforeend',`<div class=lapMeter><small>${user.place?'Finished':'Your lap'}</small><b>${Math.min(2,1+Math.floor(user.x/20))} / 2</b><span>${g.finish-user.x} tiles left</span></div>`)
  drawLinks($('track'),g.board)

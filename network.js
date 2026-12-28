@@ -54,7 +54,7 @@ function saveItems(rules){
 }
 function openItemSettings(rules){
  const panel=$('itemSettings')
- const effects={...itemEffects,Bubble:bubbleDescription(online?.board??selectedBoard),'Slow Leader':'Give the leader 3 stacks of Slowed, even yourself','Catch up':'+5 tiles for the bottom three','Honey':'Drop a puddle one tile behind you. Landing adds 1 stack of Slowed.','Cleanse':'Only drawn while Slowed'}
+ const effects={...itemEffects,Bubble:bubbleDescription(online?.board??selectedBoard),'Catch up':'+5 tiles for the bottom three','Honey':items.Honey,'Cleanse':'Only drawn while Slowed'}
  panel.innerHTML=`<div class=bar><h2 id=settingsTitle>Item settings</h2><button class=plain id=cancelRules>Cancel</button></div>
  <label class=masterRule>Enable items <input class=switch id=enableItems type=checkbox role=switch ${rules.enabled?'checked':''}></label>
  <div class=bar><small id=enabledCount aria-live=polite></small><button class=plain id=selectAll>Select all</button></div>
@@ -689,7 +689,7 @@ function onlineItem(i,button){
  if(!online.connected||!item||button.disabled)return
  delete online.itemNotice
  button.disabled=true
- transmit({type:'item',index:i,item,itemId:shown.itemIds[i],origin:positionalItem(item)?(shown.moveTo??shown.x):undefined,targetId:item==='Slow Leader'?game.active()[0].id:undefined})
+ transmit({type:'item',index:i,item,itemId:shown.itemIds[i],origin:positionalItem(item)?(shown.moveTo??shown.x):undefined})
 }
 document.addEventListener('visibilitychange',()=>{
  if(!online){if(!document.hidden)refreshPicks();return}

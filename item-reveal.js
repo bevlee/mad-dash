@@ -1,4 +1,4 @@
-const itemEffects={Feather:'+1 tile',Backstep:'−1 tile',Reroll:items.Reroll,'Grounded':'Block pushes and pulls until your next turn','Boost':'+3 tiles','Power up':'+1 movement on your next 3 turns','Honey':'Drop Honey one tile behind you','Cleanse':'Clear Slowed','Slow Leader':'Leader −3','Catch up':'+5 tiles'}
+const itemEffects={Feather:'+1 tile',Backstep:'−1 tile',Reroll:items.Reroll,'Grounded':'Block pushes and pulls until your next turn','Boost':'+3 tiles','Power up':'+1 movement on your next 3 turns','Honey':'Drop Honey one tile behind you','Cleanse':'Clear Slowed','Catch up':'+5 tiles'}
 const signedMove=v=>(v>0?'+':'−')+Math.abs(v)
 function movementNumber(n){
  return `<i class="moveValue ${n<0?'backward':'forward'}">${signedMove(n)}</i>`
@@ -12,11 +12,6 @@ function doubleBadge(n){
 function changeMarkup(p,n,result=modifier(p,n)){
  if(result===n)return movementNumber(n)
  return '<span class="doubleMath">'+signedMove(n)+' '+doubleBadge(n)+' = '+movementNumber(result)+'</span>'
-}
-function leaderPreview(target,user){
- const name=target.id===user.id?'Hits YOU':'Hits '+target.name
- if(target.bubble)return name+' · Pops Bubble instead'
- return name+' · '+(target.slowed>=maxSlowStacks?'Already Slowed':signedMove(-maxSlowStacks)+' next move')
 }
 function bubbleDescription(board){
  const snake=Object.entries(board).some(([x,t])=>t?.to<Number(x))
@@ -47,7 +42,6 @@ const itemArt={
  'Power up':['#c6abff','<path fill="#fff9db" d="M6 23 24 5l18 18H31v15H17V23Z"/><path d="M18 43h12"/>'],
  'Catch up':['#75dafa','<path fill="#ffbd36" d="M15 25 5 42l17-8Z"/><path fill="#ff7959" d="m18 18-10 2-5 10 15-2m12 2-2 10-10 5 2-14"/><path fill="#fffbe3" d="M12 26Q25 5 43 5q-1 19-21 31Z"/><circle fill="#73d8fa" cx="31" cy="17" r="5"/>'],
  'Honey':['#ffe396','<path fill="#ffac19" d="M16 12h16l3 6q8 6 6 17-2 9-17 9T7 35q-2-11 6-17Z"/><path fill="#bc7033" d="M13 6h22v7H13z"/><path fill="#ffdf48" d="M14 13h20l3 7q-3 5-7 1v7a4 4 0 0 1-8 0v-8q-7 7-11 0Z"/><path fill="none" stroke="#fff2ad" d="M13 28q-1 7 5 9"/>'],
- 'Slow Leader':['#b6a3ff','<path fill="#ffdd42" d="M4 13 15 21 24 9l9 12 11-8-6 22H10Z"/><path fill="#fffdf2" d="m25 13-7 14h6l-4 16 13-21h-7l5-9Z"/>'],
  'Cleanse':['#80ecd1','<path fill="#fffdf1" d="M24 4Q10 21 10 29a14 14 0 0 0 28 0Q38 21 24 4Z"/><path fill="#ffde47" d="m36 4 2 8 7 2-7 3-2 7-3-7-7-3 7-2Z"/><path d="m17 29 5 5 9-10" fill="none"/>']
 }
 function itemIcon(item){

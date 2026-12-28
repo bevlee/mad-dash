@@ -49,7 +49,7 @@ Items start enabled. Open **Game settings** to change bots, the board or the ite
 
 With items enabled, crossing a yellow box in either direction grants one eligible item if a slot is free. Carry one item at a time and tap it during any turn. Catch up is limited to the bottom three active racers. If it is the only item selected, racers outside those positions receive nothing.
 
-Honey drops a puddle one tile behind you, or on Start if you’re still there. Puddles stack on the target tile, including Start. Each landing uses the oldest puddle and leaves the rest for later landings.
+Honey drops a puddle one tile behind you, or on Start if you’re still there. Puddles stack on the target tile, including Start. The next landing clears every puddle there. Each puddle costs 1 tile on the next turn.
 
 ## Movement timing
 
@@ -99,7 +99,7 @@ Fox pushes rivals back without advancing herself. Bear pulls rivals one tile clo
 
 ## Slowed
 
-Each Honey puddle adds 1 stack. Mud adds 2 stacks every time a racer lands on it and stays on the board. Slowed tiles, Sting and Slow Leader add 3. Each stack costs 1 tile on your next regular move after bonuses, up to 3 stacks and with a minimum move of 1 tile. Honey resolves before the printed tile. Bubble blocks one hit. The penalty applies to Penguin’s Steady move and both of Raccoon’s choices. Cleanse removes every stack. Boxes only give Cleanse to Slowed racers. Use it to remove Slowed before committing to a move. An unused Cleanse expires when the penalty is applied. Slow Leader previews its target. If the leader changes before the server receives the action, you keep the item. A hit during an already committed roll applies next turn. Boosts, pushes, leaps, pulls and tile effects keep their full distance.
+Mud costs 2 tiles and stays on the board. Honey costs 1 tile per puddle, in addition to Mud. Two puddles on Mud cost 4 tiles. Bubble blocks the whole spill as one hit before Mud resolves separately. Sting sets a flat 3-tile penalty without reducing a larger penalty. Apply penalties after bonuses, with a minimum move of 1 tile. The penalty applies to Penguin’s Steady move and both of Raccoon’s choices. Cleanse clears the penalty. Boxes only give Cleanse to Slowed racers. Use it to remove Slowed before committing to a move. An unused Cleanse expires when the penalty is applied. A hit during an already committed roll applies next turn. Boosts, pushes, leaps, pulls and tile effects keep their full distance.
 
 ## Production deployment
 

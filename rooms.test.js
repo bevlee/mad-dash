@@ -272,7 +272,7 @@ async function test(){
  const fresh=await step([d,e])
  assert.equal(fresh.rounds.length,0)
  assert.equal(fresh.game.players.find(p=>p.id===0).character,1)
- assert.deepEqual(fresh.game.itemPool,['Slow Leader','Power up','Reroll'])
+ assert.deepEqual(fresh.game.itemPool,['Power up','Reroll'])
  const give={type:'debug',command:'give',target:0,item:'Power up'}
  let state=fresh
  d.send({...give,seq:state.seq})
@@ -292,17 +292,6 @@ async function test(){
  const after=state.game.players.find(p=>p.id===0)
  assert.equal(after.power,3)
  assert.deepEqual(after.itemIds,[])
- // A lead change in transit must never redirect a shot to the wrong racer.
- d.send({...give,seq:state.seq,item:'Slow Leader'})
- state=await finishAction([d,e],await step([d,e]))
- const shotLeader=state.game.players[0]
- const shot={seq:state.seq,type:'item',index:0,item:'Slow Leader',itemId:state.game.players.find(p=>p.id===0).itemIds[0]}
- d.send({...shot,targetId:state.game.players[1].id})
- await d.read('itemRejected')
- d.send({...shot,targetId:shotLeader.id})
- state=await finishAction([d,e],await step([d,e]))
- assert.equal(state.game.players[0].slowed,3)
- assert.deepEqual(state.game.players.find(p=>p.id===0).bag,[])
  // The server offers one retry and commits the replacement roll for both peers.
  const retryActor=state.game.players[state.game.turn].id
  const peer=[d,e][retryActor]

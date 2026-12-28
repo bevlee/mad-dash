@@ -1,6 +1,6 @@
 <!doctype html><html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Mad Dash</title>
 <style>
-.track{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:19px 5px;margin:15px 0}.tile{position:relative;background:#fffcee;color:#223336;border-radius:12px;min-width:0;height:clamp(90px,9vw,118px);box-shadow:0 4px #0005;padding:5px;display:flex;flex-direction:column}.tile small{font-weight:800;font-size:12px}.tile strong{text-align:center;font-size:clamp(13px,2vw,22px);letter-spacing:-.5px}.tile.up{background:#9ce9b4}.tile.down{background:#ffa48d}.tile.box{background:#ffda55}.tile.slowed{background:#ceb5ff}.flag{background:repeating-conic-gradient(#304148 0 25%,white 0 50%) 0 0/min(24px,50%) 24px round}.flag strong,.flag small{background:white;border-radius:6px}.bend:after{content:'↑';color:white;position:absolute;top:-22px;left:43%;font-weight:900}.pack{display:grid;grid-template-columns:repeat(3,1fr);margin:auto 0 0;align-items:end}.pack svg{width:100%;max-height:32px}.pack svg:only-child{grid-column:1/-1;max-height:51px}
+.track{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:19px 5px;margin:15px 0}.tile{position:relative;background:#fffcee;color:#223336;border-radius:12px;min-width:0;height:clamp(90px,9vw,118px);box-shadow:0 4px #0005;padding:5px;display:flex;flex-direction:column}.tile small{font-weight:800;font-size:12px}.tile strong{text-align:center;font-size:clamp(13px,2vw,22px);letter-spacing:-.5px}.tile.up{background:#9ce9b4}.tile.down{background:#ffa48d}.tile.box{background:#ffda55}.flag{background:repeating-conic-gradient(#304148 0 25%,white 0 50%) 0 0/min(24px,50%) 24px round}.flag strong,.flag small{background:white;border-radius:6px}.bend:after{content:'↑';color:white;position:absolute;top:-22px;left:43%;font-weight:900}.pack{display:grid;grid-template-columns:repeat(3,1fr);margin:auto 0 0;align-items:end}.pack svg{width:100%;max-height:32px}.pack svg:only-child{grid-column:1/-1;max-height:51px}
 .itemIcon{display:inline-grid;place-items:center;flex:none;width:2.15em;aspect-ratio:1;box-sizing:border-box;background:var(--itemTint);border:2px solid #173331;border-radius:23%;box-shadow:inset 0 .17em #ffffff80,inset 0 -.17em #17333121,0 .13em #173331}
 .itemIcon svg{width:88%;display:block}
 .board{position:relative}
@@ -180,13 +180,10 @@
 #confetti i{position:absolute;width:8px;height:13px;border-radius:2px}
 #cue .podium{background:#ffdf60;color:#243231;border:2px solid #223433;min-width:195px;justify-content:center;font-size:20px}
 #cue .podium small{color:#534006}
-.tile>.puddle{position:absolute;right:-4px;top:-8px;width:clamp(22px,3vw,34px);z-index:2;filter:drop-shadow(0 1px 1px #fff);pointer-events:none}
+.honeyCoating{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none}
+.honeyCoating svg{width:100%;height:40%;max-height:42px;transform-origin:top center}
 .tile.puddleTarget{outline:3px solid #ffcf23;outline-offset:1px}
-.tile .puddleCount{position:absolute;right:-4px;top:clamp(5px,1.2vw,15px);z-index:8;background:#173331;color:#fff8b3;border-radius:12px;padding:2px 4px;font:900 clamp(10px,1.1vw,13px)/1 system-ui;pointer-events:none}
-.tile .puddle.inFlight{z-index:7}
-@media(max-width:480px){
- .tile>.puddle{top:-11px;right:-3px;width:19px}
-}
+.tile .puddleCount{position:absolute;right:2px;top:2px;z-index:3;background:#57360e;color:#fff8b3;border-radius:10px;padding:2px 4px;font:900 clamp(10px,1.1vw,13px)/1 system-ui;pointer-events:none}
 
 .piece .itemIcon{position:absolute;bottom:-2px;right:-5px;width:clamp(14px,60%,22px);height:auto;aspect-ratio:1;border-radius:50%;pointer-events:none;z-index:4}
 
@@ -1146,8 +1143,6 @@ body:has(#modal:is(.picker,.lobby)[open]) main{visibility:hidden}
  #cue .tileMove b{font-size:24px;line-height:30px}
  #cue .tileMove .doubleBadge{font-size:21px}
 }
-#track .tile.slowed:has(.slowedHalo)>strong{visibility:hidden}
-#track .tile.slowed:has(.slowedHalo) .slowedSymbol{visibility:hidden}
 #cue .slowedNotice{font-size:14px;gap:8px;padding:5px 12px}
 #cue .slowedNotice>div{min-width:0}
 .slowedNotice>div>div:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1223,8 +1218,6 @@ body:has(#modal:is(.picker,.lobby)[open]) main{visibility:hidden}
 #itemDetail>span{display:block;font-weight:650}
 #itemDetail>span>svg{display:inline-block;vertical-align:middle;width:19px;margin-right:4px}
 #itemTiming{font-size:12px;color:#455d54;margin-top:3px}
-#itemSlot.selfHit{background:#ffdbbc;color:#862c16}
-#itemSlot.selfHit #useItemButton{background:#ffb89b}
 #itemSlot .doubleBadge{padding:2px 5px}
 @container(max-width:650px){
  #controls{gap:8px}
@@ -1452,10 +1445,10 @@ button.rollTotal:is(:hover,:focus-visible){background:#dcf2e8}
 .turnRacer:not(:last-child):after{content:"";position:absolute;top:calc(50% - 11px);right:3px;width:6px;height:6px;border:solid #518073;border-width:2px 2px 0 0;transform:rotate(45deg)}
 .turnSelf b{background:#76f4e8;padding:0 4px;border-radius:5px}
 header>.bar{flex:none;margin-left:auto}
-#track .honeyTile{background:#ffe6a2}
-#track .honeyTile>strong>.puddle{grid-area:1/1}
-#track .honeyTile>strong>.puddleCount{top:0;right:-12px;letter-spacing:0}
-.tileBadge>.puddle{width:30px}
+#track .honeyTile{background:#ffe198}
+#track .honeyTile .itemIcon{display:contents}
+#track .tile:has(.honeyCoating)>small{background:#fff9dd;color:#442910;padding:1px 2px;border-radius:3px}
+#track .tile:has(.honeyCoating):not(:has(.piece))>strong{margin-top:9px}
 @media(max-width:790px){
  #turnStrip b{display:none}
  #turnStrip .turnSelf svg{background:#76f4e8;border-radius:50%}
@@ -1619,7 +1612,7 @@ const racers = [
  ['Donkey','#c2bdcc','Add 3 when you roll a 1 or 2.'],
  ['Elephant','#97b7ff','Push anyone who is 1 or 2 tiles ahead of you back 2 tiles.'],
  ['Eagle','#ffdb87','Add 2 if the leading active racer is at least 3 tiles ahead.'],
- ['Scorpion','#d8a0ed','Give every other player on your tile 3 stacks of Slowed.'],
+ ['Scorpion','#d8a0ed','Other players on your tile move 3 fewer tiles next turn.'],
  ['Beaver','#dfac7b','Add 4 to your first roll each round.'],
  ['Turtle','#a7d796','Roll 1–4. Add 1 for each turn you’ve already taken this round.'],
  ['Horse','#eda17a','Add 3 when you roll a 5 or 6.'],
@@ -1633,22 +1626,21 @@ function flippedRoll(p){return 7-p.lastRoll+Number(p.power>0)}
 function modifier(p,amount){return p.character===6?amount*2:amount}
 // Only the regular turn move is reduced. Keep the full roll until the
 // player commits so Cleanse or a new hit can still change Raccoon's choice.
-const maxSlowStacks=3
-function tileSlowStacks(t){return t==='mud'?2:t==='slowed'?maxSlowStacks:0}
+const attackPenalty=3, mudPenalty=2
+function honeyCount(puddles,x){return puddles.filter(n=>n===x).length}
 function turnDistance(d,p,slowed=p.slowed){return slowed?Math.max(1,d-slowed):d}
 const finishTile=19
-const track={2:2,5:-1,7:'slowed',9:3,11:-3,14:1,16:'mud'}
+const track={2:2,5:-1,7:'mud',9:3,11:-3,14:1,16:'mud'}
 const itemMoves={'Boost':3,'Catch up':5,Feather:1,Backstep:-1}
 function itemDistance(p,item){
  const base=itemMoves[item]
  return item==='Catch up'?base:modifier(p,base)
 }
 const items={
- 'Slow Leader':'Give the leader 3 stacks of Slowed, even if that’s you.',
  'Boost':'Move forward 3 tiles.',
  'Power up':'+1 movement on your next 3 turns.',
- 'Honey':'Drop Honey one tile behind you. Each landing clears one puddle and adds 1 stack of Slowed.',
- 'Cleanse':'Clear all stacks of Slowed before you roll or choose a move. Expires when you commit to moving.',
+ 'Honey':'Drop Honey one tile behind you. The next player to land there clears all Honey and moves 1 fewer tile per puddle next turn.',
+ 'Cleanse':'Clear Slowed before you roll or choose a move. Expires when you commit to moving.',
  'Grounded':'Block all pushes and pulls from other players until your next turn starts. Tiles still work.',
  'Catch up':'Move forward 5 tiles. Only drawn in the bottom three.',
  Feather:'Move forward 1 tile.',
@@ -1658,7 +1650,7 @@ const items={
 }
 const itemNames=Object.keys(items)
 function itemRules(input){
- const saved=Array.isArray(input?.selected)?input.selected.map(n=>n==='Banana'?'Honey':n==='Dizzy Leader'?'Slow Leader':n):null
+ const saved=Array.isArray(input?.selected)?input.selected.map(n=>n==='Banana'?'Honey':n):null
  const selected=saved?itemNames.filter(n=>saved.includes(n)):itemNames.slice()
  return {enabled:input?.enabled===true&&selected.length>0,selected}
 }
@@ -1679,8 +1671,8 @@ function cleanBoard(input,laps=false){
  if(!input||typeof input!=='object'||Array.isArray(input))return {...(laps?lapClassicBoard:classicBoard)}
  const board={}
  for(let x=1;x<(laps?20:finishTile);x++){
-  const t=input[x]==='dizzy'?'slowed':input[x]
-  if(t==='box'||tileSlowStacks(t)||Number.isInteger(t)&&t!==0&&Math.abs(t)<=3)board[x]=t
+  const t=['dizzy','slowed'].includes(input[x])?'mud':input[x]
+  if(t==='box'||t==='mud'||Number.isInteger(t)&&t!==0&&Math.abs(t)<=3)board[x]=t
   else {
    // Redirect old finish links only when they still cross a row.
    const to=!laps&&t?.to===20?finishTile:t?.to
@@ -1839,8 +1831,8 @@ class Race{
   chain.count++
   chain.owner.stats.maxChain=Math.max(chain.owner.stats.maxChain,chain.count)
  }
- #creditSlowed(actor,target){
-  if(!actor||actor===target||target.slowed>=maxSlowStacks||target.bubble)return
+ #creditSlowed(actor,target,penalty=attackPenalty){
+  if(!actor||actor===target||target.slowed>=penalty||target.bubble)return
   this.#affected(actor,target,true)
   actor.stats.hits++
  }
@@ -1925,14 +1917,16 @@ class Race{
  *landSteps(p,seen,chain={owner:p,count:0}){
   this.#beginTurn()
   const to=p.x
-  const space=this.space(to),puddle=this.puddles.indexOf(space)
-  if(puddle!==-1){
-   this.puddles.splice(puddle,1)
+  const space=this.space(to),honey=honeyCount(this.puddles,space)
+  if(honey){
+   this.puddles=this.puddles.filter(x=>x!==space)
    this.#trigger(chain)
-   const owners=this.#puddleOwners.get(space),owner=owners?.shift()
-   this.#creditSlowed(owner,p)
-   if(!owners?.length)this.#puddleOwners.delete(space)
-   yield* this.slowedSteps(p,'Honey',owner?.id,1)
+   const owners=new Set(this.#puddleOwners.get(space))
+   this.#puddleOwners.delete(space)
+   const penalty=p.slowed+honey
+   for(const owner of owners)this.#creditSlowed(owner,p,penalty)
+   const source=owners.size===1?[...owners][0].id:undefined
+   yield* this.slowedSteps(p,honey===1?'Honey':'Honey ×'+honey,source,penalty)
   }
   if(p.place||this.over||p.x!==to)return
   // A leap leaves the tile before its printed effect resolves.
@@ -1942,7 +1936,7 @@ class Race{
    this.#trigger(chain)
    p.stats.leaps++
    const t=this.tile(to)
-   const skipped=t==='mud'?'Mud':t==='slowed'?'Slowed':t?.to!==undefined?(t.to>space?'ladder':'snake'):typeof t==='number'?(t>0?'+':'')+t:''
+   const skipped=t==='mud'?'Mud':t?.to!==undefined?(t.to>space?'ladder':'snake'):typeof t==='number'?(t>0?'+':'')+t:''
    yield this.emit(p.name+' leaps 1 tile'+(skipped?' and skips the '+skipped+' effect.':'!'),{kind:'skill',id:p.id,title:abilities[p.character],targets:[p.id]});yield* this.moveSteps(p,1,seen,chain);return
   }
   const t=this.tile(to)
@@ -1953,12 +1947,13 @@ class Race{
    yield* this.moveSteps(p,t.to-space,seen,chain,true)
    return
   }
-  const stacks=tileSlowStacks(t)
-  if(stacks||t<0)p.stats.badTiles++
-  if(stacks&&p.slowed<maxSlowStacks){
+  if(t==='mud'||t<0)p.stats.badTiles++
+  if(t==='mud'&&!p.muddy){
    this.#trigger(chain)
-   this.#creditSlowed(chain.owner,p)
-   yield* this.slowedSteps(p,'Tile '+space+(t==='mud'?' · Mud':''),undefined,stacks)
+   const penalty=p.slowed+mudPenalty
+   this.#creditSlowed(chain.owner,p,penalty)
+   if(!p.bubble)p.muddy=true
+   yield* this.slowedSteps(p,'Tile '+space+' · Mud',undefined,penalty)
   }
   if(typeof t==='number'){
    const delta=modifier(p,t)
@@ -2015,12 +2010,12 @@ class Race{
    yield* this.moveSteps(p,bonus,new Set(),{owner:p,count:1})
   }
  }
- applySlowed(p,amount=maxSlowStacks){
-  if(p.slowed<maxSlowStacks)p.stats.dizzyHits++
-  p.slowed=Math.min(maxSlowStacks,p.slowed+amount)
+ applySlowed(p,amount=attackPenalty){
+  if(p.slowed<amount)p.stats.dizzyHits++
+  p.slowed=Math.max(p.slowed,amount)
  }
- slowed(p,source){return finishSteps(this.slowedSteps(p,source))}
- *slowedSteps(p,source,sourceId,amount=maxSlowStacks){
+ slowed(p,source){return finishSteps(this.slowedSteps(p,source,undefined,source==='Honey'?p.slowed+1:attackPenalty))}
+ *slowedSteps(p,source,sourceId,amount=attackPenalty){
   if(p.bubble)return yield* this.popSteps(p)
   this.applySlowed(p,amount)
   yield this.emit(p.name+' is slowed',{kind:'slowed',source,sourceId,targets:[p.id]})
@@ -2062,7 +2057,7 @@ class Race{
  botItem(p){
   if(!p.bag)return -1
   if(p.slowed&&p.bag.includes('Cleanse'))return p.bag.indexOf('Cleanse')
-  return p.bag.findIndex(t=>t!=='Cleanse'&&!(t==='Bubble'&&p.bubble||t==='Reroll'&&p.reroll)&&(t!=='Grounded'||!p.grounded)&&(t!=='Slow Leader'||this.active()[0]!==p))
+  return p.bag.findIndex(t=>t!=='Cleanse'&&!(t==='Bubble'&&p.bubble||t==='Reroll'&&p.reroll)&&(t!=='Grounded'||!p.grounded))
  }
  use(...args){return finishSteps(this.useSteps(...args))}
  *useSteps(p,index){
@@ -2075,24 +2070,14 @@ class Race{
   const [item]=p.bag.splice(index,1)
   p.itemIds.splice(index,1)
   if(item==='Honey')return yield* this.dropHoneySteps(p)
-  if(item==='Cleanse'){p.stats.cleanses++;p.slowed=0;yield this.emit(p.name+' used Cleanse and recovered',{kind:'clear',targets:[p.id]});return}
-  const target=item==='Slow Leader'?this.active()[0]:p
-  const shielded=item==='Slow Leader'&&target.bubble
-  if(shielded)target.bubble=false
-  if(item==='Slow Leader'&&!shielded){
-   this.#creditSlowed(p,target)
-   this.applySlowed(target)
-  }
+  if(item==='Cleanse'){p.stats.cleanses++;p.slowed=0;p.muddy=false;yield this.emit(p.name+' used Cleanse and recovered',{kind:'clear',targets:[p.id]});return}
   if(item==='Power up')p.power+=3
   if(item==='Grounded')p.grounded=true
   if(item==='Bubble')p.bubble=true
   if(item==='Reroll')p.reroll=true
-  yield this.emit(p.name+' used '+item,{kind:'item',targets:[target.id],id:p.id,item,shielded})
+  yield this.emit(p.name+' used '+item,{kind:'item',targets:[p.id],id:p.id,item})
   if(this.over)return
-  if(item==='Slow Leader'){
-   if(shielded)return yield this.emit(target.name+' blocked a hit',{kind:'blocked',item:'Bubble',id:target.id,targets:[target.id]})
-   if(target.slowed&&!target.place)yield this.emit(target.name+' is slowed',{kind:'slowed',source:item,sourceId:p.id,targets:[target.id]})
-  }else if(itemMoves[item])yield* this.moveSteps(p,itemDistance(p,item),new Set(),{owner:p,count:1})
+  if(itemMoves[item])yield* this.moveSteps(p,itemDistance(p,item),new Set(),{owner:p,count:1})
  }
  isAlone(p){
   return !this.players.some(q=>{
@@ -2140,12 +2125,12 @@ class Race{
   while(x>0&&x<this.finish&&!seen.has(x)){
    seen.add(x)
    const t=this.tile(x)
-   slowed=Math.min(maxSlowStacks,slowed+tileSlowStacks(t)+Number(this.puddles.includes(this.space(x))))
+   slowed+=honeyCount(this.puddles,this.space(x))+(t==='mud'?mudPenalty:0)
    if(t?.to!==undefined)x+=t.to-this.space(x)
    else if(typeof t==='number')x=Math.max(0,Math.min(this.finish,x+t))
    else break
   }
-  return x===this.finish?this.finish:x-Math.min(2,slowed)
+  return x===this.finish?this.finish:x-slowed
  }
  botSteady(){
   const p=this.current
@@ -2182,7 +2167,7 @@ class Race{
   // Commit before yielding. A hit during the animation affects the next move.
   p.retryChoice=false
   const slowed=p.slowed,d=turnDistance(base,p,slowed)
-  p.slowed=0
+  p.slowed=0;p.muddy=false
   if(slowed&&p.bag?.[0]==='Cleanse'){
    p.bag.shift()
    p.itemIds.shift()
@@ -2198,10 +2183,10 @@ class Race{
   yield* this.moveSteps(p,d)
   if(!p.place&&!this.over){
    if(p.character===12){
-    const rivals=this.active().filter(q=>q!==p&&this.space(q.x)===this.space(p.x)&&q.slowed<maxSlowStacks)
-    if(rivals.length)yield this.emit('Give others on your tile 3 stacks of Slowed.',{kind:'skill',id:p.id,title:abilities[p.character],targets:rivals.map(q=>q.id)})
+    const rivals=this.active().filter(q=>q!==p&&this.space(q.x)===this.space(p.x)&&q.slowed<attackPenalty)
+    if(rivals.length)yield this.emit('Others on your tile move 3 fewer tiles next turn.',{kind:'skill',id:p.id,title:abilities[p.character],targets:rivals.map(q=>q.id)})
     for(const q of rivals){
-     if(this.over||p.place||q.place||this.space(q.x)!==this.space(p.x)||q.slowed>=maxSlowStacks)continue
+     if(this.over||p.place||q.place||this.space(q.x)!==this.space(p.x)||q.slowed>=attackPenalty)continue
      this.#creditSlowed(p,q)
      yield* this.slowedSteps(q,'Sting',p.id)
     }
@@ -2313,7 +2298,7 @@ const moments=[
  ['targeted','Centre of Attention',n=>'Other racers pushed or slowed them '+times(n),2],
  ['forcedBack','Against the Current',n=>'Got pushed back by other players '+times(n),1],
  ['dizzyLoss','Wobbly Wheels',n=>'Lost '+countText(n,'tile')+' to Slowed',1],
- ['badTiles','Obstacle Course',n=>'Hit a backward or Slowed tile '+times(n),1],
+ ['badTiles','Obstacle Course',n=>'Hit a backward tile or Mud '+times(n),1],
  ['cleanses','Quick Recovery',n=>'Cleared Slowed '+times(n),1],
  ['used','Fully Equipped',n=>'Used '+countText(n,'item'),1],
  ['pickups','Treasure Hunter',n=>'Collected '+countText(n,'item'),1],
@@ -2513,10 +2498,11 @@ $('modal').oncancel=e=>{if($('modal').classList.contains('lobby')||$('modal').cl
 function slowKeyword(label){
  return `<strong class="slowedTerm" tabindex="0" role="button" aria-label="${label}" aria-controls="effectHelp" aria-expanded="false">${label}</strong>`
 }
-const slowedTerm=slowKeyword('Slowed'),slowTerm=slowKeyword('Slow')
-const mudHelp='Landing adds 2 stacks of Slow.'
-function slowedHelp(){return 'Move 1 fewer tile per stack on your next turn, after bonuses. Up to 3 stacks. You always move at least 1 tile. All stacks clear when you commit to that move.'}
-function effectText(text){return text.replaceAll('Slowed',slowedTerm).replace('stacks of Slow.', 'stacks of '+slowTerm+'.')}
+const slowedTerm=slowKeyword('Slowed')
+const mudHelp='Move 2 fewer tiles next turn. Mud stays here.'
+function honeyHelp(n){return 'Move '+n+' fewer '+(n===1?'tile':'tiles')+' next turn. Landing clears all Honey here.'}
+function slowedHelp(){return 'Move fewer tiles on your next turn, after bonuses. You always move at least 1 tile.'}
+function effectText(text){return text.replaceAll('Slowed',slowedTerm)}
 function guideRow(icon,title,copy){
  return `<div class=guideRow>${icon}<div><b>${title}</b><p>${copy}</p></div></div>`
 }
@@ -2526,7 +2512,7 @@ function browseItems(){
   ['Movement',['Feather','Backstep','Boost','Catch up']],
   ['Your rolls',['Power up','Reroll']],
   ['Defence',['Bubble','Grounded','Cleanse']],
-  ['Disruption',['Slow Leader','Honey']]
+  ['Disruption',['Honey']]
  ]
  const selected={character:picked}
  const disabled=n=>modeId!==2&&(!createItems.enabled||!createItems.selected.includes(n))
@@ -2587,7 +2573,7 @@ function rules(tour=false){
    return `<span class="tile tourTile ${tone}" aria-hidden="true"><small>${x}</small>${link}<strong>${boardFace(x,t)}</strong></span>`
   }
   const effects=[]
-  for(const type of ['up','down','mud','slowed','ladder','snake']){
+  for(const type of ['up','down','mud','ladder','snake']){
    const matches=tiles.filter(x=>tileTone(x,examples[x],laps)===type)
    if(!matches.length)continue
    const x=matches.find(x=>Math.abs(examples[x])===2)??matches[0],t=examples[x]
@@ -2596,7 +2582,6 @@ function rules(tour=false){
     const n=modifier(racer,Math.abs(t))
     copy=`Move ${t>0?'forward':'back'} ${n} tile${n===1?'':'s'}.`
    }else if(type==='mud')copy=effectText(mudHelp)
-   else if(tileSlowStacks(type))copy='Adds '+tileSlowStacks(type)+' stacks of '+slowedTerm+'. Move '+tileSlowStacks(type)+' fewer tiles next turn.'
    else copy=type==='ladder'?'Climb the ladder.':'Slide down the snake.'
    effects.push(row(preview(x),copy))
   }
@@ -2631,7 +2616,6 @@ function rules(tour=false){
  <p>Land on a tile at the end of any move to trigger it. Follow the yellow path to your destination. A bonus move can trigger another tile.${character===5?' Leap Frog skips landing effects when you leap. Boxes and puddles still work.':''}</p>
  <div class=tilePair>${guideRow(tile('up','+2'),'Forward',distances+' tiles')}${guideRow(tile('down','−2'),'Back',distances+' tiles')}</div>
  ${!unknown&&Object.values(board).includes('mud')?guideRow(tile('mud',mudIcon),'Mud',effectText(mudHelp)):''}
- ${guideRow(tile('purple',slowedHalo()),slowedTerm+' −3','Landing adds 3 stacks. '+slowedHelp())}
  ${enabled?guideRow(tile('gold',giftIcon),unknown?'If items are on':'Items · Use on any turn','Pass or land on a box in either direction to collect one item. Tap on any turn. Honey and movement items activate when you finish moving. Use it before collecting another. A gift beside a racer means they’re holding an item.') :''}
  ${guideRow(tile('check','<svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 22V3h14l-4 5 4 5H5"/></svg>'),gauntlet?'Round finish':'Race finish',gauntlet?finish:finish.replaceAll('round ends','race ends').replaceAll('the round','the race'))}
  <details><summary>Your ability · ${abilities[character]}</summary>${hero(character)}</details>
@@ -2641,7 +2625,7 @@ function rules(tour=false){
  <details><summary>Special rules</summary>
  <p>Tap a tile or racer for details. Tap a crowd to pick a racer.</p>
  ${unknown||Object.values(board).some(t=>t?.to!==undefined)?'<p>Snakes and ladders skip straight to their destination. Landing effects still apply.</p>':''}
- <p>Landing on the same tile twice ends the chain. ${slowedTerm} stacks up to 3.</p>
+ <p>Landing on the same tile twice ends the chain.</p>
  ${enabled?'<p>Item boxes stay active. Items reset each round. Grounded blocks a push or pull if you use it before it moves you.</p>':''}
  </details>`
  guide.showModal()
@@ -2709,7 +2693,7 @@ function refreshEffects(players){
  const raw=game.tile(p.x)
  const tile=tileDetails(game.space(p.x),typeof raw==='number'?modifier(me,raw):raw)
  if(!p.place&&!game.over){
-  if(p.slowed)effects.push(`<div class=penalty>${slowedHalo(false,p.slowed)}<div>${slowedTerm} −${p.slowed}<p>${slowedHelp()}</p></div></div>`)
+  if(p.slowed)effects.push(`<div class=penalty>${slowedHalo()}<div>${slowedTerm} −${p.slowed}<p>${slowedHelp()}</p></div></div>`)
   for(const name of ['Bubble','Reroll'])if(p[name.toLowerCase()])effects.push(`<div class=bonus>${itemIcon(name)}<div><b>${name}</b><p>${itemDescription(name,p)}</p></div></div>`)
   if(p.grounded)effects.push(`<div class=bonus>${itemIcon('Grounded')}<div><b>Grounded</b><p>${items.Grounded}</p></div></div>`)
   if(p.power){
@@ -2827,7 +2811,7 @@ function saveItems(rules){
 }
 function openItemSettings(rules){
  const panel=$('itemSettings')
- const effects={...itemEffects,Bubble:bubbleDescription(online?.board??selectedBoard),'Slow Leader':'Give the leader 3 stacks of Slowed, even yourself','Catch up':'+5 tiles for the bottom three','Honey':'Drop a puddle one tile behind you. Landing adds 1 stack of Slowed.','Cleanse':'Only drawn while Slowed'}
+ const effects={...itemEffects,Bubble:bubbleDescription(online?.board??selectedBoard),'Catch up':'+5 tiles for the bottom three','Honey':items.Honey,'Cleanse':'Only drawn while Slowed'}
  panel.innerHTML=`<div class=bar><h2 id=settingsTitle>Item settings</h2><button class=plain id=cancelRules>Cancel</button></div>
  <label class=masterRule>Enable items <input class=switch id=enableItems type=checkbox role=switch ${rules.enabled?'checked':''}></label>
  <div class=bar><small id=enabledCount aria-live=polite></small><button class=plain id=selectAll>Select all</button></div>
@@ -3462,7 +3446,7 @@ function onlineItem(i,button){
  if(!online.connected||!item||button.disabled)return
  delete online.itemNotice
  button.disabled=true
- transmit({type:'item',index:i,item,itemId:shown.itemIds[i],origin:positionalItem(item)?(shown.moveTo??shown.x):undefined,targetId:item==='Slow Leader'?game.active()[0].id:undefined})
+ transmit({type:'item',index:i,item,itemId:shown.itemIds[i],origin:positionalItem(item)?(shown.moveTo??shown.x):undefined})
 }
 document.addEventListener('visibilitychange',()=>{
  if(!online){if(!document.hidden)refreshPicks();return}
@@ -3575,10 +3559,10 @@ const mudIcon=`<svg class="mudIcon" aria-hidden="true" viewBox="0 0 44 40" fill=
 function tileFace(x,t){
  if(x===0)return 'Start'
  if(t?.to!==undefined)return ''
- return t==='mud'?mudIcon:t==='box'?giftIcon:t==='slowed'?slowedHalo():t?movementNumber(t):''
+ return t==='mud'?mudIcon:t==='box'?giftIcon:t?movementNumber(t):''
 }
 function boardFace(x,t){
- const label=t==='mud'?'Mud':t==='box'?'Item':t==='slowed'?'Slowed':''
+ const label=t==='mud'?'Mud':t==='box'?'Item':''
  return tileFace(x,t)+(label?'<em>'+label+'</em>':'')
 }
 function connector(x){
@@ -3619,7 +3603,7 @@ function openLevel(board,edit){
  const observer=new ResizeObserver(()=>drawLinks(grid,draft))
  observer.observe(grid)
  panel.addEventListener('close',()=>observer.disconnect(),{once:true})
- const effects=[['Regular',null],['+1',1],['+2',2],['+3',3],['−1',-1],['−2',-2],['−3',-3],['Mud','mud'],['Slowed','slowed'],['Item box','box'],['Ladder','ladder'],['Snake','snake']]
+ const effects=[['Regular',null],['+1',1],['+2',2],['+3',3],['−1',-1],['−2',-2],['−3',-3],['Mud','mud'],['Item box','box'],['Ladder','ladder'],['Snake','snake']]
  function allowed(x,type=placing){
   return validLink(selected,x,circuit)&&(type==='ladder'?x>selected:x<selected)
  }
@@ -3772,7 +3756,7 @@ function rideLink(step,old){
  token.animate(keys,{duration:1240,delay:120,fill:'backwards'})
 }
 
-const itemEffects={Feather:'+1 tile',Backstep:'−1 tile',Reroll:items.Reroll,'Grounded':'Block pushes and pulls until your next turn','Boost':'+3 tiles','Power up':'+1 movement on your next 3 turns','Honey':'Drop Honey one tile behind you','Cleanse':'Clear Slowed','Slow Leader':'Leader −3','Catch up':'+5 tiles'}
+const itemEffects={Feather:'+1 tile',Backstep:'−1 tile',Reroll:items.Reroll,'Grounded':'Block pushes and pulls until your next turn','Boost':'+3 tiles','Power up':'+1 movement on your next 3 turns','Honey':'Drop Honey one tile behind you','Cleanse':'Clear Slowed','Catch up':'+5 tiles'}
 const signedMove=v=>(v>0?'+':'−')+Math.abs(v)
 function movementNumber(n){
  return `<i class="moveValue ${n<0?'backward':'forward'}">${signedMove(n)}</i>`
@@ -3786,11 +3770,6 @@ function doubleBadge(n){
 function changeMarkup(p,n,result=modifier(p,n)){
  if(result===n)return movementNumber(n)
  return '<span class="doubleMath">'+signedMove(n)+' '+doubleBadge(n)+' = '+movementNumber(result)+'</span>'
-}
-function leaderPreview(target,user){
- const name=target.id===user.id?'Hits YOU':'Hits '+target.name
- if(target.bubble)return name+' · Pops Bubble instead'
- return name+' · '+(target.slowed>=maxSlowStacks?'Already Slowed':signedMove(-maxSlowStacks)+' next move')
 }
 function bubbleDescription(board){
  const snake=Object.entries(board).some(([x,t])=>t?.to<Number(x))
@@ -3821,7 +3800,6 @@ const itemArt={
  'Power up':['#c6abff','<path fill="#fff9db" d="M6 23 24 5l18 18H31v15H17V23Z"/><path d="M18 43h12"/>'],
  'Catch up':['#75dafa','<path fill="#ffbd36" d="M15 25 5 42l17-8Z"/><path fill="#ff7959" d="m18 18-10 2-5 10 15-2m12 2-2 10-10 5 2-14"/><path fill="#fffbe3" d="M12 26Q25 5 43 5q-1 19-21 31Z"/><circle fill="#73d8fa" cx="31" cy="17" r="5"/>'],
  'Honey':['#ffe396','<path fill="#ffac19" d="M16 12h16l3 6q8 6 6 17-2 9-17 9T7 35q-2-11 6-17Z"/><path fill="#bc7033" d="M13 6h22v7H13z"/><path fill="#ffdf48" d="M14 13h20l3 7q-3 5-7 1v7a4 4 0 0 1-8 0v-8q-7 7-11 0Z"/><path fill="none" stroke="#fff2ad" d="M13 28q-1 7 5 9"/>'],
- 'Slow Leader':['#b6a3ff','<path fill="#ffdd42" d="M4 13 15 21 24 9l9 12 11-8-6 22H10Z"/><path fill="#fffdf2" d="m25 13-7 14h6l-4 16 13-21h-7l5-9Z"/>'],
  'Cleanse':['#80ecd1','<path fill="#fffdf1" d="M24 4Q10 21 10 29a14 14 0 0 0 28 0Q38 21 24 4Z"/><path fill="#ffde47" d="m36 4 2 8 7 2-7 3-2 7-3-7-7-3 7-2Z"/><path d="m17 29 5 5 9-10" fill="none"/>']
 }
 function itemIcon(item){
@@ -4038,7 +4016,7 @@ function nextFrame(){
  const item=kind==='honey'?'Honey':kind==='clear'?'Cleanse':kind==='item'?frame.item:null
  if(item){
   const p=player(id??frame.targets[0])
-  const effect=item==='Slow Leader'?player(frame.targets[0]).name+' · '+(frame.shielded?'Bubble popped':signedMove(-maxSlowStacks)+' next move'):itemSummary(item,p,changeMarkup)
+  const effect=itemSummary(item,p,changeMarkup)
   if(p===me&&positionalItem(item))highlightOrigin(p.x)
   itemChain.push({p,item,effect})
   revealItem($('itemStage'),itemChain)
@@ -4115,7 +4093,7 @@ function nextFrame(){
   impact(target,'#cd93ff',lift?280:90,10,lift)
   const hit=player(frame.targets[0])
   const source=frame.sourceId===undefined?effectText(frame.source):(frame.sourceId===me.id?'Your':player(frame.sourceId).name+'’s')+' '+frame.source
-  announce(`<div class="badge slowedNotice">${face(hit)}<div><small>${frame.source?.startsWith('Tile ')?'Tile effect':frame.source==='Sting'?'Ability':'Item'}</small><div>${hit.id===me.id?'You’re':hit.name+' is'} ${slowedTerm} · ${source}</div><div>${slowedHalo(false,hit.slowed)} ${signedMove(-hit.slowed)} next move</div></div></div>`)
+  announce(`<div class="badge slowedNotice">${face(hit)}<div><small>${frame.source?.startsWith('Tile ')?'Tile effect':frame.source==='Sting'?'Ability':'Item'}</small><div>${hit.id===me.id?'You’re':hit.name+' is'} ${slowedTerm} · ${source}</div><div>${slowedHalo()} ${signedMove(-hit.slowed)} next move</div></div></div>`)
   break
  default:
   announce(`<div class=badge>${msg}</div>`)
@@ -4181,14 +4159,12 @@ function previewRace(isolated=false){
  nextFrame()
 }
 
-function slowedHalo(moving=false,stacks=3){
- return `<i class="${moving?'slowedHalo':'slowedSymbol'}" aria-hidden="true"><svg viewBox="0 0 48 44">
+function slowedHalo(moving=false){
+ return `<i class="${moving?'slowedHalo':'slowedSymbol'}" aria-hidden="true"><svg viewBox="0 0 40 40">
   <g fill="#914bc7" stroke="#411863" stroke-width="2.6" stroke-linejoin="round">
    <path d="M3 3l17 8 17-8v10l-17 8-17-8Z"/>
    <path d="M3 18l17 8 17-8v10l-17 8-17-8Z"/>
   </g>
-  <circle cx="36" cy="32" r="12" fill="#411863"/>
-  <text x="36" y="39.5" text-anchor="middle" fill="white" style="font:900 21px system-ui;letter-spacing:0">${stacks}</text>
  </svg></i>`
 }
 // Roll and movement modifiers resolve in their existing frames, without a skill pause.
@@ -4267,7 +4243,7 @@ function piece(p){
  const hasSlowed=p.slowed&&!p.place
  const grounded=p.grounded&&!p.place
  const label=p.name+(p.id===me.id?' (you)':'')+(hasBubble(p)?' · Bubble active':'')+(grounded?' · Grounded':'')+(hasSlowed?' · Slowed · −'+p.slowed+' next move':'')
- return `<span data-id="${p.id}" class="piece ${activeSkill?'abilitySource':''} ${casting?'casting':''} ${frame?.ids?.includes(p.id)?'moving':''} ${p.id===me.id?'mine':''} ${selected?'target':''}" title="${label}" aria-label="${label}">${face(p,true)}${grounded?itemIcon('Grounded'):''}${hasSlowed?slowedHalo(true,p.slowed):''}</span>`
+ return `<span data-id="${p.id}" class="piece ${activeSkill?'abilitySource':''} ${casting?'casting':''} ${frame?.ids?.includes(p.id)?'moving':''} ${p.id===me.id?'mine':''} ${selected?'target':''}" title="${label}" aria-label="${label}">${face(p,true)}${grounded?itemIcon('Grounded'):''}${hasSlowed?slowedHalo(true):''}</span>`
 }
 function focusLine(ps,actor,done){
  // The die, item and skill overlays already identify their own actions.
@@ -4478,7 +4454,7 @@ function statusIcons(q){
  function add(label,icon,help){
   icons.push(`<button type=button class=statusHelp aria-label="${label}" aria-controls="effectHelp" aria-expanded=false data-help="${help}">${icon}</button>`)
  }
- if(q.slowed)add('Slowed −'+q.slowed,slowedHalo(false,q.slowed),slowedHelp())
+ if(q.slowed)add('Slowed −'+q.slowed,slowedHalo(),slowedHelp())
  if(q.bubble)add('Bubble',itemIcon('Bubble'),bubbleDescription(game.board))
  if(q.reroll)add('Reroll',itemIcon('Reroll'),items.Reroll)
  if(q.grounded)add('Grounded',itemIcon('Grounded'),items.Grounded)
@@ -4613,9 +4589,9 @@ function landingLabel(user,distance){
  if(user.x+distance>=game.finish)return 'Finish'
  const t=game.tile(x)
  let effect=''
- if(t==='mud')effect=game.puddles.includes(x)?'Mud + Honey −3':'Mud −2'
- else if(t==='slowed')effect='Slowed −3'
- else if(game.puddles.includes(x))effect='Honey −1'
+ const honey=honeyCount(game.puddles,x)
+ if(t==='mud')effect=honey?'Mud + Honey −'+(mudPenalty+honey):'Mud −2'
+ else if(honey)effect='Honey −'+honey
  else if(t==='box'&&!user.bag?.length)effect='Item box'
  else if(t?.to!==undefined)effect=t.to>x?'Ladder':'Snake'
  else if(typeof t==='number')effect=signedMove(t)
@@ -4670,18 +4646,16 @@ function renderItemSlot(user){
  slot.hidden=!user.bag||!!user.place||game.over||!!demo
  if(slot.hidden)return
  const item=user.bag[0]
- const leader=item==='Slow Leader'?game.active()[0]:null
  const locked=item==='Bubble'&&user.bubble||item==='Reroll'&&user.reroll||item==='Cleanse'&&!user.slowed||item==='Grounded'&&user.grounded
  const disabled=!item||locked||!!me.pendingItem||!!online&&!online.connected
  const summary=!item?'':locked?(item==='Cleanse'?'Use when Slowed':'Already active'):
-  item==='Honey'?'Drop Honey one tile behind you. Landing adds 1 stack of '+slowedTerm+'.':
-  leader?leaderPreview(leader,user):itemSummary(item,user,changeMarkup)
- const copy=`<b><span class=itemLabel>Item:</span> ${item?effectText(item):'Empty'}</b> <span>${leader?face(leader):''}${item==='Bubble'||item==='Cleanse'?effectText(summary):summary}</span>`
+  item==='Honey'?items.Honey:
+  itemSummary(item,user,changeMarkup)
+ const copy=`<b><span class=itemLabel>Item:</span> ${item?effectText(item):'Empty'}</b> <span>${item==='Bubble'||item==='Cleanse'?effectText(summary):summary}</span>`
  if(detail.dataset.copy!==copy){
   detail.innerHTML=copy
   detail.dataset.copy=copy
  }
- slot.classList.toggle('selfHit',leader?.id===user.id)
  button.title=item?itemDescription(item,user):'Empty item slot'
  if(button.dataset.item!==(item||'')){
   button.dataset.item=item||''
@@ -4754,10 +4728,10 @@ function previewFinish(){
  }
  nextFrame()
 }
-const puddleIcon=`<svg class="puddle" viewBox="0 0 48 48" stroke="#57360e" stroke-width="3" stroke-linejoin="round" aria-hidden="true"><path fill="#ffb013" d="M3 33q0-6 10-8 4-4 11-2 6-3 12 2 10 1 9 9-2 6-13 5-7 6-16 1Q3 41 3 33Z"/><path fill="#ffdd43" d="M24 3Q13 17 14 22a10 10 0 0 0 20 0Q35 17 24 3Z"/><path stroke="#fff9c3" stroke-linecap="round" d="M20 19l-1 4M9 32l5-2"/></svg>`
+const honeyCoating=`<span class="honeyCoating"><svg aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 64 29"><path d="M-2-2H66V11Q61 10 58 14V21A5 5 0 0 1 48 21V14C48 10 40 13 38 9C35 5 30 7 28 10A4 4 0 0 1 20 9Q19 5 15 5H-2Z" fill="#ffb000" stroke="#844009" stroke-width="1.7"/><path d="M8 2H53Q58 2 58 6M51 16V20" stroke="#fff4ac" stroke-width="2.7" stroke-linecap="round" fill="none"/></svg></span>`
 function puddleLabel(count){return count===1?'Honey puddle':count+' Honey puddles'}
 function puddleStack(count){
- return count?puddleIcon+(count>1?'<span class="puddleCount" aria-hidden="true">×'+count+'</span>':''):''
+ return count?honeyCoating+(count>1?'<span class="puddleCount" aria-hidden="true">×'+count+'</span>':''):''
 }
 function honeyCue(f){
  announce(f.kind==='honey'?'':f.msg)
@@ -4767,30 +4741,16 @@ function honeyCue(f){
  if(f.kind==='honey')return
  f.time=1.05
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
- const origin=tile(f.from).querySelector('[data-id="'+f.id+'"]')||tile(f.from)
- const a=origin.getBoundingClientRect()
- // Animate in board coordinates so the arc stays attached when the page scrolls.
- const puddle=target.querySelector('.puddle')
+ const coating=target.querySelector('.honeyCoating svg')
+ if(!coating)return
+ coating.animate([
+  {transform:f.count>1?'scaleY(1)':'scale(.15,0)'},
+  {transform:'scaleY(1.18)',offset:.7},
+  {transform:'scaleY(1)'}
+ ],{duration:620,easing:'ease-out'})
  const badge=target.querySelector('.puddleCount')
- if(badge){
-  // Keep the previous stack visible until the new puddle touches down.
-  puddle.insertAdjacentHTML('afterend',puddleStack(f.count-1))
-  for(const old of target.querySelectorAll('.puddle:not(.inFlight),.puddleCount')){
-   if(old!==puddle&&old!==badge)old.animate([{opacity:1},{opacity:0}],{delay:630,duration:1,fill:'forwards'})
-  }
-  badge.animate([{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'scale(1.35)'},{opacity:1,transform:'none'}],{delay:630,duration:260,fill:'backwards'})
- }
- puddle.classList.add('inFlight')
- target.style.zIndex=6
- const b=puddle.getBoundingClientRect()
- const dx=a.left+a.width/2-b.left-b.width/2,dy=a.top+a.height/2-b.top-b.height/2
- const height=38
- const poses=Array.from({length:13},(_,i)=>{
-  const t=i/12,arc=4*t*(1-t)
-  return {transform:`translate(${dx*(1-t)}px,${dy*(1-t)-height*arc}px) rotate(${(t-1)*360}deg) scale(${1+arc*.55})`}
- })
- poses.push({transform:'scale(1.25,.74)'},{transform:'none'})
- puddle.animate(poses,{duration:740,fill:'forwards'})
+ badge?.animate([{transform:'scale(.6)'},{transform:'scale(1.25)'},{transform:'none'}],{duration:270,delay:330})
+
 }
 
 let lastTurn=null
@@ -5143,7 +5103,6 @@ function tileDetails(x,t,board=game.board,itemsOn=game.itemPool.length){
  if(!laps&&x===finishTile)return ['Finish','Reach this tile to finish the race.']
  if(t==='box')return ['Item box','Pass or land here in either direction to collect an item if your slot is empty.']
  if(t==='mud')return ['Mud',mudHelp]
- if(t==='slowed')return ['Slowed −3','Landing adds 3 stacks. '+slowedHelp()]
  if(typeof t==='number'){
   const n=Math.abs(t),direction=t>0?'forward':'back'
   const box=itemsOn&&board[x+t]==='box'?' Collect an item there if your slot is empty.':''
@@ -5164,11 +5123,11 @@ function showTileInfo(x){
  const doubled=typeof t==='number'&&me.character===6
  const puddle=(frame?.puddles||game.puddles).filter(n=>n===x).length
  const honeyOnly=puddle&&!t&&x!==0
- const [title,help]=honeyOnly?[puddleLabel(puddle),'Landing adds 1 stack of Slowed and clears one puddle.']:tileDetails(x,doubled?modifier(me,t):t)
+ const [title,help]=honeyOnly?[puddleLabel(puddle),honeyHelp(puddle)]:tileDetails(x,doubled?modifier(me,t):t)
  if(selectedTile!==x||info.dataset.puddle!==String(puddle)){
-  const symbol=honeyOnly?puddleIcon:t&&tileFace(x,t)||(game.laps&&!x?20:x)
+  const symbol=honeyOnly?itemIcon('Honey'):t&&tileFace(x,t)||(game.laps&&!x?20:x)
   info.style.setProperty('--tileTone',getComputedStyle(tile).backgroundColor)
-  $('tileText').innerHTML=`<span class=tileBadge aria-hidden=true>${symbol}</span><div><b>Tile ${game.laps&&!x?20:x} · ${doubled?'Double Trouble · ':''}${effectText(title)}</b><p>${effectText(help)}</p>${puddle&&!honeyOnly?'<p><b>'+puddleLabel(puddle)+'</b> · Landing adds 1 stack of '+slowedTerm+' and clears one puddle.</p>':''}</div>`
+  $('tileText').innerHTML=`<span class=tileBadge aria-hidden=true>${symbol}</span><div><b>Tile ${game.laps&&!x?20:x} · ${doubled?'Double Trouble · ':''}${effectText(title)}</b><p>${effectText(help)}</p>${puddle&&!honeyOnly?'<p><b>'+puddleLabel(puddle)+'</b> · '+(t==='mud'?'Move '+(mudPenalty+puddle)+' fewer tiles in total. Landing clears all Honey.':honeyHelp(puddle))+'</p>':''}</div>`
   info.dataset.puddle=String(puddle)
  }
  const group=(frame?.players||game.players).filter(p=>game.space(p.x)===x)
@@ -5211,8 +5170,8 @@ function draw(){
   const protectedNames=group.filter(hasBubble).map(q=>q.name).join(', ')
   const puddle=(frame?.puddles||g.puddles).filter(n=>n===x).length
   const honeyOnly=puddle&&!t&&x!==0
-  const label=honeyOnly?puddleStack(puddle)+'<em>Honey</em>':g.laps&&!x?'':boardFace(x,t)
-  return `<button type=button ${cell?cell.style:''} data-x="${x}" aria-controls=tileInfo aria-expanded=false aria-label="Tile ${number} · ${tileDetails(x,t)[0]}${puddle?' · '+puddleLabel(puddle):''}${group.length?' · '+group.length+' racers.'+(protectedNames?' Bubble active · '+protectedNames+'.':'')+' Tap for details.':''}" class="tile ${honeyOnly?'honeyTile':g.laps&&!x?'flag':tileTone(x,t,g.laps)}">${cell?cell.arrow:connector(x)}<small>${number}</small><strong>${label}</strong>${honeyOnly?'':puddleStack(puddle)}<span class=pack>${group.map(piece).join('')}</span></button>`
+  const label=honeyOnly?itemIcon('Honey')+'<em>Honey</em>':g.laps&&!x?'':boardFace(x,t)
+  return `<button type=button ${cell?cell.style:''} data-x="${x}" aria-controls=tileInfo aria-expanded=false aria-label="Tile ${number} · ${tileDetails(x,t)[0]}${puddle?' · '+puddleLabel(puddle):''}${group.length?' · '+group.length+' racers.'+(protectedNames?' Bubble active · '+protectedNames+'.':'')+' Tap for details.':''}" class="tile ${honeyOnly?'honeyTile':g.laps&&!x?'flag':tileTone(x,t,g.laps)}">${cell?cell.arrow:connector(x)}<small>${number}</small><strong>${label}</strong>${puddleStack(puddle)}<span class=pack>${group.map(piece).join('')}</span></button>`
  }).join('')
  if(g.laps)$('track').insertAdjacentHTML('beforeend',`<div class=lapMeter><small>${user.place?'Finished':'Your lap'}</small><b>${Math.min(2,1+Math.floor(user.x/20))} / 2</b><span>${g.finish-user.x} tiles left</span></div>`)
  drawLinks($('track'),g.board)

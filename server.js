@@ -24,7 +24,8 @@ const server=createServer((req,res)=>{
  if(!/^\/(?:index\.html|r\/[a-z]{4}\/?)?(?:\?.*)?$/i.test(req.url))return res.writeHead(404).end()
  res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer'}).end(html)
 })
-const sockets=new WebSocketServer({server,maxPayload:4096,verifyClient:({origin,req})=>!origin||origin==='http://'+req.headers.host||origin==='https://'+req.headers.host})
+const iosOrigin='capacitor://maddash.bevsoft.com'
+const sockets=new WebSocketServer({server,maxPayload:4096,verifyClient:({origin,req})=>!origin||origin===iosOrigin||origin==='http://'+req.headers.host||origin==='https://'+req.headers.host})
 // A filled slot is public, but only its owner receives the draw and use ID.
 // Apply the same view to turn updates, animation snapshots and reconnects.
 function send(ws,msg){
@@ -403,7 +404,7 @@ function handle(ws,a){
  }else if(a.type==='item'&&a.index===0&&typeof a.item==='string'){
   const q=r.game.players.find(p=>p.id===m.id)
   const index=q.itemIds?.indexOf(a.itemId)??-1
-  if(index<0||q.place||q.pendingItem||q.bag[index]!==a.item||(a.item==='Slow Leader'&&a.targetId!==r.game.active()[0].id))return send(ws,{type:'itemRejected'})
+  if(index<0||q.place||q.pendingItem||q.bag[index]!==a.item)return send(ws,{type:'itemRejected'})
   if(positionalItem(a.item)&&a.origin!==(q.moveTo??q.x))return send(ws,{type:'itemRejected',reason:'moved'})
   if(r.playback.queueOnLanding(r.game,q,index))return send(ws,{type:'itemQueued',itemId:a.itemId})
   const action={type:'item',index,id:m.id,item:a.item}

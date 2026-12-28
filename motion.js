@@ -64,7 +64,7 @@ function nextFrame(){
  const item=kind==='honey'?'Honey':kind==='clear'?'Cleanse':kind==='item'?frame.item:null
  if(item){
   const p=player(id??frame.targets[0])
-  const effect=item==='Slow Leader'?player(frame.targets[0]).name+' · '+(frame.shielded?'Bubble popped':signedMove(-maxSlowStacks)+' next move'):itemSummary(item,p,changeMarkup)
+  const effect=itemSummary(item,p,changeMarkup)
   if(p===me&&positionalItem(item))highlightOrigin(p.x)
   itemChain.push({p,item,effect})
   revealItem($('itemStage'),itemChain)
@@ -141,7 +141,7 @@ function nextFrame(){
   impact(target,'#cd93ff',lift?280:90,10,lift)
   const hit=player(frame.targets[0])
   const source=frame.sourceId===undefined?effectText(frame.source):(frame.sourceId===me.id?'Your':player(frame.sourceId).name+'’s')+' '+frame.source
-  announce(`<div class="badge slowedNotice">${face(hit)}<div><small>${frame.source?.startsWith('Tile ')?'Tile effect':frame.source==='Sting'?'Ability':'Item'}</small><div>${hit.id===me.id?'You’re':hit.name+' is'} ${slowedTerm} · ${source}</div><div>${slowedHalo(false,hit.slowed)} ${signedMove(-hit.slowed)} next move</div></div></div>`)
+  announce(`<div class="badge slowedNotice">${face(hit)}<div><small>${frame.source?.startsWith('Tile ')?'Tile effect':frame.source==='Sting'?'Ability':'Item'}</small><div>${hit.id===me.id?'You’re':hit.name+' is'} ${slowedTerm} · ${source}</div><div>${slowedHalo()} ${signedMove(-hit.slowed)} next move</div></div></div>`)
   break
  default:
   announce(`<div class=badge>${msg}</div>`)
@@ -207,14 +207,12 @@ function previewRace(isolated=false){
  nextFrame()
 }
 
-function slowedHalo(moving=false,stacks=3){
- return `<i class="${moving?'slowedHalo':'slowedSymbol'}" aria-hidden="true"><svg viewBox="0 0 48 44">
+function slowedHalo(moving=false){
+ return `<i class="${moving?'slowedHalo':'slowedSymbol'}" aria-hidden="true"><svg viewBox="0 0 40 40">
   <g fill="#914bc7" stroke="#411863" stroke-width="2.6" stroke-linejoin="round">
    <path d="M3 3l17 8 17-8v10l-17 8-17-8Z"/>
    <path d="M3 18l17 8 17-8v10l-17 8-17-8Z"/>
   </g>
-  <circle cx="36" cy="32" r="12" fill="#411863"/>
-  <text x="36" y="39.5" text-anchor="middle" fill="white" style="font:900 21px system-ui;letter-spacing:0">${stacks}</text>
  </svg></i>`
 }
 // Roll and movement modifiers resolve in their existing frames, without a skill pause.
@@ -293,7 +291,7 @@ function piece(p){
  const hasSlowed=p.slowed&&!p.place
  const grounded=p.grounded&&!p.place
  const label=p.name+(p.id===me.id?' (you)':'')+(hasBubble(p)?' · Bubble active':'')+(grounded?' · Grounded':'')+(hasSlowed?' · Slowed · −'+p.slowed+' next move':'')
- return `<span data-id="${p.id}" class="piece ${activeSkill?'abilitySource':''} ${casting?'casting':''} ${frame?.ids?.includes(p.id)?'moving':''} ${p.id===me.id?'mine':''} ${selected?'target':''}" title="${label}" aria-label="${label}">${face(p,true)}${grounded?itemIcon('Grounded'):''}${hasSlowed?slowedHalo(true,p.slowed):''}</span>`
+ return `<span data-id="${p.id}" class="piece ${activeSkill?'abilitySource':''} ${casting?'casting':''} ${frame?.ids?.includes(p.id)?'moving':''} ${p.id===me.id?'mine':''} ${selected?'target':''}" title="${label}" aria-label="${label}">${face(p,true)}${grounded?itemIcon('Grounded'):''}${hasSlowed?slowedHalo(true):''}</span>`
 }
 function focusLine(ps,actor,done){
  // The die, item and skill overlays already identify their own actions.
@@ -504,7 +502,7 @@ function statusIcons(q){
  function add(label,icon,help){
   icons.push(`<button type=button class=statusHelp aria-label="${label}" aria-controls="effectHelp" aria-expanded=false data-help="${help}">${icon}</button>`)
  }
- if(q.slowed)add('Slowed −'+q.slowed,slowedHalo(false,q.slowed),slowedHelp())
+ if(q.slowed)add('Slowed −'+q.slowed,slowedHalo(),slowedHelp())
  if(q.bubble)add('Bubble',itemIcon('Bubble'),bubbleDescription(game.board))
  if(q.reroll)add('Reroll',itemIcon('Reroll'),items.Reroll)
  if(q.grounded)add('Grounded',itemIcon('Grounded'),items.Grounded)
@@ -639,9 +637,9 @@ function landingLabel(user,distance){
  if(user.x+distance>=game.finish)return 'Finish'
  const t=game.tile(x)
  let effect=''
- if(t==='mud')effect=game.puddles.includes(x)?'Mud + Honey −3':'Mud −2'
- else if(t==='slowed')effect='Slowed −3'
- else if(game.puddles.includes(x))effect='Honey −1'
+ const honey=honeyCount(game.puddles,x)
+ if(t==='mud')effect=honey?'Mud + Honey −'+(mudPenalty+honey):'Mud −2'
+ else if(honey)effect='Honey −'+honey
  else if(t==='box'&&!user.bag?.length)effect='Item box'
  else if(t?.to!==undefined)effect=t.to>x?'Ladder':'Snake'
  else if(typeof t==='number')effect=signedMove(t)
@@ -696,18 +694,16 @@ function renderItemSlot(user){
  slot.hidden=!user.bag||!!user.place||game.over||!!demo
  if(slot.hidden)return
  const item=user.bag[0]
- const leader=item==='Slow Leader'?game.active()[0]:null
  const locked=item==='Bubble'&&user.bubble||item==='Reroll'&&user.reroll||item==='Cleanse'&&!user.slowed||item==='Grounded'&&user.grounded
  const disabled=!item||locked||!!me.pendingItem||!!online&&!online.connected
  const summary=!item?'':locked?(item==='Cleanse'?'Use when Slowed':'Already active'):
-  item==='Honey'?'Drop Honey one tile behind you. Landing adds 1 stack of '+slowedTerm+'.':
-  leader?leaderPreview(leader,user):itemSummary(item,user,changeMarkup)
- const copy=`<b><span class=itemLabel>Item:</span> ${item?effectText(item):'Empty'}</b> <span>${leader?face(leader):''}${item==='Bubble'||item==='Cleanse'?effectText(summary):summary}</span>`
+  item==='Honey'?items.Honey:
+  itemSummary(item,user,changeMarkup)
+ const copy=`<b><span class=itemLabel>Item:</span> ${item?effectText(item):'Empty'}</b> <span>${item==='Bubble'||item==='Cleanse'?effectText(summary):summary}</span>`
  if(detail.dataset.copy!==copy){
   detail.innerHTML=copy
   detail.dataset.copy=copy
  }
- slot.classList.toggle('selfHit',leader?.id===user.id)
  button.title=item?itemDescription(item,user):'Empty item slot'
  if(button.dataset.item!==(item||'')){
   button.dataset.item=item||''
@@ -780,10 +776,10 @@ function previewFinish(){
  }
  nextFrame()
 }
-const puddleIcon=`<svg class="puddle" viewBox="0 0 48 48" stroke="#57360e" stroke-width="3" stroke-linejoin="round" aria-hidden="true"><path fill="#ffb013" d="M3 33q0-6 10-8 4-4 11-2 6-3 12 2 10 1 9 9-2 6-13 5-7 6-16 1Q3 41 3 33Z"/><path fill="#ffdd43" d="M24 3Q13 17 14 22a10 10 0 0 0 20 0Q35 17 24 3Z"/><path stroke="#fff9c3" stroke-linecap="round" d="M20 19l-1 4M9 32l5-2"/></svg>`
+const honeyCoating=`<span class="honeyCoating"><svg aria-hidden="true" preserveAspectRatio="none" viewBox="0 0 64 29"><path d="M-2-2H66V11Q61 10 58 14V21A5 5 0 0 1 48 21V14C48 10 40 13 38 9C35 5 30 7 28 10A4 4 0 0 1 20 9Q19 5 15 5H-2Z" fill="#ffb000" stroke="#844009" stroke-width="1.7"/><path d="M8 2H53Q58 2 58 6M51 16V20" stroke="#fff4ac" stroke-width="2.7" stroke-linecap="round" fill="none"/></svg></span>`
 function puddleLabel(count){return count===1?'Honey puddle':count+' Honey puddles'}
 function puddleStack(count){
- return count?puddleIcon+(count>1?'<span class="puddleCount" aria-hidden="true">×'+count+'</span>':''):''
+ return count?honeyCoating+(count>1?'<span class="puddleCount" aria-hidden="true">×'+count+'</span>':''):''
 }
 function honeyCue(f){
  announce(f.kind==='honey'?'':f.msg)
@@ -793,30 +789,16 @@ function honeyCue(f){
  if(f.kind==='honey')return
  f.time=1.05
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
- const origin=tile(f.from).querySelector('[data-id="'+f.id+'"]')||tile(f.from)
- const a=origin.getBoundingClientRect()
- // Animate in board coordinates so the arc stays attached when the page scrolls.
- const puddle=target.querySelector('.puddle')
+ const coating=target.querySelector('.honeyCoating svg')
+ if(!coating)return
+ coating.animate([
+  {transform:f.count>1?'scaleY(1)':'scale(.15,0)'},
+  {transform:'scaleY(1.18)',offset:.7},
+  {transform:'scaleY(1)'}
+ ],{duration:620,easing:'ease-out'})
  const badge=target.querySelector('.puddleCount')
- if(badge){
-  // Keep the previous stack visible until the new puddle touches down.
-  puddle.insertAdjacentHTML('afterend',puddleStack(f.count-1))
-  for(const old of target.querySelectorAll('.puddle:not(.inFlight),.puddleCount')){
-   if(old!==puddle&&old!==badge)old.animate([{opacity:1},{opacity:0}],{delay:630,duration:1,fill:'forwards'})
-  }
-  badge.animate([{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'scale(1.35)'},{opacity:1,transform:'none'}],{delay:630,duration:260,fill:'backwards'})
- }
- puddle.classList.add('inFlight')
- target.style.zIndex=6
- const b=puddle.getBoundingClientRect()
- const dx=a.left+a.width/2-b.left-b.width/2,dy=a.top+a.height/2-b.top-b.height/2
- const height=38
- const poses=Array.from({length:13},(_,i)=>{
-  const t=i/12,arc=4*t*(1-t)
-  return {transform:`translate(${dx*(1-t)}px,${dy*(1-t)-height*arc}px) rotate(${(t-1)*360}deg) scale(${1+arc*.55})`}
- })
- poses.push({transform:'scale(1.25,.74)'},{transform:'none'})
- puddle.animate(poses,{duration:740,fill:'forwards'})
+ badge?.animate([{transform:'scale(.6)'},{transform:'scale(1.25)'},{transform:'none'}],{duration:270,delay:330})
+
 }
 
 let lastTurn=null

@@ -7,7 +7,7 @@ function browseItems(){
   ['Movement',['Feather','Backstep','Boost','Catch up']],
   ['Your rolls',['Power up','Reroll']],
   ['Defence',['Bubble','Grounded','Cleanse']],
-  ['Disruption',['Slow Leader','Honey']]
+  ['Disruption',['Honey']]
  ]
  const selected={character:picked}
  const disabled=n=>modeId!==2&&(!createItems.enabled||!createItems.selected.includes(n))
@@ -68,7 +68,7 @@ function rules(tour=false){
    return `<span class="tile tourTile ${tone}" aria-hidden="true"><small>${x}</small>${link}<strong>${boardFace(x,t)}</strong></span>`
   }
   const effects=[]
-  for(const type of ['up','down','mud','slowed','ladder','snake']){
+  for(const type of ['up','down','mud','ladder','snake']){
    const matches=tiles.filter(x=>tileTone(x,examples[x],laps)===type)
    if(!matches.length)continue
    const x=matches.find(x=>Math.abs(examples[x])===2)??matches[0],t=examples[x]
@@ -77,7 +77,6 @@ function rules(tour=false){
     const n=modifier(racer,Math.abs(t))
     copy=`Move ${t>0?'forward':'back'} ${n} tile${n===1?'':'s'}.`
    }else if(type==='mud')copy=effectText(mudHelp)
-   else if(tileSlowStacks(type))copy='Adds '+tileSlowStacks(type)+' stacks of '+slowedTerm+'. Move '+tileSlowStacks(type)+' fewer tiles next turn.'
    else copy=type==='ladder'?'Climb the ladder.':'Slide down the snake.'
    effects.push(row(preview(x),copy))
   }
@@ -112,7 +111,6 @@ function rules(tour=false){
  <p>Land on a tile at the end of any move to trigger it. Follow the yellow path to your destination. A bonus move can trigger another tile.${character===5?' Leap Frog skips landing effects when you leap. Boxes and puddles still work.':''}</p>
  <div class=tilePair>${guideRow(tile('up','+2'),'Forward',distances+' tiles')}${guideRow(tile('down','−2'),'Back',distances+' tiles')}</div>
  ${!unknown&&Object.values(board).includes('mud')?guideRow(tile('mud',mudIcon),'Mud',effectText(mudHelp)):''}
- ${guideRow(tile('purple',slowedHalo()),slowedTerm+' −3','Landing adds 3 stacks. '+slowedHelp())}
  ${enabled?guideRow(tile('gold',giftIcon),unknown?'If items are on':'Items · Use on any turn','Pass or land on a box in either direction to collect one item. Tap on any turn. Honey and movement items activate when you finish moving. Use it before collecting another. A gift beside a racer means they’re holding an item.') :''}
  ${guideRow(tile('check','<svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 22V3h14l-4 5 4 5H5"/></svg>'),gauntlet?'Round finish':'Race finish',gauntlet?finish:finish.replaceAll('round ends','race ends').replaceAll('the round','the race'))}
  <details><summary>Your ability · ${abilities[character]}</summary>${hero(character)}</details>
@@ -122,7 +120,7 @@ function rules(tour=false){
  <details><summary>Special rules</summary>
  <p>Tap a tile or racer for details. Tap a crowd to pick a racer.</p>
  ${unknown||Object.values(board).some(t=>t?.to!==undefined)?'<p>Snakes and ladders skip straight to their destination. Landing effects still apply.</p>':''}
- <p>Landing on the same tile twice ends the chain. ${slowedTerm} stacks up to 3.</p>
+ <p>Landing on the same tile twice ends the chain.</p>
  ${enabled?'<p>Item boxes stay active. Items reset each round. Grounded blocks a push or pull if you use it before it moves you.</p>':''}
  </details>`
  guide.showModal()

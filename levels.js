@@ -38,10 +38,10 @@ const mudIcon=`<svg class="mudIcon" aria-hidden="true" viewBox="0 0 44 40" fill=
 function tileFace(x,t){
  if(x===0)return 'Start'
  if(t?.to!==undefined)return ''
- return t==='mud'?mudIcon:t==='box'?giftIcon:t==='slowed'?slowedHalo():t?movementNumber(t):''
+ return t==='mud'?mudIcon:t==='box'?giftIcon:t?movementNumber(t):''
 }
 function boardFace(x,t){
- const label=t==='mud'?'Mud':t==='box'?'Item':t==='slowed'?'Slowed':''
+ const label=t==='mud'?'Mud':t==='box'?'Item':''
  return tileFace(x,t)+(label?'<em>'+label+'</em>':'')
 }
 function connector(x){
@@ -82,7 +82,7 @@ function openLevel(board,edit){
  const observer=new ResizeObserver(()=>drawLinks(grid,draft))
  observer.observe(grid)
  panel.addEventListener('close',()=>observer.disconnect(),{once:true})
- const effects=[['Regular',null],['+1',1],['+2',2],['+3',3],['−1',-1],['−2',-2],['−3',-3],['Mud','mud'],['Slowed','slowed'],['Item box','box'],['Ladder','ladder'],['Snake','snake']]
+ const effects=[['Regular',null],['+1',1],['+2',2],['+3',3],['−1',-1],['−2',-2],['−3',-3],['Mud','mud'],['Item box','box'],['Ladder','ladder'],['Snake','snake']]
  function allowed(x,type=placing){
   return validLink(selected,x,circuit)&&(type==='ladder'?x>selected:x<selected)
  }

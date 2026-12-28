@@ -5,7 +5,7 @@ let g=make(),[a,b,c,d,e,f]=g.players
 assert.deepEqual(g.players.map(p=>points(6,p.i+1)),[10,7,5,3,2,1])
 a.x=4;g.move(a,-2);assert.equal(a.x,4)
 b.x=8;g.move(f,11);assert.equal(f.x,12) // Back to Dog, leap to 9, then take the +3.
-g.move(c,7);assert(c.slowed);g.turn=2;g.play(4);assert(!c.slowed);assert.equal(c.x,8)
+g.move(c,7);assert(c.slowed);g.turn=2;g.play(3);assert(!c.slowed);assert.equal(c.x,8)
 g.move(b,12);g.move(d,25);assert.equal(g.finished,2)
 g.move(e,20);assert(g.over)
 assert.deepEqual(g.standings().map(p=>p.score),[10,7,5,3,2,1])
@@ -73,17 +73,17 @@ assert.deepEqual(demo.players.map(p=>p.x),[4,4,8,12,15,16])
 assert(demo.players[5].slowed)
 // Forced movement leaves Slowed pending until the next turn move.
 const status=[]
-const race=new Race([1,2,3],()=>0,(_,info)=>status.push([info?.kind,race.players[0].slowed]))
+const race=new Race([1,2,3],()=>0,(_,info)=>status.push([info?.kind,race.players[0].slowed]),undefined,{7:'mud'})
 const racer=race.current
 race.move(racer,7)
 race.move(racer,1)
 assert(racer.slowed)
 status.length=0
 race.play(5)
-assert.deepEqual(status.filter(([kind])=>kind==='hop'),[['hop',0],['hop',0]])
-assert.equal(racer.stats.dizzyLoss,3)
+assert.deepEqual(status.filter(([kind])=>kind==='hop'),[['hop',0],['hop',0],['hop',0]])
+assert.equal(racer.stats.dizzyLoss,2)
 assert(!racer.slowed)
-assert.equal(racer.x,10)
+assert.equal(racer.x,11)
 // The die stays raw for awards. Apply bonuses first and clamp the move,
 // including fixed moves, without changing any subsequent board effects.
 for(const [character,die,power,base,expected] of [
@@ -608,31 +608,30 @@ for(const character of [0,4]){
  assert.equal(frames.at(-1).count,2)
  r.players[1].x=1
  r.land(r.players[1],new Set())
- assert(r.players[1].slowed)
- assert.deepEqual(r.puddles,[1])
+ assert.equal(r.players[1].slowed,2)
+ assert.deepEqual(r.puddles,[])
  r.current.x=1
  r.dropHoney(r.current)
  r.dropHoney(r.players[1])
- assert.deepEqual(r.puddles,[1,0,0])
+ assert.deepEqual(r.puddles,[0,0])
  r.players[1].x=0
  r.land(r.players[1],new Set())
- assert.equal(frames.at(-1).sourceId,r.current.id)
+ assert.equal(frames.at(-1).source,'Honey ×2')
+ assert.equal(frames.at(-1).sourceId,undefined)
+ assert.equal(r.players[1].slowed,4)
+ assert.deepEqual(r.puddles,[])
+ const count=frames.length
  r.land(r.players[1],new Set())
- assert.equal(frames.at(-1).sourceId,r.players[1].id)
- assert.deepEqual(r.puddles,[1])
+ assert.equal(frames.length,count)
 }
 {
  const fs=require('node:fs')
  const source=file=>fs.readFileSync(file,'utf8')
- const ui=require('node:vm').runInNewContext(source('race.js')+'\n'+source('item-reveal.js')+'\n;({leaderPreview,itemSummary,changeMarkup,itemDescription,classicBoard,snakesBoard})')
+ const ui=require('node:vm').runInNewContext(source('race.js')+'\n'+source('item-reveal.js')+'\n;({itemSummary,changeMarkup,itemDescription,classicBoard,snakesBoard})')
  for(const board of [ui.classicBoard,{1:{to:10}},{}])
   assert.doesNotMatch(ui.itemDescription('Bubble',{},board),/snake|ladder/i)
  assert.match(ui.itemDescription('Bubble',{},ui.snakesBoard),/snake/)
  const user={id:1,character:2},max={id:0,character:6,name:'Sam'}
- assert.equal(ui.leaderPreview({...max,bubble:true},user),'Hits Sam · Pops Bubble instead')
- assert.equal(ui.leaderPreview(max,user),'Hits Sam · −3 next move')
- assert.equal(ui.leaderPreview(user,user),'Hits YOU · −3 next move')
- assert.equal(ui.leaderPreview({...max,slowed:3},user),'Hits Sam · Already Slowed')
  assert.equal(ui.itemSummary('Power up',user),'+1 movement on your next 3 turns')
  assert.match(ui.changeMarkup(max,3),/\+3 .*Double Trouble.*×2.*= .*\+6/)
  assert.match(ui.changeMarkup(max,-3),/−3 .*Double Trouble.*×2.*= .*−6/)
@@ -731,10 +730,6 @@ for(const character of [0,4]){
  use(max,'Feather')
  assert.equal(max.x,10)
  use(max,'Bubble')
- use(ed,'Slow Leader')
- assert.equal(frames.find(e=>e.kind==='item'&&e.item==='Slow Leader').shielded,true)
- assert(!max.slowed&&!max.bubble)
- use(max,'Bubble')
  ed.x=6
  r.gravity(ed)
  assert.equal(max.x,10)
@@ -794,11 +789,11 @@ for(const character of [0,4]){
 }
 
 {
- const r=new Race([1,2],()=>0,undefined,{enabled:true,selected:['Banana','Dizzy Leader']},{2:'dizzy'})
- assert.deepEqual(r.itemPool,['Slow Leader','Honey'])
- assert.equal(r.tile(2),'slowed')
+ const r=new Race([1,2],()=>0,undefined,{enabled:true,selected:['Banana','Dizzy Leader','Slow Leader']},{2:'dizzy'})
+ assert.deepEqual(r.itemPool,['Honey'])
+ assert.equal(r.tile(2),'mud')
 }
-// Honey costs one per landing, including for Dragon. Bonus movement
+// Honey costs one per puddle, including for Dragon. Bonus movement
 // preserves the penalty and the next committed move consumes it.
 for(const stacks of [1,2,3,4]){
  const events=[]
@@ -806,17 +801,15 @@ for(const stacks of [1,2,3,4]){
  const [dragon,owner]=r.players
  owner.x=5;dragon.x=4
  for(let i=0;i<stacks;i++)r.dropHoney(owner)
- for(let i=0;i<stacks;i++){
-  r.land(dragon,new Set())
-  assert.equal(dragon.slowed,Math.min(3,i+1))
-  assert.equal(r.puddles.length,stacks-i-1)
- }
+ r.land(dragon,new Set())
+ assert.equal(dragon.slowed,stacks)
+ assert.equal(r.puddles.length,0)
  dragon.bag=['Feather']
  r.use(dragon,0)
  assert.equal(dragon.x,6)
  r.play(5,{})
- assert.equal(dragon.x,11-Math.min(3,stacks))
- assert.equal(events.find(f=>f.kind==='result').slowed,Math.min(3,stacks))
+ assert.equal(dragon.x,11-stacks)
+ assert.equal(events.find(f=>f.kind==='result').slowed,stacks)
  assert.equal(dragon.slowed,0)
 }
 {
@@ -824,18 +817,17 @@ for(const stacks of [1,2,3,4]){
  const [scorpion,p]=r.players
  scorpion.x=5;p.x=4
  r.dropHoney(scorpion)
+ r.dropHoney(scorpion)
  p.bubble=true
  r.land(p,new Set())
  assert.equal(p.bubble,false)
- assert.equal(p.slowed,3) // Bubble blocked Honey, then the tile applied.
+ assert.equal(p.slowed,2) // Bubble blocked Honey, then the tile applied.
+ assert.deepEqual(r.puddles,[])
  p.bag=['Cleanse'];r.use(p,0)
  assert.equal(p.slowed,0)
  p.x=7;r.applySlowed(p,1)
  r.play(2)
- assert.equal(p.slowed,3) // Sting tops up partial stacks.
- scorpion.x=6;p.slowed=1
- scorpion.bag=['Slow Leader'];r.use(scorpion,0)
- assert.equal(p.slowed,3)
+ assert.equal(p.slowed,3) // Sting sets a flat penalty.
  r.play(2)
  assert.equal(p.x,8)
  assert.equal(p.slowed,0)
@@ -854,9 +846,13 @@ for(const stacks of [1,2,3,4]){
  r.move(p,-3)
  assert.equal(p.bubble,false)
  assert.equal(p.slowed,0)
- r.puddles.push(2)
+ r.puddles.push(2,2,5)
  r.land(p,new Set())
- assert.equal(p.slowed,3)
+ assert.equal(p.slowed,4)
  assert.equal(r.tile(2),'mud')
- assert.equal(r.puddles.length,0)
+ assert.deepEqual(r.puddles,[5])
+ r.turn=0
+ r.play(6)
+ assert.equal(p.x,4)
+ assert.equal(p.slowed,0)
 }
