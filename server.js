@@ -20,11 +20,16 @@ const server=createServer((req,res)=>{
   const room=rooms.get(lookup[1])
   return res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify(room&&!room.game?room.members.map(m=>m.character):[]))
  }
+ if(req.url==='/version.json')return res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({environment,protocol:client.protocol,features:allowed,revision:process.env.GAME_REVISION}))
  if(req.url==='/healthz')return res.writeHead(200,{'Content-Type':'text/plain','Cache-Control':'no-store'}).end('ok')
  if(!/^\/(?:index\.html|r\/[a-z]{4}\/?)?(?:\?.*)?$/i.test(req.url))return res.writeHead(404).end()
  res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer'}).end(html)
 })
-const iosOrigin='capacitor://maddash.bevsoft.com'
+const {client,enabled,effective}=require('./protocol')
+const environment=process.env.GAME_ENV||'production'
+const allowed=enabled(environment)
+const iosOrigin=environment==='development'?'capacitor://dev.maddash.bevsoft.com':'capacitor://maddash.bevsoft.com'
+const roomItems=r=>effective(r.items,r.members,allowed)
 const minimumBuild=Number(process.env.MIN_IOS_BUILD||0)
 const storeId=process.env.IOS_APP_STORE_ID
 if(!Number.isSafeInteger(minimumBuild)||minimumBuild<0||minimumBuild&&!/^[1-9]\d*$/.test(storeId)){
@@ -83,7 +88,7 @@ function publishPicks(r){
 }
 function lobby(r){
  publishPicks(r)
- broadcast(r,{type:'lobby',seq:r.seq,board:r.board,items:r.items,format:r.format,rounds:r.limit,...presence(r)})
+ broadcast(r,{type:'lobby',seq:r.seq,board:r.board,items:roomItems(r),format:r.format,rounds:r.limit,...presence(r)})
 }
 function changed(r){
  elect(r)
@@ -140,7 +145,7 @@ function begin(r){
  }else r.order.push(r.order.shift())
  r.game=new Race(r.order,Math.random,(msg,info={})=>{
   r.frames.push({msg,actor:r.game.current.id,puddles:[...r.game.puddles],players:structuredClone(r.game.standings()),...info})
- },r.items,r.board,r.format==='laps')
+ },roomItems(r),r.board,r.format==='laps')
  publishPicks(r)
  r.frames=[];r.itemBatch=null;r.playback=new Playback();r.choice=null;r.busy=false;r.seq++
  r.roundId=r.seq;r.nextRoundAt=0
@@ -269,6 +274,7 @@ function enter(ws,a){
   send(ws,{type:'updateRequired',storeId})
   return ws.close(4006,'Update required')
  }
+ if(a.protocol!==client.protocol)return error(ws,ws.ios?'Update Mad Dash to play online. Solo is still available.':'Refresh this page to play the latest version.')
  if(shutdownAt&&a.type!=='resume')return ws.close(4010,'Server unavailable')
  const name=escapeName(a.name)
  if(a.type!=='resume'&&(!name||Array.from(a.name.trim()).length>24||!Number.isInteger(a.character)||a.character<0||a.character>=racers.length))return error(ws,'Enter your nickname and choose a racer.')
@@ -298,6 +304,9 @@ function enter(ws,a){
    r.members.push(m)
   }
  }
+ const features=client.features.filter(name=>Array.isArray(a.features)&&a.features.includes(name))
+ if(r.game&&r.game.itemPool.some(name=>client.features.includes(name)&&!features.includes(name)))return error(ws,'Update Mad Dash to rejoin this race.')
+ m.features=features
  if(m.ws)m.ws.close(4001,'Seat opened elsewhere')
  const takeover=m.auto
  markHere(m)

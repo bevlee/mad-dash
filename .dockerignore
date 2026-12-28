@@ -14,3 +14,4 @@ test.js
 !sounds/
 !sounds/*.mp3
 !snake.webp
+!features.json

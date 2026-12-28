@@ -2764,8 +2764,10 @@ function applyDebug(command,item){
 }
 // The bundled iOS page has a local custom origin. Web and LAN games stay same-host.
 const bundledIOS=location.protocol==='capacitor:'
-const socketOrigin=bundledIOS?'wss://race.bevsoft.com':(location.protocol==='https:'?'wss://':'ws://')+location.host
-const inviteOrigin=bundledIOS?'https://race.bevsoft.com':location.origin
+const clientProtocol={"protocol":"1-8b8c96edfeac3ce9","features":["Honey","Reroll"]}
+const raceHost=location.hostname==='dev.maddash.bevsoft.com'?'dev.race.bevsoft.com':'race.bevsoft.com'
+const socketOrigin=bundledIOS?'wss://'+raceHost:(location.protocol==='https:'?'wss://':'ws://')+location.host
+const inviteOrigin=bundledIOS?'https://'+raceHost:location.origin
 // Capacitor injects these native plugins into the bundled page before its scripts run.
 const nativePlugins=bundledIOS?window.Capacitor?.Plugins:null
 const iosBuild=nativePlugins?.App?.getInfo().then(info=>Number(info.build)).catch(()=>0)
@@ -3137,7 +3139,7 @@ function connect(request){
  const timeout=setTimeout(()=>{if(!room.connected)socket.close()},7000)
  socket.onopen=async()=>{
   const build=bundledIOS?await iosBuild:undefined
-  if(online?.socket===socket)transmit({...request,key:stored('playerKey'),iosBuild:build})
+  if(online?.socket===socket)transmit({...request,...clientProtocol,key:stored('playerKey'),iosBuild:build})
  }
  function closed(unavailable){
   stopOutageNotice(room)

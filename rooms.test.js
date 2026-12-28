@@ -44,7 +44,7 @@ async function test(){
    inbox.push(msg)
   })
   const send=data=>{
-   const packet={requestId:++requestId,roundId,...data}
+   const packet={requestId:++requestId,roundId,...require('./protocol').client,...data}
    ws.send(JSON.stringify(packet))
    return packet
   }
@@ -63,6 +63,20 @@ async function test(){
   return {ws,send,read,get id(){return seatId}}
  }
  const pick={name:'<B> & 🌈',character:2}
+ for(const protocol of [undefined,'obsolete']){
+  const old=await connect({...pick,type:'create',protocol})
+  assert.match((await old.read('error')).message,/Refresh/)
+  old.ws.close()
+ }
+ {
+ const flags=await connect({...pick,type:'create',items:{enabled:true,selected:['Honey','Boost']}})
+ const room=await flags.read('seat')
+ const guest=await connect({type:'join',name:'Basic',character:0,code:room.code,features:[]})
+ assert.deepEqual((await guest.read('lobby')).items.selected,['Boost'])
+ flags.send({type:'start'})
+ assert.deepEqual((await guest.read('state')).game.itemPool,['Boost'])
+ flags.ws.close();guest.ws.close()
+ }
  const a=await connect({...pick,type:'create',rounds:2,items:{enabled:true,selected:['Boost']}})
  const {code,token,playerId,key}=await a.read('seat')
  assert.match(code,/^[BCDFGHJKLMNPQRSTVWXYZ]{4}$/)

@@ -38,7 +38,7 @@ fs.writeFileSync(ios?'mobile/www/index.html':'index.html',page
  .replace('/* UI_CSS */',()=>read('ui.css'))
  .replace('/* FONT */',()=>fontCSS)
  .replace('/* LEVELS */',()=>read('levels.js'))
- .replace('/* NETWORK */',()=>read('network.js'))
+ .replace('/* NETWORK */',()=>read('network.js').replace('/* CLIENT_PROTOCOL */null',JSON.stringify(require('./protocol').client)))
  .replace('/* ENGINE */',()=>read('race.js'))
  .replace('/* MOTION_JS */',()=>audio+'\n'+read('motion.js'))
  .replace('/* MOTION_CSS */',()=>read('motion.css')))

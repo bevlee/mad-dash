@@ -6,14 +6,14 @@ const {server}=require('../mobile/capacitor.config.json')
 const base=new URL(process.argv[2]||'https://race.bevsoft.com')
 const endpoint=new URL('/',base)
 endpoint.protocol=base.protocol==='https:'?'wss:':'ws:'
-const ios='capacitor://'+server.hostname
+const ios='capacitor://'+(base.hostname==='dev.race.bevsoft.com'?'dev.maddash.bevsoft.com':server.hostname)
 const clients=[]
 async function seat(origin,request){
  const socket=new WebSocket(endpoint,{origin,handshakeTimeout:7000})
  clients.push(socket)
  await once(socket,'open')
  const reply=once(socket,'message',{signal:AbortSignal.timeout(7000)})
- socket.send(JSON.stringify({...request,requestId:1}))
+ socket.send(JSON.stringify({...request,...require('../protocol').client,requestId:1}))
  const [raw]=await reply
  const msg=JSON.parse(raw)
  assert.equal(msg.type,'seat',msg.message||'Expected a seat')
