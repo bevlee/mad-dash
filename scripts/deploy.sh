@@ -25,7 +25,10 @@ case ${1:-} in
  production|verify)
    ns=tumble-track; host=race.bevsoft.com
    git diff --quiet HEAD -- . || { echo "Commit changes on develop first"; exit 1; }
-   git merge-base --is-ancestor main HEAD
+   release=$(git rev-parse HEAD)
+   previous=$(git rev-parse main)
+   git merge-base --is-ancestor "$previous" "$release"
+   git merge-base --is-ancestor origin/main "$release"
    [[ $(cat "$cache/dev.id") == "$revision" ]] || { echo 'Wait for development to pass'; exit 1; }
    ;;
  *) exit 2;;
@@ -40,12 +43,18 @@ tar xf "$stage/src.tar" -C "$stage/src"
  npm run release:check
  tar --mtime=@0 --owner=0 --group=0 --sort=name -czf "$stage/runtime.tgz" index.html server.js race.js series.js room-life.js protocol.js features.json node_modules/ws
 )
+[[ $(bash scripts/snapshot.sh | digest) == "$revision" ]] || { echo 'Edits during build. Retry.'; exit 1; }
 if [[ $1 != development ]]; then
  cmp "$stage/runtime.tgz" "$cache/runtime.tgz"
  (cd "$stage/src" && npm run check:live -- https://dev.race.bevsoft.com)
  [[ $(bash scripts/snapshot.sh | digest) == "$revision" ]]
  [[ $(curl -fsS https://dev.race.bevsoft.com/version.json | node -p 'JSON.parse(require("fs").readFileSync(0)).revision') == "$revision" ]]
- if [[ $1 == verify ]]; then echo "Ready to promote $revision"; exit 0; fi
+ if [[ $1 == verify ]]; then
+   "${k[@]}" -n "$ns" create -f "$stage/src/k8s/deployment.yaml" --dry-run=client -o json |
+    node scripts/runtime.cjs production "$revision" "$image" "mad-${revision:0:16}-00" |
+    "${k[@]}" -n "$ns" apply --dry-run=server -f -
+   echo "Ready to promote $revision"; exit 0
+ fi
 fi
 split -b 640K -d "$stage/runtime.tgz" "$stage/part-"
 chunks=()
@@ -60,6 +69,9 @@ for part in "$stage"/part-*; do
 done
 "${k[@]}" -n "$ns" create -f "$stage/src/k8s/deployment.yaml" --dry-run=client -o json |
  node scripts/runtime.cjs "$1" "$revision" "$image" "${chunks[@]}" > "$stage/deployment.json"
+if [[ $1 == production ]]; then
+ [[ $(git rev-parse HEAD) == "$release" && $(git rev-parse main) == "$previous" ]]
+fi
 "${k[@]}" -n "$ns" apply -f "$stage/deployment.json"
 "${k[@]}" -n "$ns" rollout status deployment/tumble-track --timeout=900s
 (cd "$stage/src" && npm run check:live -- "https://$host")
@@ -69,9 +81,19 @@ if [[ $1 == development ]]; then
  mv "$stage/runtime.tgz" "$cache/runtime.tgz"
  label=dev
 else
- git branch -f main HEAD
+ git update-ref refs/heads/main "$release" "$previous"
  label=prod
 fi
 echo "$revision" > "$stage/id"
 mv "$stage/id" "$cache/$label.id"
 echo "Verified https://$host $revision"
+# Retain all bundles used by the current and rollback ReplicaSets.
+if [[ $1 == development ]]; then
+ "${k[@]}" -n "$ns" get rs -l app=tumble-track -o jsonpath='{range .items[*].spec.template.spec.volumes[*].projected.sources[*]}{.configMap.name}{"\n"}{end}' > "$stage/in-use"
+ if grep -q "^mad-${revision:0:16}-" "$stage/in-use"; then
+  "${k[@]}" -n "$ns" get configmap -l release=mad-dash -o name | while read -r resource; do
+   [[ $resource =~ ^configmap/mad-[a-f0-9]{16}-[0-9]{2}$ ]] || continue
+   grep -Fxq "${resource#*/}" "$stage/in-use" || "${k[@]}" -n "$ns" delete "$resource"
+  done
+ fi
+fi

@@ -1,0 +1,7 @@
+[Unit]
+Description=Test and publish the Mad Dash development snapshot
+[Service]
+Type=oneshot
+WorkingDirectory=%h/.t3/projects/mad-dash
+ExecStart=/bin/bash scripts/deploy.sh development
+TimeoutStartSec=22min

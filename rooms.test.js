@@ -2,6 +2,10 @@ const assert=require('node:assert/strict')
 const {fork}=require('node:child_process')
 const {once}=require('node:events')
 const WebSocket=require('ws')
+const policy=require('./protocol')
+for(const environment of ['development','production'])policy.enabled(environment)
+assert.deepEqual(policy.effective({enabled:true,selected:['Honey','Reroll']},[policy.client],['Reroll']),{enabled:true,selected:['Reroll']})
+assert.deepEqual(policy.effective({enabled:true,selected:['Honey']},[policy.client],[]),{enabled:false,selected:[]})
 // Keep the full three-round protocol test fast without adding game speed
 // controls to the production server. Preserve the first roll at normal speed.
 if(process.argv[2]==='test-server'){
@@ -20,6 +24,7 @@ if(process.argv[2]==='test-server'){
  // Keep the host first in two-player skill scenarios.
  const crypto=require('node:crypto'),randomInt=crypto.randomInt
  crypto.randomInt=n=>n===2?1:randomInt(n)
+ require('./protocol').enabled=()=>require('./protocol').client.features
  require('./server')
  return
 }

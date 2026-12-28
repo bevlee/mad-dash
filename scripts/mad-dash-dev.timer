@@ -1,0 +1,8 @@
+[Unit]
+Description=Check Griffin for Mad Dash development changes
+[Timer]
+OnStartupSec=15s
+OnUnitInactiveSec=30s
+AccuracySec=3s
+[Install]
+WantedBy=timers.target
