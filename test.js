@@ -596,13 +596,30 @@ for(const character of [0,4]){
 {
  const frames=[]
  const r=new Race([2,1],()=>0,(_,e)=>frames.push(e),{enabled:true},{})
+ r.random=()=>assert.fail('Banana must not roll')
  r.current.x=2
  r.throwBananas(r.current)
- assert.deepEqual(frames[1].aims,[1,1,1])
- assert.equal(frames[2].kind,'peel')
- assert(frames[3].bounce)
- assert(frames.at(-1).fellOff)
- assert.deepEqual(r.peels,[1,0])
+ assert.equal(frames[1].to,1)
+ assert.deepEqual(r.peels,[1])
+ assert.equal(frames[1].kind,'peel')
+ assert.equal(frames.length,2)
+ r.throwBananas(r.current)
+ assert.deepEqual(r.peels,[1,1])
+ assert.equal(frames.at(-1).count,2)
+ r.players[1].x=1
+ r.land(r.players[1],new Set())
+ assert(r.players[1].dizzy)
+ assert.deepEqual(r.peels,[1])
+ r.current.x=1
+ r.throwBananas(r.current)
+ r.throwBananas(r.players[1])
+ assert.deepEqual(r.peels,[1,0,0])
+ r.players[1].x=0
+ r.land(r.players[1],new Set())
+ assert.equal(frames.at(-1).sourceId,r.current.id)
+ r.land(r.players[1],new Set())
+ assert.equal(frames.at(-1).sourceId,r.players[1].id)
+ assert.deepEqual(r.peels,[1])
 }
 {
  const fs=require('node:fs')
@@ -741,4 +758,34 @@ for(const character of [0,4]){
  r.play(require('./race').flippedRoll(p))
  assert.equal(p.x,2)
  assert.equal(r.moves,1)
+}
+
+// Both pulled racers can act at the same landing. A defensive interrupt
+// activates immediately without losing the queue or changing its order.
+{
+ const {Playback}=require('./race'),play=new Playback(),frames=[]
+ const r=new Race([4,1,2,3],()=>0,(_,e)=>frames.push(e),{enabled:true},{})
+ const [bear,dog,penguin,raccoon]=r.players
+ bear.x=raccoon.x=8;dog.x=4;penguin.x=12
+ for(const [p,item] of [[dog,'Feather'],[penguin,'Banana'],[raccoon,'Bubble'],[bear,'Boost']])
+  r.debug({command:'give',target:p.id,item})
+ play.start(r.gravitySteps(bear))
+ assert(play.resume())
+ assert.equal(frames.at(-1).kind,'hop')
+ play.hopping=frames.at(-1).ids
+ assert(!play.queueOnLanding(r,bear,0))
+ assert(play.queueOnLanding(r,penguin,0))
+ assert(play.queueOnLanding(r,dog,0))
+ assert(!play.queueOnLanding(r,raccoon,0))
+ play.start(r.useSteps(raccoon,0))
+ assert(raccoon.bubble)
+ assert.equal(penguin.stats.used,0)
+ assert(play.resume())
+ assert.equal(frames.at(-1).kind,'banana')
+ assert.equal(frames.at(-1).origin,11)
+ while(play.resume()){}
+ assert.equal(dog.x,6)
+ assert.equal(penguin.stats.used,1)
+ assert.equal(dog.stats.used,1)
+ assert.equal(bear.x,10)
 }

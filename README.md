@@ -14,7 +14,7 @@ In **Laps**, the chequered line is tile 20 and leads directly to tile 1. The fir
 
 ## Turn order
 
-The yellow **Now** portrait shows whose turn it is. The next racers appear in seat order, skipping finishers. Swipe the strip or use its arrows to look ahead. With the strip focused, use Left, Right, Home or End. **Me** finds your turn and **All** expands the order. Each new turn brings the next racer back into view. Using an item on another racer’s turn leaves the order unchanged.
+The yellow **Now** portrait shows whose turn it is. The next racers appear in seat order, skipping finishers. Swipe the strip or use its arrows to look ahead. With the strip focused, use Left, Right, Home or End. Each new turn brings the next racer back into view. Using an item on another racer’s turn leaves the order unchanged.
 
 ## Players and returning to a race
 
@@ -49,11 +49,15 @@ Items start enabled. Open **Game settings** to change bots, the board or the ite
 
 With items enabled, crossing a yellow box in either direction grants one eligible item if a slot is free. Carry one item at a time and tap it during any turn. Catch up is limited to the bottom three active racers. If it is the only item selected, racers outside those positions receive nothing.
 
+Banana drops a peel one tile behind you, or on Start if you’re still there. Peels stack on the target tile, including Start. Each landing uses the oldest peel and leaves the rest for later landings.
+
 ## Movement timing
 
 Multiplayer uses one server clock per race. The server sends the active step, its start time and its deadline. Ordinary hops take 720 ms, with another 550 ms on the final hop. Each step starts at the previous deadline. A host debug push replaces the current timer and the interrupted move resumes afterwards.
 
-When several players use items at once, each item is consumed once. Movement resolves in server arrival order before the interrupted turn continues.
+Tap Banana, Boost, Feather, Backstep or Catch up anytime. If you’re moving, the item activates when you finish the full move, before landing effects. This includes Gravity pulls and board links. If the server has already moved you past that tile, you keep the item and can tap again. When you’re stationary these items fire immediately, even while someone else moves.
+
+Other items still activate immediately when eligible. Use Grounded before a pull begins. Items queued for the same landing resolve in server arrival order before the interrupted move continues.
 
 Open `/?debug` for the Debug menu in solo play or as room host. The flag survives reconnects and is omitted from invitation links. It is a convenience switch, not a private credential.
 

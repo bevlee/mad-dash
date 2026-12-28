@@ -2,7 +2,7 @@ const {createServer}=require('node:http')
 const {readFileSync}=require('node:fs')
 const {randomInt,randomBytes}=require('node:crypto')
 const {WebSocketServer}=require('ws')
-const {Race,modifier,flippedRoll,racers,maxPlayers,cleanBoard,itemRules,Playback,stepDuration,escapeName}=require('./race')
+const {Race,positionalItem,modifier,flippedRoll,racers,maxPlayers,cleanBoard,itemRules,Playback,stepDuration,escapeName}=require('./race')
 const {limits,identity,active,elect,presence,markAway,markHere}=require('./room-life')
 const {Series,ROUNDS}=require('./series')
 const lanHost=require('node:os').hostname().split('.')[0]+'.local'
@@ -30,7 +30,7 @@ const sockets=new WebSocketServer({server,maxPayload:4096,verifyClient:({origin,
 function send(ws,msg){
  if(ws?.readyState!==1)return
  if(msg.game){
-  const visible=p=>p.id===ws.member.id||!p.bag?.length?p:{...p,bag:[null],itemIds:[]}
+  const visible=p=>p.id===ws.member.id||!p.bag?.length?p:{...p,bag:[null],itemIds:[],pendingItem:undefined}
   msg={...msg,game:{...msg.game,players:msg.game.players.map(visible)},
    events:msg.events?.map(f=>({...f,players:f.players.map(visible)}))}
  }
@@ -184,7 +184,15 @@ function sendStep(r,start=performance.now(),frame=r.frames.shift()){
  r.seq++
  r.busy=true
  r.frame={...frame,startsAt:start}
- r.deadline=start+stepDuration(frame)
+ const landing=r.playback.hopping.length?r.deadline:0
+ if(frame.kind==='hop'){
+  r.playback.hopping=frame.ids
+  if(frame.gravity===undefined){
+   const id=frame.ids[0],x=r.game.players.find(p=>p.id===id).x
+   if(frame.link||Math.abs(x-frame.from)===1){r.moveSeq=r.seq;r.mover=id}
+  }else r.mover=null
+ }else if(frame.kind==='land'||frame.kind==='finish')r.mover=null
+ r.deadline=Math.max(landing,start+stepDuration(frame))
  schedule(r)
  broadcast(r,state(r))
 }
@@ -375,7 +383,9 @@ function handle(ws,a){
  // A burst of item reveals advances seq without advancing the underlying move.
  // Accept that whole burst plus the usual one-step network grace.
  const recentItem=a.type==='item'&&Number.isSafeInteger(a.seq)&&a.seq<=r.seq&&
-  a.seq>=Math.max(r.roundId,(r.itemBatch?.seq??r.seq)-1)
+  a.seq>=r.roundId&&(a.seq>=(r.itemBatch?.seq??r.seq)-1||
+   // A tap can cross several hops. Only extend grace for the same move.
+   positionalItem(a.item)&&a.seq>=r.moveSeq&&r.mover===m.id)
  if(a.seq!==r.seq&&!recentItem){
   if(a.type==='item')send(ws,{type:'itemRejected'})
   return
@@ -393,7 +403,9 @@ function handle(ws,a){
  }else if(a.type==='item'&&a.index===0&&typeof a.item==='string'){
   const q=r.game.players.find(p=>p.id===m.id)
   const index=q.itemIds?.indexOf(a.itemId)??-1
-  if(index<0||(a.item==='Dizzy Leader'&&a.targetId!==r.game.active()[0].id))return send(ws,{type:'itemRejected'})
+  if(index<0||q.place||q.pendingItem||q.bag[index]!==a.item||(a.item==='Dizzy Leader'&&a.targetId!==r.game.active()[0].id))return send(ws,{type:'itemRejected'})
+  if(positionalItem(a.item)&&a.origin!==(q.moveTo??q.x))return send(ws,{type:'itemRejected',reason:'moved'})
+  if(r.playback.queueOnLanding(r.game,q,index))return send(ws,{type:'itemQueued',itemId:a.itemId})
   const action={type:'item',index,id:m.id,item:a.item}
   if(!resolve(r,action))send(ws,{type:'itemRejected'})
  }else if(a.type==='roll'&&!r.busy&&m.id===p.id){

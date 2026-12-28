@@ -483,7 +483,7 @@ button.rollTotal:is(:hover,:focus-visible){background:#dcf2e8}
 #itemSlot:has([data-item=""]){align-items:center;width:auto}
 #useItemButton[data-item=""]{width:42px;height:42px;padding:4px}
 
-/* The pinned turn owner and tools stay outside the scrolling seat order. */
+/* The pinned turn owner and arrows stay outside the scrolling seat order. */
 #turnStrip:not([hidden]){display:flex;align-items:center;gap:4px;margin:6px auto 3px;max-width:796px}
 #turnStrip button{border:0;padding:0;border-radius:11px;min-height:48px;background:#d6e9e3;font-size:12px}
 #turnStrip .turnArrow{flex:0 0 34px;font:26px Movement,system-ui}
@@ -500,21 +500,12 @@ button.rollTotal:is(:hover,:focus-visible){background:#dcf2e8}
 .turnRacer{flex:0 0 var(--turn-slot,64px);padding-right:9px;max-width:80px;scroll-snap-align:start}
 .turnRacer:not(:last-child):after{content:"";position:absolute;top:calc(50% - 11px);right:3px;width:6px;height:6px;border:solid #518073;border-width:2px 2px 0 0;transform:rotate(45deg)}
 .turnSelf b{background:#76f4e8;padding:0 4px;border-radius:5px}
-#turnStrip .turnFound{box-shadow:inset 0 0 0 2px #008e87;background:#95f4e4}
-#turnStrip #turnMe{background:var(--ink);color:white}
-#turnMe,#turnAll{flex:0 0 48px}
-#turnStrip button svg{width:28px;height:28px;margin:0 auto}
-#turnStrip.expanded{align-items:flex-start}
-#turnStrip.expanded #turnQueue{display:grid;grid-template-columns:repeat(auto-fit,minmax(58px,1fr));gap:10px 0;overflow:visible}
 @container (max-width:470px){
  #turnStrip:not([hidden]){gap:2px}
  #turnNow,.turnRacer{font-size:10px}
  #turnNow{flex-basis:44px}
  #turnStrip svg{width:29px;height:29px}
  #turnStrip .turnArrow{flex-basis:28px;font-size:21px}
- #turnMe,#turnAll{flex-basis:41px}
- #turnStrip button svg{width:24px;height:24px}
- #turnStrip.expanded #turnQueue{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 .tour .sample,.tourTile{flex:none;width:60px;height:60px;border-radius:9px}
 .tourTile{padding:0;align-items:center;justify-content:center}

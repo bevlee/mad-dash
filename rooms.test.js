@@ -11,6 +11,7 @@ if(process.argv[2]==='test-server'){
  const duration=engine.stepDuration
  let started=false
  engine.stepDuration=frame=>{
+  if(frame.kind==='hop'&&frame.players.some(p=>p.bag?.[0]==='Banana'))return 180
   if(!started&&frame.kind==='land')started=true
   // Leave enough time for six local sockets to deliver a simultaneous item burst.
   if(started&&frame.kind==='item')return Math.ceil(duration(frame)/10)
@@ -159,6 +160,8 @@ async function test(){
      const other=group(msg).find(q=>q.id===p.id)
      assert.deepEqual(other.bag,[null])
      assert.deepEqual(other.itemIds,[])
+     assert.equal(other.pendingItem,undefined)
+     if(own.pendingItem)other.pendingItem=true
      other.bag=own.bag
      other.itemIds=own.itemIds
     }
@@ -386,7 +389,7 @@ async function test(){
  // All clients act on the same snapshot. Reveals and moves must agree.
  peers.forEach((peer,id)=>{
   const itemId=burst.game.players.find(p=>p.id===id).itemIds[0]
-  peer.send({type:'item',index:0,item:'Boost',itemId,seq:burst.seq})
+  peer.send({type:'item',index:0,item:'Boost',itemId,origin:0,seq:burst.seq})
  })
  const revealed=[],moved=[]
  do{
@@ -399,6 +402,51 @@ async function test(){
  assert.deepEqual(moved,revealed)
  assert(burst.game.players.every(p=>p.x===3&&p.stats.used===1&&!p.bag.length))
  for(const peer of peers)peer.ws.close()
+ // A stale origin keeps the item. A valid tap waits for the destination, survives
+ // sync and fires once, even when delivered two hops late or repeated.
+ for(const delay of [0,2]){
+  const host=await connect({...pick,type:'create',board:{},items:{enabled:true,selected:['Banana']}},true)
+  const guest=await connect({...join,code:(await host.read('seat')).code,character:1})
+  await guest.read('seat')
+  host.send({type:'start'})
+  const pair=[host,guest]
+  let s=await step(pair)
+  host.send({...give,item:'Banana',seq:s.seq})
+  s=await finishAction(pair,await step(pair))
+  const itemId=s.game.players[0].itemIds[0]
+  host.send({type:'roll',steady:3,seq:s.seq})
+  do{s=await step(pair)}while(s.events[0]?.kind!=='hop')
+  const tap={type:'item',index:0,item:'Banana',itemId,seq:s.seq,origin:3}
+  host.send({...tap,seq:s.seq-1,origin:0})
+  assert.equal((await host.read('itemRejected')).reason,'moved')
+  for(let i=0;i<delay;i++)s=await step(pair)
+  host.send(tap)
+  assert.equal((await host.read('itemQueued')).itemId,itemId)
+  host.send(tap)
+  await host.read('itemRejected')
+  host.send({type:'sync'})
+  const sync=await host.read('state')
+  assert.equal(sync.seq,s.seq)
+  assert(sync.game.players[0].pendingItem)
+  assert.equal(sync.game.players[0].stats.used,0)
+  s=await step(pair)
+  for(const x of [2,3].slice(delay)){
+   assert.equal(s.events[0].kind,'hop')
+   assert.equal(s.game.players[0].x,x)
+   assert.equal(s.game.players[0].stats.used,0)
+   s=await step(pair)
+  }
+  assert.equal(s.events[0].kind,'banana')
+  assert.equal(s.events[0].origin,3)
+  assert.equal(s.events[0].to,2)
+  s=await step(pair)
+  assert.equal(s.events[0].kind,'peel')
+  assert.deepEqual(s.game.peels,[2])
+  s=await finishAction(pair,s)
+  assert.equal(s.game.players[0].x,3)
+  assert.equal(s.game.players[0].stats.used,1)
+  host.ws.close();guest.ws.close()
+ }
  // The skill intro and explanation must each occupy a server-scheduled step.
  const gravity=await connect({...pick,type:'create',character:4})
  const friend=await connect({...join,code:(await gravity.read('seat')).code,character:7})

@@ -33,7 +33,9 @@ function nextFrame(){
  const old=new Map([...$('track').querySelectorAll('[data-id]')].map(el=>[+el.dataset.id,el.getBoundingClientRect()]))
  if(!online&&frame?.kind==='skill'&&!events.length)events.push({...frame,kind:'explain',msg:'',description:frame.msg})
  if(!events.length&&!online)playback.resume()
+ const landing=!online&&playback.hopping.length?frame?.time:0
  frame=events.shift()
+ if(!online&&frame?.kind==='hop')playback.hopping=frame.ids
  if(!frame){
   if(online)return
   clearItems()
@@ -58,11 +60,12 @@ function nextFrame(){
  const caster=abilityCaster(frame)
  if(caster)abilityCallout(caster)
  raceSound(frame)
- frame.time=stepDuration(frame)/1000
+ frame.time=Math.max(landing||0,stepDuration(frame)/1000)
  const item=kind==='banana'?'Banana':kind==='clear'?'Cleanse':kind==='item'?frame.item:null
  if(item){
   const p=player(id??frame.targets[0])
   const effect=item==='Dizzy Leader'?player(frame.targets[0]).name+' · '+(frame.shielded?'Bubble popped':signedMove(-dizzyPenalty)+' next move'):itemSummary(item,p,changeMarkup)
+  if(p===me&&positionalItem(item))highlightOrigin(p.x)
   itemChain.push({p,item,effect})
   revealItem($('itemStage'),itemChain)
   if(kind==='banana')bananaCue(frame)
@@ -70,15 +73,6 @@ function nextFrame(){
   return
  }
  switch(kind){
- case 'aim':
-  for(const x of new Set(frame.aims)){
-   const tile=$('track').querySelector('[data-x="'+game.space(x)+'"]')
-   const count=frame.aims.filter(n=>n===x).length
-   tile.classList.add('peelTarget')
-   tile.insertAdjacentHTML('beforeend','<span class="peelAim">×'+count+'</span>')
-  }
-  announce('<div class=badge><span><small>Peel targets</small>'+frame.aims.map(x=>x?'Tile '+x:'Start').join(' · ')+'</span></div>')
-  break
  case 'blocked':
   showBlocks(frame.targets)
   announce('<div class=badge>'+itemIcon(frame.item||'Grounded')+msg+'</div>')
@@ -106,7 +100,7 @@ function nextFrame(){
   break
  case 'hop':
   if(frame.link){rideLink(frame,old);break}
-  if(!$('cue').querySelector('.die')||$('cue').querySelector('.bananaDice')||frame.gravity!==undefined)announce('')
+  if(!$('cue').querySelector('.die')||frame.gravity!==undefined)announce('')
   if(frame.gravity!==undefined){
    pull(frame,old)
    break
@@ -519,8 +513,8 @@ function statusIcons(q){
 // Use the displayed frame's turn owner, even during another racer's item.
 const renderTurnStrip=(()=>{
  const strip=$('turnStrip'),queue=$('turnQueue'),now=$('turnNow')
- const prev=$('turnPrev'),next=$('turnNext'),find=$('turnMe'),expand=$('turnAll')
- let currentId=null,expanded=false,flashTimer
+ const prev=$('turnPrev'),next=$('turnNext')
+ let currentId=null
  function edges(){
   prev.disabled=queue.scrollLeft<1
   next.disabled=queue.scrollLeft+queue.clientWidth>=queue.scrollWidth-1
@@ -530,38 +524,27 @@ const renderTurnStrip=(()=>{
   const count=queue.childElementCount
   const width=strip.clientWidth
   const size=width<=470?52:64
-  const tools=now.offsetWidth+find.offsetWidth+expand.offsetWidth
   const gap=parseFloat(getComputedStyle(strip).columnGap)
-  const fits=width-tools-gap*(find.hidden?2:3)>=count*size
-  prev.hidden=next.hidden=expanded||fits
+  const fits=width-now.offsetWidth-gap>=count*size
+  prev.hidden=next.hidden=fits
   const slots=Math.max(1,Math.min(count,Math.floor(queue.clientWidth/size)))
   queue.style.setProperty('--turn-slot',100/slots+'%')
   edges()
  }
  function scrollToTurn(index){
   const child=queue.children[Math.max(0,Math.min(index,queue.childElementCount-1))]
-  if(!child||expanded)return
+  if(!child)return
   queue.scrollTo({left:child.offsetLeft,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
  }
  function stepBy(delta){
   const width=queue.firstElementChild?.getBoundingClientRect().width
   if(width)scrollToTurn(Math.round(queue.scrollLeft/width)+delta)
  }
- function toggle(open){
-  expanded=open
-  strip.classList.toggle('expanded',open)
-  expand.setAttribute('aria-expanded',String(open))
-  expand.setAttribute('aria-label',open?'Collapse turn order':'Show all turns')
-  expand.querySelector('span').textContent=open?'Less':'All'
-  queue.scrollLeft=0
-  fit()
- }
  prev.onclick=()=>stepBy(-1)
  next.onclick=()=>stepBy(1)
- expand.onclick=()=>toggle(!expanded)
  queue.onscroll=edges
  queue.onkeydown=e=>{
-  if(expanded||e.altKey||e.ctrlKey||e.metaKey)return
+  if(e.altKey||e.ctrlKey||e.metaKey)return
   switch(e.key){
    case 'Home':scrollToTurn(0);break
    case 'End':scrollToTurn(queue.childElementCount-1);break
@@ -570,14 +553,6 @@ const renderTurnStrip=(()=>{
    default:return
   }
   e.preventDefault()
- }
- find.onclick=()=>{
-  const mine=queue.querySelector('.turnSelf')
-  scrollToTurn(mine?Array.from(queue.children).indexOf(mine):0)
-  const target=mine||now
-  clearTimeout(flashTimer)
-  target.classList.add('turnFound')
-  flashTimer=setTimeout(()=>target.classList.remove('turnFound'),1600)
  }
  new ResizeObserver(fit).observe(strip)
  return function(players,actor,user,done){
@@ -589,18 +564,12 @@ const renderTurnStrip=(()=>{
   const key=JSON.stringify([user.id,!!user.place,...[actor,...upcoming].map(q=>[q.id,q.character,q.name])])
   if(currentId!==null&&strip.dataset.view===key)return
   const portrait=q=>face(q,true)+'<b>'+(q.id===user.id?'You':q.name)+'</b>'
-  if(currentId!==actor.id){
-   now.classList.remove('turnFound')
-   queue.scrollLeft=0
-  }
+  if(currentId!==actor.id)queue.scrollLeft=0
   const pinned='<small>Now</small>'+portrait(actor)
   if(now.dataset.view!==pinned){now.innerHTML=pinned;now.dataset.view=pinned}
   queue.innerHTML=upcoming.map(q=>`<div class="turnRacer ${q.id===user.id?'turnSelf':''}" title="${q.name}">${portrait(q)}</div>`).join('')
-  find.hidden=!!user.place
-  find.innerHTML=face(user,true)+'Me'
   strip.dataset.view=key
-  if(currentId===null)toggle(false)
-  else fit()
+  fit()
   currentId=actor.id
  }
 })()
@@ -702,6 +671,21 @@ function daneControls(user){
  if(keep===flip)return actionHeading('Both move '+keep,'Auto-keep')+option(false,keep)
  return actionHeading(user.retryChoice?'Keep, flip or reroll?':'Keep or flip?','Auto-keep')+option(false,keep)+option(true,flip)
 }
+function showItemRejection(moved){
+ if(me.pendingItem||!me.bag?.length)return
+ const notice={id:me.itemIds[0],text:moved?'You moved. Item kept. Tap again.':'Item kept. Try again.'}
+ online.itemNotice=notice
+ renderItemSlot(me)
+ setTimeout(()=>{
+  if(online?.itemNotice!==notice)return
+  delete online.itemNotice
+  if(started)renderItemSlot(me)
+ },2200)
+}
+function highlightOrigin(x){
+ const tile=$('track').querySelector('[data-x="'+game.space(x)+'"]')
+ tile?.animate([{outline:'4px solid #ffbd18',outlineOffset:'-4px'},{outline:'4px solid transparent',outlineOffset:'-4px'}],900)
+}
 function renderItemSlot(user){
  const slot=$('itemSlot'),button=$('useItemButton'),detail=$('itemDetail')
  slot.hidden=!user.bag||!!user.place||game.over||!!demo
@@ -709,9 +693,9 @@ function renderItemSlot(user){
  const item=user.bag[0]
  const leader=item==='Dizzy Leader'?game.active()[0]:null
  const locked=item==='Bubble'&&user.bubble||item==='Reroll'&&user.reroll||item==='Cleanse'&&!user.dizzy||item==='Grounded'&&user.grounded
- const disabled=!item||locked||!!online&&!online.connected
+ const disabled=!item||locked||!!me.pendingItem||!!online&&!online.connected
  const summary=!item?'':locked?(item==='Cleanse'?'Use when Dizzy':'Already active'):
-  item==='Banana'?'Throw 3 peels behind you. Land on one to become '+dizzyTerm+'.':
+  item==='Banana'?'Drop a peel one tile behind you. Land on it to become '+dizzyTerm+'.':
   leader?leaderPreview(leader,user):itemSummary(item,user,changeMarkup)
  const copy=`<b><span class=itemLabel>Item:</span> ${item?effectText(item):'Empty'}</b> <span>${leader?face(leader):''}${item==='Bubble'||item==='Cleanse'?effectText(summary):summary}</span>`
  if(detail.dataset.copy!==copy){
@@ -722,10 +706,19 @@ function renderItemSlot(user){
  button.title=item?itemDescription(item,user):'Empty item slot'
  if(button.dataset.item!==(item||'')){
   button.dataset.item=item||''
-  $('itemTiming').textContent=item==='Cleanse'?'Use before rolling or choosing your move.':item==='Grounded'?'Use before the push or pull begins.':item?'Use on any turn.':''
   button.innerHTML=item?itemIcon(item)+'<span>Use</span>':giftIcon
   button.setAttribute('aria-label',item?'Use '+item:'Empty item slot')
   button.classList.toggle('freshItem',!!item&&frame?.kind==='pickup'&&frame.id===me.id)
+ }
+ const notice=online?.itemNotice
+ const timing=me.pendingItem?'Activates when you finish moving.':notice&&notice.id===user.itemIds[0]?notice.text:
+  positionalItem(item)?'Use anytime. Activates when you finish moving.':
+  item==='Cleanse'?'Use before rolling or choosing your move.':item==='Grounded'?'Use before the push or pull begins.':item?'Use on any turn.':''
+ if($('itemTiming').textContent!==timing)$('itemTiming').textContent=timing
+ if(item){
+  const label=me.pendingItem?'Queued':'Use'
+  button.lastElementChild.textContent=label
+  button.setAttribute('aria-label',label+' '+item)
  }
  button.disabled=disabled
 }
@@ -782,38 +775,43 @@ function previewFinish(){
  }
  nextFrame()
 }
-const peelIcon=`<svg class="peel" viewBox="0 0 36 32" role="img" aria-label="Banana peel"><title>Banana · Land here to get dizzy</title>
- <g stroke="#27312a" stroke-width="2" stroke-linejoin="round" fill="#ffdb32">
- <path d="M15 3h6l-1 6q1 11 13 11-3 7-13 2-9 6-18 0 13-3 14-13z"/>
- <path d="M17 15q1 10-7 13 13 4 12-12" fill="#fff29b"/>
- <path d="M15 4h6" stroke-width="3"/></g></svg>`
+const peelIcon=`<svg class="peel" viewBox="0 0 48 48" stroke="#173331" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" role="img" aria-label="Banana peel"><title>Banana · Land here to get dizzy</title>${itemArt.Banana[1]}</svg>`
+function peelLabel(count){return count===1?'Banana peel':count+' banana peels'}
+function peelStack(count){
+ return count?peelIcon+(count>1?'<span class="peelCount" aria-hidden="true">×'+count+'</span>':''):''
+}
 function bananaCue(f){
- const rolling=f.kind==='banana'
- const dice=f.dice.map((d,i)=>`<div class="die ${rolling?'spin':''} ${!rolling&&i!==f.index?'dim':''}" role=img aria-label="Die ${d}">${rolling?rollingDie(d):dieFace(d)}</div>`).join('')
- announce(`<span>${rolling?player(f.id).name:f.msg}</span><div class=bananaDice>${dice}</div>`)
- if(rolling){f.time=1.25;return}
+ announce(f.kind==='banana'?'':f.msg)
  const tile=x=>$('track').querySelector('[data-x="'+game.space(x)+'"]')
  const target=tile(f.to)
  target.classList.add('peelTarget')
- const throwing=f.from===f.origin
- f.time=throwing?1.05:.65
- const origin=tile(f.from).querySelector(throwing?'[data-id="'+f.id+'"]':'.peel')||tile(f.from)
+ if(f.kind==='banana')return
+ f.time=1.05
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ const origin=tile(f.from).querySelector('[data-id="'+f.id+'"]')||tile(f.from)
  const a=origin.getBoundingClientRect()
  // Animate in board coordinates so the arc stays attached when the page scrolls.
- const flying=f.fellOff||f.bounce
- if(flying)target.insertAdjacentHTML('beforeend',peelIcon)
- const peel=flying?target.lastElementChild:target.querySelector('.peel')
+ const peel=target.querySelector('.peel')
+ const badge=target.querySelector('.peelCount')
+ if(badge){
+  // Keep the previous stack visible until the new peel touches down.
+  target.insertAdjacentHTML('beforeend',peelStack(f.count-1))
+  for(const old of target.querySelectorAll('.peel:not(.inFlight),.peelCount')){
+   if(old!==peel&&old!==badge)old.animate([{opacity:1},{opacity:0}],{delay:630,duration:1,fill:'forwards'})
+  }
+  badge.animate([{opacity:0,transform:'scale(.6)'},{opacity:1,transform:'scale(1.35)'},{opacity:1,transform:'none'}],{delay:630,duration:260,fill:'backwards'})
+ }
  peel.classList.add('inFlight')
  target.style.zIndex=6
  const b=peel.getBoundingClientRect()
  const dx=a.left+a.width/2-b.left-b.width/2,dy=a.top+a.height/2-b.top-b.height/2
- const height=throwing?65:31
+ const height=38
  const poses=Array.from({length:13},(_,i)=>{
   const t=i/12,arc=4*t*(1-t)
-  return {transform:`translate(${dx*(1-t)}px,${dy*(1-t)-height*arc}px) rotate(${(t-1)*(throwing?360:90)}deg) scale(${1+arc*.55})`}
+  return {transform:`translate(${dx*(1-t)}px,${dy*(1-t)-height*arc}px) rotate(${(t-1)*360}deg) scale(${1+arc*.55})`}
  })
- poses.push({transform:'scale(1.25,.74)'},!f.fellOff?{transform:'none'}:{transform:'translate(-18px,30px) scale(.4)',opacity:0})
- peel.animate(poses,{duration:throwing?740:410,fill:'forwards'})
+ poses.push({transform:'scale(1.25,.74)'},{transform:'none'})
+ peel.animate(poses,{duration:740,fill:'forwards'})
 }
 
 let lastTurn=null

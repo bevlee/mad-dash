@@ -32,12 +32,12 @@ const track={2:2,5:-1,7:'dizzy',9:3,11:-3,14:1,16:'dizzy'}
 const itemMoves={'Boost':3,'Catch up':5,Feather:1,Backstep:-1}
 const items={
  'Dizzy Leader':'Makes the leading racer Dizzy, even if it’s you.',
- 'Boost':'Move 3 now.',
+ 'Boost':'Move forward 3 tiles.',
  'Power up':'+1 movement on your next 3 turns.',
- 'Banana':'Roll 3 dice to throw 3 peels behind you. Each die sets one distance. Peels bounce back to a free tile or stop at Start. Extras fall off. Land on a peel to become Dizzy and clear it.',
+ 'Banana':'Drop a peel one tile behind you. Peels stack, even at Start. Each landing clears one peel and makes the racer Dizzy.',
  'Cleanse':'Clear Dizzy before you roll or choose a move. Expires when you commit to moving.',
  'Grounded':'Block all pushes and pulls from other players until your next turn starts. Tiles still work.',
- 'Catch up':'Move 5 now. Only drawn in the bottom three.',
+ 'Catch up':'Move forward 5 tiles. Only drawn in the bottom three.',
  Feather:'Move forward 1 tile.',
  Backstep:'Move back 1 tile.',
  Bubble:'Block one Dizzy hit or forced backward move, including a backward tile.',
@@ -95,10 +95,10 @@ function movementRoute(f,finish=finishTile){
 }
 function stepDuration(frame){
  switch(frame.kind){
- case 'aim':return 1350
+ case 'banana':return 850
  case 'blocked':return 1150
  case 'pickup':return 1100
- case 'peel':return frame.from===frame.origin?1050:650
+ case 'peel':return 1050
  case 'spin':return 850
  case 'result':return 1100
  case 'hop':
@@ -148,8 +148,23 @@ function finishSteps(steps){
  do{result=steps.next()}while(!result.done)
  return result.value
 }
+function positionalItem(item){return item==='Banana'||Object.hasOwn(itemMoves,item)}
 class Playback{
- constructor(){this.stack=[]}
+ constructor(){this.stack=[];this.hopping=[];this.landings=[]}
+ // Immediate item reveals can interrupt a hop. Keep its landing boundary
+ // until the simulation resumes, even if the visible frame has changed.
+ queueOnLanding(game,p,index){
+  if((p.moveTo===undefined&&!this.hopping.includes(p.id))||!positionalItem(p.bag?.[index])||p.place||game.over)return false
+  if(!p.pendingItem){
+   p.pendingItem=true
+   this.landings.push({p,steps:this.useOnLanding(game,p,index,p.itemIds[index],p.moveTo??p.x)})
+  }
+  return true
+ }
+ *useOnLanding(game,p,index,id,origin){
+  delete p.pendingItem
+  if(p.itemIds[index]===id&&p.x===origin)yield* game.useSteps(p,index)
+ }
  start(steps,depth=this.stack.length){
   const result=steps.next()
   if(result.done)return false
@@ -157,6 +172,14 @@ class Playback{
   return true
  }
  resume(){
+  this.hopping=[]
+  // Stack runs top first. Resolve simultaneous landings in tap order.
+  for(let i=this.landings.length-1;i>=0;i--){
+   const {p,steps}=this.landings[i]
+   if(p.moveTo!==undefined)continue
+   this.landings.splice(i,1)
+   this.stack.push(steps)
+  }
   while(this.stack.length){
    if(!this.stack.at(-1).next().done)return true
    this.stack.pop()
@@ -264,6 +287,9 @@ class Race{
     }
     if(this.over)this.#endTurn()
    }
+   // Keep the destination through intermediate hops, pickups and interruptions.
+   if(x!==to)p.moveTo=to
+   else delete p.moveTo
    yield this.emit('',{kind:'hop',ids:[p.id],from,to,end:x===to,link,pushedBy})
    if(x===this.finish){
     yield this.emit(p.name+' finished #'+p.place,{kind:'finish',id:p.id,place:p.place})
@@ -271,7 +297,7 @@ class Race{
    }
    if(this.tile(x)==='box'&&!p.place&&!this.over)yield* this.drawSteps(p,{from,to,link})
    if(p.place||this.over)return
-   // A boost during a hop shifts the starting point for any remaining steps.
+   // An interruption can shift the starting point for the remaining steps.
    if(p.x!==x){
     if(remaining===1)return
     from=p.x;to=Math.max(0,Math.min(this.finish,from+direction*(remaining-1)))
@@ -289,9 +315,9 @@ class Race{
   if(peel!==-1){
    this.peels.splice(peel,1)
    this.#trigger(chain)
-   const owner=this.#peelOwners.get(space)
+   const owners=this.#peelOwners.get(space),owner=owners?.shift()
    this.#creditDizzy(owner,p)
-   this.#peelOwners.delete(space)
+   if(!owners?.length)this.#peelOwners.delete(space)
    yield* this.dizzySteps(p,'Banana',owner?.id)
   }
   if(p.place||this.over||p.x!==to)return
@@ -405,27 +431,18 @@ class Race{
  }
  throwBananas(...args){return finishSteps(this.throwBananasSteps(...args))}
  *throwBananasSteps(p){
-  // Item dice are independent of movement bonuses and roll awards.
-  const dice=Array.from({length:3},()=>1+Math.floor(this.random()*6))
-  const origin=p.x
-  const info={id:p.id,targets:[p.id],dice,origin}
-  yield this.emit(p.name+' throws three peels',{...info,kind:'banana'})
+  const origin=p.x,to=Math.max(0,origin-1)
+  const info={id:p.id,targets:[p.id],origin,to}
+  yield this.emit(p.name+' drops a peel',{...info,kind:'banana'})
   if(this.over)return
-  const aims=dice.map(d=>Math.max(0,origin-d))
-  yield this.emit('Peel targets',{...info,kind:'aim',aims})
-  for(const [index,aim] of aims.entries()){
-   if(this.over)return
-   let from=origin,to=aim
-   while(to>0&&this.peels.includes(this.space(to))){
-    yield this.emit('Bounce on tile '+this.space(to),{...info,kind:'peel',index,from,to,bounce:true})
-    if(this.over)return
-    from=to;to--
-   }
-   const fellOff=to===0&&this.peels.includes(0)
-   if(!fellOff){this.peels.push(this.space(to));this.#peelOwners.set(this.space(to),p)}
-   const msg=fellOff?'Peel fell off':to===0?'Peel on Start':'Peel on tile '+this.space(to)
-   yield this.emit(msg,{...info,kind:'peel',index,from,to,fellOff})
-  }
+  const space=this.space(to)
+  this.peels.push(space)
+  const owners=this.#peelOwners.get(space)??[]
+  owners.push(p)
+  this.#peelOwners.set(space,owners)
+  const count=this.peels.filter(x=>x===space).length
+  const msg=(count===1?'Peel':count+' peels')+' on '+(to===0?'Start':'tile '+(space||20))
+  yield this.emit(msg,{...info,kind:'peel',from:origin,count})
  }
  botItem(p){
   if(!p.bag)return -1
@@ -602,4 +619,4 @@ class Race{
   this.current.grounded=false
  }
 }
-if(typeof module!=='undefined')module.exports={Race,modifier,movementRoute,flippedRoll,racers,maxPlayers,itemRules,itemNames,Playback,stepDuration,points,track,cleanBoard,classicBoard,snakesBoard,lapSnakesBoard,makeRoster,escapeName}
+if(typeof module!=='undefined')module.exports={Race,positionalItem,modifier,movementRoute,flippedRoll,racers,maxPlayers,itemRules,itemNames,Playback,stepDuration,points,track,cleanBoard,classicBoard,snakesBoard,lapSnakesBoard,makeRoster,escapeName}

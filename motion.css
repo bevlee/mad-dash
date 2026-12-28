@@ -149,13 +149,10 @@
 #cue .podium small{color:#534006}
 .tile>.peel{position:absolute;right:-4px;top:-8px;width:clamp(22px,3vw,34px);z-index:2;filter:drop-shadow(0 1px 1px #fff);pointer-events:none}
 .tile.peelTarget{outline:3px solid #ffcf23;outline-offset:1px}
+.tile>.peelCount{position:absolute;right:-4px;top:clamp(5px,1.2vw,15px);z-index:8;background:#173331;color:#fff8b3;border-radius:12px;padding:2px 4px;font:900 clamp(10px,1.1vw,13px)/1 system-ui;pointer-events:none}
 .tile>.peel.inFlight{z-index:7}
-.bananaDice{display:flex;gap:8px}
-#cue .bananaDice .die{width:38px;height:38px;font-size:23px;line-height:32px;border-radius:11px;box-shadow:0 3px var(--ink)}
-.bananaDice .dim{opacity:.38}
 @media(max-width:480px){
  .tile>.peel{top:-11px;right:-3px;width:19px}
- #cue:has(.bananaDice){font-size:13px}
 }
 
 .piece .itemIcon{position:absolute;bottom:-2px;right:-5px;width:clamp(14px,60%,22px);height:auto;aspect-ratio:1;border-radius:50%;pointer-events:none;z-index:4}
@@ -164,9 +161,8 @@
 .pullCount span{grid-area:1/1}
 .pullCount:not(.final) span{opacity:0}
 .shieldHit{position:absolute;inset:-18%;display:grid;justify-items:center;z-index:8;pointer-events:none;animation:shieldHit 1.12s both}
-.shieldHit b,.peelAim{position:absolute;top:80%;background:#143c46;color:#93f4ff;font:900 10px/1.5 system-ui;padding:1px 5px;border-radius:6px}
+.shieldHit b{position:absolute;top:80%;background:#143c46;color:#93f4ff;font:900 10px/1.5 system-ui;padding:1px 5px;border-radius:6px}
 @keyframes shieldHit{0%{opacity:0;transform:scale(.5)}18%{opacity:1;transform:scale(1.23)}32%,82%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.85)}}
-.peelAim{top:50%;left:50%;transform:translate(-50%,-50%);background:#ffdf55;color:var(--ink);border:2px solid;font-size:16px;z-index:7;pointer-events:none}
 
 /* Dragon’s multiplier stays attached to the skill name at both display sizes. */
 .doubleBadge{

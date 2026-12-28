@@ -28,18 +28,13 @@
   <button id="turnPrev" class="turnArrow" type="button" aria-label="Earlier turns" aria-controls="turnQueue">‹</button>
   <div id="turnQueue" role="region" tabindex="0" aria-label="Upcoming racers in turn order. Use left and right arrows, Home or End."></div>
   <button id="turnNext" class="turnArrow" type="button" aria-label="Later turns" aria-controls="turnQueue">›</button>
-  <button id="turnMe" type="button" aria-label="Find me in turn order" title="Find me in turn order"></button>
-  <button id="turnAll" type="button" aria-label="Show all turns" aria-controls="turnQueue" aria-expanded="false">
-   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>
-   <span>All</span>
-  </button>
  </section>
  <div class=signal><div id=cue aria-live=polite></div><div id=focus aria-live=polite></div></div>
  <div class=board><div class=itemStage id=itemStage></div><div class=track id=track></div></div>
  <div id=controls class=controls>
   <section id=itemSlot aria-label="Item slot" hidden>
    <button type=button id=useItemButton aria-describedby="itemDetail itemTiming" onclick="requestItem(0,this)" disabled></button>
-   <div class=itemCopy><div id=itemDetail aria-live=polite></div><small id=itemTiming></small></div>
+   <div class=itemCopy><div id=itemDetail aria-live=polite></div><small id=itemTiming aria-live=polite></small></div>
   </section>
   <div id=turnControls></div>
  </div>
@@ -307,11 +302,11 @@ function showTileInfo(x){
  const info=$('tileInfo'),t=game.tile(x)
  const doubled=typeof t==='number'&&me.character===6
  const [title,help]=tileDetails(x,doubled?modifier(me,t):t)
- const peel=(frame?.peels||game.peels).includes(x)
+ const peel=(frame?.peels||game.peels).filter(n=>n===x).length
  if(selectedTile!==x||info.dataset.peel!==String(peel)){
   const symbol=t&&tileFace(x,t)||(game.laps&&!x?20:x)
   info.style.setProperty('--tileTone',getComputedStyle(tile).backgroundColor)
-  $('tileText').innerHTML=`<span class=tileBadge aria-hidden=true>${symbol}</span><div><b>Tile ${game.laps&&!x?20:x} · ${doubled?'Double Trouble · ':''}${effectText(title)}</b><p>${help}</p>${peel?'<p><b>Banana peel</b> · End a move here to become '+dizzyTerm+' and clear the peel.</p>':''}</div>`
+  $('tileText').innerHTML=`<span class=tileBadge aria-hidden=true>${symbol}</span><div><b>Tile ${game.laps&&!x?20:x} · ${doubled?'Double Trouble · ':''}${effectText(title)}</b><p>${help}</p>${peel?'<p><b>'+peelLabel(peel)+'</b> · End a move here to become '+dizzyTerm+' and clear one peel.</p>':''}</div>`
   info.dataset.peel=String(peel)
  }
  const group=(frame?.players||game.players).filter(p=>game.space(p.x)===x)
@@ -354,8 +349,8 @@ function draw(){
   const group=ps.filter(q=>g.space(q.x)===x).sort((a,b)=>a.i-b.i)
   const protectedNames=group.filter(hasBubble).map(q=>q.name).join(', ')
   const label=g.laps&&!x?'':boardFace(x,t)
-  const peel=(frame?.peels||g.peels).includes(x)
-  return `<button type=button ${cell?cell.style:''} data-x="${x}" aria-controls=tileInfo aria-expanded=false aria-label="Tile ${number} · ${tileDetails(x,t)[0]}${peel?' · Banana peel':''}${group.length?' · '+group.length+' racers.'+(protectedNames?' Bubble active · '+protectedNames+'.':'')+' Tap for details.':''}" class="tile ${g.laps&&!x?'flag':tileTone(x,t,g.laps)}">${cell?cell.arrow:connector(x)}<small>${number}</small><strong>${label}</strong>${peel?peelIcon:''}<span class=pack>${group.map(piece).join('')}</span></button>`
+  const peel=(frame?.peels||g.peels).filter(n=>n===x).length
+  return `<button type=button ${cell?cell.style:''} data-x="${x}" aria-controls=tileInfo aria-expanded=false aria-label="Tile ${number} · ${tileDetails(x,t)[0]}${peel?' · '+peelLabel(peel):''}${group.length?' · '+group.length+' racers.'+(protectedNames?' Bubble active · '+protectedNames+'.':'')+' Tap for details.':''}" class="tile ${g.laps&&!x?'flag':tileTone(x,t,g.laps)}">${cell?cell.arrow:connector(x)}<small>${number}</small><strong>${label}</strong>${peelStack(peel)}<span class=pack>${group.map(piece).join('')}</span></button>`
  }).join('')
  if(g.laps)$('track').insertAdjacentHTML('beforeend',`<div class=lapMeter><small>${user.place?'Finished':'Your lap'}</small><b>${Math.min(2,1+Math.floor(user.x/20))} / 2</b><span>${g.finish-user.x} tiles left</span></div>`)
  drawLinks($('track'),g.board)
@@ -402,6 +397,7 @@ function play(d,fixed=false){
  nextFrame()
 }
 function requestItem(i,button){
+ if(positionalItem(me.bag[i]))highlightOrigin(me.moveTo??me.x)
  if(online)return onlineItem(i,button)
  useItem(i)
 }
@@ -416,6 +412,10 @@ function roll(retry=false){
  }else play(d)
 }
 function useItem(i,p=me){
+ if(playback.queueOnLanding(game,p,i)){
+  if(p===me)renderItemSlot(p)
+  return
+ }
  const hadPower=p.power
  if(!playback.start(game.useSteps(p,i)))return
  if(p===me&&choice!==null&&p.power&&!hadPower)choice+=modifier(p,1)

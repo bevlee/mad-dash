@@ -54,7 +54,7 @@ function saveItems(rules){
 }
 function openItemSettings(rules){
  const panel=$('itemSettings')
- const effects={...itemEffects,Bubble:bubbleDescription(online?.board??selectedBoard),'Dizzy Leader':'Make the leader Dizzy, even yourself','Catch up':'+5 tiles for the bottom three','Banana':'Throw 3 peels behind you','Cleanse':'Only drawn while Dizzy'}
+ const effects={...itemEffects,Bubble:bubbleDescription(online?.board??selectedBoard),'Dizzy Leader':'Make the leader Dizzy, even yourself','Catch up':'+5 tiles for the bottom three','Banana':'Drop a peel one tile behind you','Cleanse':'Only drawn while Dizzy'}
  panel.innerHTML=`<div class=bar><h2 id=settingsTitle>Item settings</h2><button class=plain id=cancelRules>Cancel</button></div>
  <label class=masterRule>Enable items <input class=switch id=enableItems type=checkbox role=switch ${rules.enabled?'checked':''}></label>
  <div class=bar><small id=enabledCount aria-live=polite></small><button class=plain id=selectAll>Select all</button></div>
@@ -455,7 +455,15 @@ function connect(request){
   case 'lobby':showLobby(data);break
   case 'presence':presenceChanged(data);break
   case 'state':receiveState(data);break
-  case 'itemRejected':draw();break
+  case 'itemQueued':
+   if(me?.itemIds?.[0]===data.itemId){
+    me.pendingItem=true
+    renderItemSlot(me)
+   }
+   break
+  case 'itemRejected':
+   showItemRejection(data.reason==='moved')
+   break
   case 'turn':
    if(data.seq===room.seq){
     frame=null;events=[]
@@ -679,9 +687,9 @@ function onlineItem(i,button){
  const shown=frame?.players.find(p=>p.id===me.id)||me
  const item=shown.bag[i]
  if(!online.connected||!item||button.disabled)return
- if(!online.connected||!item||button.disabled)return
+ delete online.itemNotice
  button.disabled=true
- transmit({type:'item',index:i,item,itemId:shown.itemIds[i],targetId:item==='Dizzy Leader'?game.active()[0].id:undefined})
+ transmit({type:'item',index:i,item,itemId:shown.itemIds[i],origin:positionalItem(item)?(shown.moveTo??shown.x):undefined,targetId:item==='Dizzy Leader'?game.active()[0].id:undefined})
 }
 document.addEventListener('visibilitychange',()=>{
  if(!online){if(!document.hidden)refreshPicks();return}

@@ -1,4 +1,4 @@
-const itemEffects={Feather:'+1 tile',Backstep:'−1 tile',Reroll:items.Reroll,'Grounded':'Block pushes and pulls until your next turn','Boost':'+3 tiles','Power up':'+1 movement on your next 3 turns','Banana':'Throw 3 peels','Cleanse':'Clear Dizzy','Dizzy Leader':'Leader −3','Catch up':'+5 tiles'}
+const itemEffects={Feather:'+1 tile',Backstep:'−1 tile',Reroll:items.Reroll,'Grounded':'Block pushes and pulls until your next turn','Boost':'+3 tiles','Power up':'+1 movement on your next 3 turns','Banana':'Drop a peel one tile behind you','Cleanse':'Clear Dizzy','Dizzy Leader':'Leader −3','Catch up':'+5 tiles'}
 const signedMove=v=>(v>0?'+':'−')+Math.abs(v)
 function movementNumber(n){
  return `<i class="moveValue ${n<0?'backward':'forward'}">${signedMove(n)}</i>`
@@ -32,7 +32,7 @@ function itemSummary(item,p,format=changeText){
 function itemDescription(item,p,board){
  if(item==='Bubble')return bubbleDescription(board??game.board)
  if(item==='Power up')return itemSummary(item,p)+'.'
- if(itemMoves[item])return itemSummary(item,p)+' now.'+(item==='Catch up'?' Only drawn in the bottom three.':'')
+ if(itemMoves[item])return itemSummary(item,p)+'.'+(item==='Catch up'?' Only drawn in the bottom three.':'')
  return items[item]
 }
 const itemArt={
@@ -44,7 +44,7 @@ const itemArt={
  'Boost':['#ff966e','<path fill="#fff9db" d="M5 12h10l9 12-9 12H5l9-12Z"/><path fill="#ffdd42" d="M22 8h10l12 16-12 16H22l11-16Z"/>'],
  'Power up':['#c6abff','<path fill="#fff9db" d="M6 23 24 5l18 18H31v15H17V23Z"/><path d="M18 43h12"/>'],
  'Catch up':['#75dafa','<path fill="#ffbd36" d="M15 25 5 42l17-8Z"/><path fill="#ff7959" d="m18 18-10 2-5 10 15-2m12 2-2 10-10 5 2-14"/><path fill="#fffbe3" d="M12 26Q25 5 43 5q-1 19-21 31Z"/><circle fill="#73d8fa" cx="31" cy="17" r="5"/>'],
- 'Banana':['#ffdf55','<path fill="#ffb925" d="M20 6h8l-1 7q1 15 17 16-4 9-18 3Q13 40 3 30q16-3 18-17Z"/><path fill="#fff6b7" d="M22 21q2 14-9 18 17 6 16-16"/><path d="M20 6h8"/>'],
+ 'Banana':['#ffdf55','<path fill="#ffdf22" stroke-width="2.6" d="M16 7l7-3q6 8 5 18Q34 33 45 25Q43 39 29 35Q24 45 10 40Q16 38 18 35Q5 40 3 25Q14 33 20 22Q21 14 16 7Z"/><path fill="#fff6b3" stroke="none" d="M5 28Q15 34 21 22Q21 34 10 32ZM27 22Q35 34 43 28Q33 38 27 22Z"/><path fill="none" stroke-width="2.3" d="M18 35Q21 32 21 26M29 35Q31 30 28 26"/><path fill="#654022" stroke-width="2" d="M16 7l7-3 2 3-7 3Z"/>'],
  'Dizzy Leader':['#b6a3ff','<path fill="#ffdd42" d="M4 13 15 21 24 9l9 12 11-8-6 22H10Z"/><path fill="#fffdf2" d="m25 13-7 14h6l-4 16 13-21h-7l5-9Z"/>'],
  'Cleanse':['#80ecd1','<path fill="#fffdf1" d="M24 4Q10 21 10 29a14 14 0 0 0 28 0Q38 21 24 4Z"/><path fill="#ffde47" d="m36 4 2 8 7 2-7 3-2 7-3-7-7-3 7-2Z"/><path d="m17 29 5 5 9-10" fill="none"/>']
 }
