@@ -4,7 +4,7 @@ A multiplayer animal racing game for 2–10 players. Roll, chain abilities and u
 
 Run `npm ci` and `npm start` with Node 22 or later. Open http://localhost:4173 on the host. The server builds the game on startup. Use `npm test` for race simulations and multiplayer tests.
 
-Use the speaker button to mute or enable all game sounds. The [sound credits](sounds/README.md) list the archived CC0 effects bundled into the offline build.
+The music note toggles the looping soundtrack and the speaker toggles sound effects. Both preferences are saved on this device. Music pauses while the tab is hidden. The [sound credits](sounds/README.md) list the CC0 music and effects bundled into the offline build.
 
 ## Play together
 

@@ -3,17 +3,65 @@ const clips=/* SOUND_DATA */{}
 const sounds=new Map(),playing=new Set()
 let audioContext,soundEpoch=0
 let soundOn=stored('turnChime')!=='off'
+const savedMusic=stored('music')
+let musicOn=savedMusic?savedMusic==='on':soundOn
+let musicBuffer,musicVoice,musicOffset=0,musicStart=0
+
+function showMusic(){
+ const button=$('music')
+ button.setAttribute('aria-pressed',musicOn)
+ button.title=musicOn?'Mute music':'Enable music'
+}
+function toggleMusic(){
+ musicOn=!musicOn
+ remember('music',musicOn?'on':'off')
+ showMusic()
+ if(musicOn)enableChime()
+ else syncMusic()
+}
+function syncMusic(){
+ const active=musicOn&&started&&!document.hidden&&!document.body.classList.contains('results')&&
+  !$('modal').matches('.picker[open],.lobby[open]')
+ if(!active){
+  if(musicVoice){
+   musicOffset=(audioContext.currentTime-musicStart)%musicVoice.buffer.duration
+   musicVoice.stop()
+   musicVoice=null
+  }
+  return
+ }
+ if(!musicBuffer||musicVoice||audioContext.state!=='running')return
+ musicVoice=audioContext.createBufferSource()
+ musicVoice.buffer=musicBuffer
+ musicVoice.loop=true
+ const volume=audioContext.createGain()
+ volume.gain.value=.16
+ musicVoice.connect(volume).connect(audioContext.destination)
+ musicStart=audioContext.currentTime-musicOffset
+ musicVoice.start(0,musicOffset)
+}
+showMusic()
+const musicObserver=new MutationObserver(syncMusic)
+musicObserver.observe($('modal'),{attributes:true,attributeFilter:['open','class']})
+musicObserver.observe(document.body,{attributes:true,attributeFilter:['class']})
+
 function enableChime(){
- if(!soundOn||!window.AudioContext)return
+ if((!soundOn&&!musicOn)||!window.AudioContext)return
  try{
-  audioContext??=new AudioContext()
+  if(!audioContext){
+   audioContext=new AudioContext()
+   audioContext.onstatechange=syncMusic
+  }
   if(audioContext.state!=='running')audioContext.resume().catch(()=>{})
   if(!sounds.size){
    for(const [key,encoded] of Object.entries(clips)){
     const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))
-    sounds.set(key,audioContext.decodeAudioData(bytes.buffer).catch(()=>null))
+    const decoded=audioContext.decodeAudioData(bytes.buffer).catch(()=>null)
+    if(key==='music')decoded.then(buffer=>{musicBuffer=buffer;syncMusic()})
+    else sounds.set(key,decoded)
    }
   }
+  syncMusic()
  }catch{} // Gameplay remains available without Web Audio.
 }
 function silenceEffects(){
@@ -62,9 +110,10 @@ function raceSound(f){
 function toggleChime(){
  soundOn=!soundOn
  remember('turnChime',soundOn?'on':'off')
+ remember('music',musicOn?'on':'off')
  if(soundOn){enableChime();playEffect('select')}
  else silenceEffects()
  showChime()
 }
 document.addEventListener('click',enableChime,{capture:true})
-document.addEventListener('visibilitychange',()=>{if(document.hidden)silenceEffects()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)silenceEffects();syncMusic()})

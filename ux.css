@@ -77,8 +77,10 @@ body:has(#modal:is(.picker,.lobby)[open]) main{visibility:hidden}
 #focus.myTurn{width:fit-content;background:#ffea98;border-radius:18px;padding:5px 16px;animation:turnPop .32s ease-out}
 #focus.myTurn b{font:23px/1 'Lilita One',system-ui;letter-spacing:.1px}
 @keyframes turnPop{from{opacity:0;transform:translateY(6px) scale(.88)}65%{transform:scale(1.06)}}
-#chime{padding:8px}
-#chime[aria-pressed=false]{opacity:.65}
+#chime,#music{padding:8px}
+#chime[aria-pressed=false],#music[aria-pressed=false]{opacity:.65}
+#music[aria-pressed=true] .musicOff{display:none}
+@media(max-width:380px){header .bar{gap:1px}header h1{white-space:nowrap}}
 #scoreInfo{text-align:right;font-size:12px}
 #scoreInfo.urgent{color:#963715;font-weight:800}
 .row .score{text-align:right}

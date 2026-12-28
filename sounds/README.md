@@ -20,3 +20,7 @@ From the local Game Audio catalogue. All sources are listed as [CC0 1.0](https:/
 - award — [jingles_SAX00.ogg](https://kenney.nl/assets/music-jingles) by Kenney
 - leap — [sfx_movement_jump1.wav](https://opengameart.org/content/512-sound-effects-8-bit-style) by Juhani Junkala (SubspaceAudio)
 - pickup — [Coin01.wav](https://opengameart.org/content/level-up-power-up-coin-get-13-sounds) by wobbleboxx
+
+## Background music
+
+[Sunny City](https://opengameart.org/content/sunny-city) by MintoDog, listed as CC0 1.0 in the local Game Audio catalogue. The 80-second, 120 BPM loop was converted from Ogg to MP3 with a 9.5 dB gain reduction for gameplay.

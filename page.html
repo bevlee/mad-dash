@@ -18,7 +18,7 @@
   <button id=copyCode type=button onclick="copyRoomCode()" title="Copy room code"><span id=codeLabel aria-live=polite>Room</span> <b id=roomCode></b><svg aria-hidden=true width=14 height=16 viewBox="0 0 16 18" fill=none stroke=currentColor stroke-width=1.6><rect x=5 y=5 width=10 height=12 rx=2 /><path d="M3 13H2a1 1 0 0 1-1-1V3a2 2 0 0 1 2-2h7a1 1 0 0 1 1 1v1"/></svg></button>
   <button id=leaveRace type=button onclick="confirmLeave()">Leave room</button>
  </div>
- <div class=bar><button id=chime class=plain onclick="toggleChime()" aria-label="Game sounds"></button><button class=plain onclick="rules()">How to play</button></div></header><div class=raceGoal id=raceGoal></div><small id=connection role=status></small>
+ <div class=bar><button id=music class=plain onclick="toggleMusic()" aria-label="Background music"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M9 17V5l12-2v12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><ellipse cx="6" cy="17" rx="4.2" ry="3.2"/><ellipse cx="18" cy="15" rx="4.2" ry="3.2"/><path class=musicOff d="M2 2l20 20" stroke="currentColor" stroke-width="2.5"/></svg></button><button id=chime class=plain onclick="toggleChime()" aria-label="Sound effects"></button><button class=plain onclick="rules()">How to play</button></div></header><div class=raceGoal id=raceGoal></div><small id=connection role=status></small>
 <div hidden id=roundStatus><b id=roundText></b><button type=button hidden id=startNextRound>Start now</button></div>
 <div id=results></div><div id=confetti aria-hidden=true></div>
 <div class=layout>
