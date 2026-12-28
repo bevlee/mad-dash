@@ -12,7 +12,10 @@
     "ios:archive": "npm run release:check && bash scripts/ios.sh archive",
     "check:multiplayer": "node scripts/check-multiplayer.cjs",
     "release:check": "npm test && npm run ios:sync && node scripts/check-bundle.cjs",
-    "check:live": "node scripts/check-live.cjs"
+    "check:live": "node scripts/check-live.cjs",
+    "deploy:dev": "bash scripts/deploy.sh development",
+    "promote": "bash scripts/deploy.sh production",
+    "promote:check": "bash scripts/deploy.sh verify"
   },
   "dependencies": {
     "@fontsource-variable/rubik": "^6.0.0",
