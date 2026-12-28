@@ -1606,7 +1606,7 @@ const items={
  'Catch up':'Move 5 now. Only drawn in the bottom three.',
  Feather:'Move forward 1 tile.',
  Backstep:'Move back 1 tile.',
- Bubble:'Block one Dizzy hit or forced backward move, including a tile or snake.',
+ Bubble:'Block one Dizzy hit or forced backward move, including a backward tile.',
  Reroll:'On your next roll, keep the result or roll again once.'
 }
 const itemNames=Object.keys(items)
@@ -2463,7 +2463,7 @@ function browseItems(){
  <p class=itemIntro>Pass or land on a gift in either direction to collect one item. Use it on any turn.</p>
  <p>${dizzyTerm} · ${dizzyHelp()}</p>
  <p>${modeId===2?'The host chooses which items are available.':picked===6?'Dragon’s movement items show doubled amounts. Dizzy stays at −3.':''}</p>
- ${sections.map(([title,names])=>`<section class=itemGroup><h3>${title}</h3>${names.map(n=>guideRow(itemIcon(n),effectText(n)+(disabled(n)?' <small class=offItem>Off</small>':''),effectText(itemDescription(n,selected)))).join('')}</section>`).join('')}`
+ ${sections.map(([title,names])=>`<section class=itemGroup><h3>${title}</h3>${names.map(n=>guideRow(itemIcon(n),effectText(n)+(disabled(n)?' <small class=offItem>Off</small>':''),effectText(itemDescription(n,selected,modeId===2?{}:selectedBoard)))).join('')}</section>`).join('')}`
  guide.showModal()
  $('guideTitle').focus({preventScroll:true})
  guide.scrollTop=0
@@ -2560,7 +2560,7 @@ function rules(tour=false){
  ${guideRow(tile('check','<svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 22V3h14l-4 5 4 5H5"/></svg>'),gauntlet?'Round finish':'Race finish',gauntlet?finish:finish.replaceAll('round ends','race ends').replaceAll('the round','the race'))}
  <details><summary>Your ability · ${abilities[character]}</summary>${hero(character)}</details>
  <details><summary>Other racers</summary>${racers.map((_,i)=>i===character?'':hero(i)).join('')}</details>
- ${enabled?'<details><summary>'+(unknown?'Possible items':'Available items')+'</summary>'+pool.map(n=>guideRow(itemIcon(n),effectText(n),effectText(itemDescription(n,racer)))).join('')+'</details>':''}
+ ${enabled?'<details><summary>'+(unknown?'Possible items':'Available items')+'</summary>'+pool.map(n=>guideRow(itemIcon(n),effectText(n),effectText(itemDescription(n,racer,unknown?{}:board)))).join('')+'</details>':''}
  ${!gauntlet?'':`<details><summary>Points by place</summary>${scoring}<p>Tied racers split the points for their places equally.</p></details>`}
  <details><summary>Special rules</summary>
  <p>Tap a tile or racer for details. Tap a crowd to pick a racer.</p>
@@ -2634,7 +2634,7 @@ function refreshEffects(players){
  const tile=tileDetails(game.space(p.x),typeof raw==='number'?modifier(me,raw):raw)
  if(!p.place&&!game.over){
   if(p.dizzy)effects.push(`<div class=penalty>${dizzyHalo()}<div>${dizzyTerm}<p>${dizzyHelp()}</p></div></div>`)
-  for(const name of ['Bubble','Reroll'])if(p[name.toLowerCase()])effects.push(`<div class=bonus>${itemIcon(name)}<div><b>${name}</b><p>${items[name]}</p></div></div>`)
+  for(const name of ['Bubble','Reroll'])if(p[name.toLowerCase()])effects.push(`<div class=bonus>${itemIcon(name)}<div><b>${name}</b><p>${itemDescription(name,p)}</p></div></div>`)
   if(p.grounded)effects.push(`<div class=bonus>${itemIcon('Grounded')}<div><b>Grounded</b><p>${items.Grounded}</p></div></div>`)
   if(p.power){
    const duration=p.power===1?'1 turn left':p.power+' turns left'
@@ -2755,7 +2755,7 @@ function saveItems(rules){
 }
 function openItemSettings(rules){
  const panel=$('itemSettings')
- const effects={...itemEffects,'Dizzy Leader':'Make the leader Dizzy, even yourself','Catch up':'+5 tiles for the bottom three','Banana':'Throw 3 peels behind you','Cleanse':'Only drawn while Dizzy'}
+ const effects={...itemEffects,Bubble:bubbleDescription(online?.board??selectedBoard),'Dizzy Leader':'Make the leader Dizzy, even yourself','Catch up':'+5 tiles for the bottom three','Banana':'Throw 3 peels behind you','Cleanse':'Only drawn while Dizzy'}
  panel.innerHTML=`<div class=bar><h2 id=settingsTitle>Item settings</h2><button class=plain id=cancelRules>Cancel</button></div>
  <label class=masterRule>Enable items <input class=switch id=enableItems type=checkbox role=switch ${rules.enabled?'checked':''}></label>
  <div class=bar><small id=enabledCount aria-live=polite></small><button class=plain id=selectAll>Select all</button></div>
@@ -3589,7 +3589,7 @@ function rideLink(step,old){
  token.animate(keys,{duration:1240,delay:120,fill:'backwards'})
 }
 
-const itemEffects={Feather:'+1 tile',Backstep:'−1 tile',Bubble:items.Bubble,Reroll:items.Reroll,'Grounded':'Block pushes and pulls until your next turn','Boost':'+3 tiles','Power up':'+1 movement on your next 3 turns','Banana':'Throw 3 peels','Cleanse':'Clear Dizzy','Dizzy Leader':'Leader −3','Catch up':'+5 tiles'}
+const itemEffects={Feather:'+1 tile',Backstep:'−1 tile',Reroll:items.Reroll,'Grounded':'Block pushes and pulls until your next turn','Boost':'+3 tiles','Power up':'+1 movement on your next 3 turns','Banana':'Throw 3 peels','Cleanse':'Clear Dizzy','Dizzy Leader':'Leader −3','Catch up':'+5 tiles'}
 const signedMove=v=>(v>0?'+':'−')+Math.abs(v)
 function movementNumber(n){
  return `<i class="moveValue ${n<0?'backward':'forward'}">${signedMove(n)}</i>`
@@ -3610,12 +3610,18 @@ function leaderPreview(target,user){
  if(target.bubble)return name+' · Pops Bubble instead'
  return name+' · '+(target.dizzy?'Already Dizzy':signedMove(-dizzyPenalty)+' next move')
 }
+function bubbleDescription(board){
+ const snake=Object.entries(board).some(([x,t])=>t?.to<Number(x))
+ return snake?'Block one Dizzy hit or forced backward move, including a backward tile or snake.':items.Bubble
+}
 function itemSummary(item,p,format=changeText){
+ if(item==='Bubble')return bubbleDescription(game.board)
  if(itemMoves[item])return format(p,itemMoves[item])+(Math.abs(modifier(p,itemMoves[item]))===1?' tile':' tiles')
  if(item==='Power up')return format(p,1)+' movement on your next 3 turns'
  return itemEffects[item]
 }
-function itemDescription(item,p){
+function itemDescription(item,p,board){
+ if(item==='Bubble')return bubbleDescription(board??game.board)
  if(item==='Power up')return itemSummary(item,p)+'.'
  if(itemMoves[item])return itemSummary(item,p)+' now.'+(item==='Catch up'?' Only drawn in the bottom three.':'')
  return items[item]
@@ -3644,7 +3650,7 @@ function revealItem(stage,chain){
  <div class="flashRail"></div>
  <div class="flashBody">
  <div class="flashFace">${face(p)}</div>
- <div class="flashWords"><b>${p.name} · Item</b><strong>${item}</strong><span>${effect||itemEffects[item]}</span></div>
+ <div class="flashWords"><b>${p.name} · Item</b><strong>${item}</strong><span>${effect||itemSummary(item,p)}</span></div>
  ${itemIcon(item)}
  </div>
  ${recent.length?`<div class="itemChain"><b>Chain ×${chain.length}</b>${recent.map(entry=>face(entry.p)+itemIcon(entry.item)+'<span>›</span>').join('')}${face(p)}${itemIcon(item)}</div>`:''}
@@ -4232,7 +4238,7 @@ function statusIcons(q){
   icons.push(`<button type=button class=statusHelp aria-label="${label}" aria-controls="effectHelp" aria-expanded=false data-help="${help}">${icon}</button>`)
  }
  if(q.dizzy)add('Dizzy',dizzyHalo(),dizzyHelp())
- if(q.bubble)add('Bubble',itemIcon('Bubble'),items.Bubble)
+ if(q.bubble)add('Bubble',itemIcon('Bubble'),bubbleDescription(game.board))
  if(q.reroll)add('Reroll',itemIcon('Reroll'),items.Reroll)
  if(q.grounded)add('Grounded',itemIcon('Grounded'),items.Grounded)
  if(q.power)add('Power up',itemIcon('Power up'),'+'+modifier(q,1)+' movement each turn. '+countText(q.power,'turn')+' left.')

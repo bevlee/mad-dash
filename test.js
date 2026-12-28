@@ -605,7 +605,10 @@ for(const character of [0,4]){
 {
  const fs=require('node:fs')
  const source=file=>fs.readFileSync(file,'utf8')
- const ui=require('node:vm').runInNewContext(source('race.js')+'\n'+source('item-reveal.js')+'\n;({leaderPreview,itemSummary,changeMarkup})')
+ const ui=require('node:vm').runInNewContext(source('race.js')+'\n'+source('item-reveal.js')+'\n;({leaderPreview,itemSummary,changeMarkup,itemDescription,classicBoard,snakesBoard})')
+ for(const board of [ui.classicBoard,{1:{to:10}},{}])
+  assert.doesNotMatch(ui.itemDescription('Bubble',{},board),/snake|ladder/i)
+ assert.match(ui.itemDescription('Bubble',{},ui.snakesBoard),/snake/)
  const user={id:1,character:2},max={id:0,character:6,name:'Sam'}
  assert.equal(ui.leaderPreview({...max,bubble:true},user),'Hits Sam · Pops Bubble instead')
  assert.equal(ui.leaderPreview(max,user),'Hits Sam · −3 next move')

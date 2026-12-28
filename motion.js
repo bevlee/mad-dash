@@ -508,7 +508,7 @@ function statusIcons(q){
   icons.push(`<button type=button class=statusHelp aria-label="${label}" aria-controls="effectHelp" aria-expanded=false data-help="${help}">${icon}</button>`)
  }
  if(q.dizzy)add('Dizzy',dizzyHalo(),dizzyHelp())
- if(q.bubble)add('Bubble',itemIcon('Bubble'),items.Bubble)
+ if(q.bubble)add('Bubble',itemIcon('Bubble'),bubbleDescription(game.board))
  if(q.reroll)add('Reroll',itemIcon('Reroll'),items.Reroll)
  if(q.grounded)add('Grounded',itemIcon('Grounded'),items.Grounded)
  if(q.power)add('Power up',itemIcon('Power up'),'+'+modifier(q,1)+' movement each turn. '+countText(q.power,'turn')+' left.')

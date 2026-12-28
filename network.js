@@ -58,7 +58,7 @@ function saveItems(rules){
 }
 function openItemSettings(rules){
  const panel=$('itemSettings')
- const effects={...itemEffects,'Dizzy Leader':'Make the leader Dizzy, even yourself','Catch up':'+5 tiles for the bottom three','Banana':'Throw 3 peels behind you','Cleanse':'Only drawn while Dizzy'}
+ const effects={...itemEffects,Bubble:bubbleDescription(online?.board??selectedBoard),'Dizzy Leader':'Make the leader Dizzy, even yourself','Catch up':'+5 tiles for the bottom three','Banana':'Throw 3 peels behind you','Cleanse':'Only drawn while Dizzy'}
  panel.innerHTML=`<div class=bar><h2 id=settingsTitle>Item settings</h2><button class=plain id=cancelRules>Cancel</button></div>
  <label class=masterRule>Enable items <input class=switch id=enableItems type=checkbox role=switch ${rules.enabled?'checked':''}></label>
  <div class=bar><small id=enabledCount aria-live=polite></small><button class=plain id=selectAll>Select all</button></div>

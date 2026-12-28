@@ -39,7 +39,7 @@ const items={
  'Catch up':'Move 5 now. Only drawn in the bottom three.',
  Feather:'Move forward 1 tile.',
  Backstep:'Move back 1 tile.',
- Bubble:'Block one Dizzy hit or forced backward move, including a tile or snake.',
+ Bubble:'Block one Dizzy hit or forced backward move, including a backward tile.',
  Reroll:'On your next roll, keep the result or roll again once.'
 }
 const itemNames=Object.keys(items)

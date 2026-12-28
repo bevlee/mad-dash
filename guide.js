@@ -18,7 +18,7 @@ function browseItems(){
  <p class=itemIntro>Pass or land on a gift in either direction to collect one item. Use it on any turn.</p>
  <p>${dizzyTerm} · ${dizzyHelp()}</p>
  <p>${modeId===2?'The host chooses which items are available.':picked===6?'Dragon’s movement items show doubled amounts. Dizzy stays at −3.':''}</p>
- ${sections.map(([title,names])=>`<section class=itemGroup><h3>${title}</h3>${names.map(n=>guideRow(itemIcon(n),effectText(n)+(disabled(n)?' <small class=offItem>Off</small>':''),effectText(itemDescription(n,selected)))).join('')}</section>`).join('')}`
+ ${sections.map(([title,names])=>`<section class=itemGroup><h3>${title}</h3>${names.map(n=>guideRow(itemIcon(n),effectText(n)+(disabled(n)?' <small class=offItem>Off</small>':''),effectText(itemDescription(n,selected,modeId===2?{}:selectedBoard)))).join('')}</section>`).join('')}`
  guide.showModal()
  $('guideTitle').focus({preventScroll:true})
  guide.scrollTop=0
@@ -115,7 +115,7 @@ function rules(tour=false){
  ${guideRow(tile('check','<svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 22V3h14l-4 5 4 5H5"/></svg>'),gauntlet?'Round finish':'Race finish',gauntlet?finish:finish.replaceAll('round ends','race ends').replaceAll('the round','the race'))}
  <details><summary>Your ability · ${abilities[character]}</summary>${hero(character)}</details>
  <details><summary>Other racers</summary>${racers.map((_,i)=>i===character?'':hero(i)).join('')}</details>
- ${enabled?'<details><summary>'+(unknown?'Possible items':'Available items')+'</summary>'+pool.map(n=>guideRow(itemIcon(n),effectText(n),effectText(itemDescription(n,racer)))).join('')+'</details>':''}
+ ${enabled?'<details><summary>'+(unknown?'Possible items':'Available items')+'</summary>'+pool.map(n=>guideRow(itemIcon(n),effectText(n),effectText(itemDescription(n,racer,unknown?{}:board)))).join('')+'</details>':''}
  ${!gauntlet?'':`<details><summary>Points by place</summary>${scoring}<p>Tied racers split the points for their places equally.</p></details>`}
  <details><summary>Special rules</summary>
  <p>Tap a tile or racer for details. Tap a crowd to pick a racer.</p>

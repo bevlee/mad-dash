@@ -188,7 +188,7 @@ function refreshEffects(players){
  const tile=tileDetails(game.space(p.x),typeof raw==='number'?modifier(me,raw):raw)
  if(!p.place&&!game.over){
   if(p.dizzy)effects.push(`<div class=penalty>${dizzyHalo()}<div>${dizzyTerm}<p>${dizzyHelp()}</p></div></div>`)
-  for(const name of ['Bubble','Reroll'])if(p[name.toLowerCase()])effects.push(`<div class=bonus>${itemIcon(name)}<div><b>${name}</b><p>${items[name]}</p></div></div>`)
+  for(const name of ['Bubble','Reroll'])if(p[name.toLowerCase()])effects.push(`<div class=bonus>${itemIcon(name)}<div><b>${name}</b><p>${itemDescription(name,p)}</p></div></div>`)
   if(p.grounded)effects.push(`<div class=bonus>${itemIcon('Grounded')}<div><b>Grounded</b><p>${items.Grounded}</p></div></div>`)
   if(p.power){
    const duration=p.power===1?'1 turn left':p.power+' turns left'

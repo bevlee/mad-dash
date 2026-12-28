@@ -1,4 +1,4 @@
-const itemEffects={Feather:'+1 tile',Backstep:'−1 tile',Bubble:items.Bubble,Reroll:items.Reroll,'Grounded':'Block pushes and pulls until your next turn','Boost':'+3 tiles','Power up':'+1 movement on your next 3 turns','Banana':'Throw 3 peels','Cleanse':'Clear Dizzy','Dizzy Leader':'Leader −3','Catch up':'+5 tiles'}
+const itemEffects={Feather:'+1 tile',Backstep:'−1 tile',Reroll:items.Reroll,'Grounded':'Block pushes and pulls until your next turn','Boost':'+3 tiles','Power up':'+1 movement on your next 3 turns','Banana':'Throw 3 peels','Cleanse':'Clear Dizzy','Dizzy Leader':'Leader −3','Catch up':'+5 tiles'}
 const signedMove=v=>(v>0?'+':'−')+Math.abs(v)
 function movementNumber(n){
  return `<i class="moveValue ${n<0?'backward':'forward'}">${signedMove(n)}</i>`
@@ -19,12 +19,18 @@ function leaderPreview(target,user){
  if(target.bubble)return name+' · Pops Bubble instead'
  return name+' · '+(target.dizzy?'Already Dizzy':signedMove(-dizzyPenalty)+' next move')
 }
+function bubbleDescription(board){
+ const snake=Object.entries(board).some(([x,t])=>t?.to<Number(x))
+ return snake?'Block one Dizzy hit or forced backward move, including a backward tile or snake.':items.Bubble
+}
 function itemSummary(item,p,format=changeText){
+ if(item==='Bubble')return bubbleDescription(game.board)
  if(itemMoves[item])return format(p,itemMoves[item])+(Math.abs(modifier(p,itemMoves[item]))===1?' tile':' tiles')
  if(item==='Power up')return format(p,1)+' movement on your next 3 turns'
  return itemEffects[item]
 }
-function itemDescription(item,p){
+function itemDescription(item,p,board){
+ if(item==='Bubble')return bubbleDescription(board??game.board)
  if(item==='Power up')return itemSummary(item,p)+'.'
  if(itemMoves[item])return itemSummary(item,p)+' now.'+(item==='Catch up'?' Only drawn in the bottom three.':'')
  return items[item]
@@ -53,7 +59,7 @@ function revealItem(stage,chain){
  <div class="flashRail"></div>
  <div class="flashBody">
  <div class="flashFace">${face(p)}</div>
- <div class="flashWords"><b>${p.name} · Item</b><strong>${item}</strong><span>${effect||itemEffects[item]}</span></div>
+ <div class="flashWords"><b>${p.name} · Item</b><strong>${item}</strong><span>${effect||itemSummary(item,p)}</span></div>
  ${itemIcon(item)}
  </div>
  ${recent.length?`<div class="itemChain"><b>Chain ×${chain.length}</b>${recent.map(entry=>face(entry.p)+itemIcon(entry.item)+'<span>›</span>').join('')}${face(p)}${itemIcon(item)}</div>`:''}
