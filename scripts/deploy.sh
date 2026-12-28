@@ -74,6 +74,12 @@ if [[ $1 == production ]]; then
 fi
 "${k[@]}" -n "$ns" apply -f "$stage/deployment.json"
 "${k[@]}" -n "$ns" rollout status deployment/tumble-track --timeout=900s
+# Kubernetes readiness can precede the ingress route update.
+for attempt in {1..15}; do
+ if curl -fsS --max-time 6 "https://$host/version.json" | grep -Fq "$revision"; then break; fi
+ if [[ $attempt == 15 ]]; then echo "Ingress did not serve the intended release"; exit 1; fi
+ sleep 2
+done
 (cd "$stage/src" && npm run check:live -- "https://$host")
 gzip -c "$stage/src.tar" > "$stage/bundle.tgz"
 mv "$stage/bundle.tgz" "$cache/$revision.tgz"
