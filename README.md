@@ -108,3 +108,7 @@ Mud costs 2 tiles and stays on the board. Honey costs 1 tile per puddle, in addi
 Run `npm test`, `node build.js`, `kubectl kustomize k8s` and `skaffold diagnose` before releasing. From a clean tagged revision with Docker Hub access to bevdev1, use `skaffold run --kube-context "$CONTEXT"` with the intended cluster context. For a working tree snapshot, supply a unique image tag with `--tag "$TAG"`.
 
 Keep one replica until rooms are shared across processes. Recreate deployments can interrupt new connections while the old pod drains. Deploy between games when possible. A restarted pod cannot restore old rooms.
+
+## iPhone
+
+See the [Capacitor setup and release checklist](mobile/README.md). The web build remains independent.

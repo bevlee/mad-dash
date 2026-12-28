@@ -111,14 +111,16 @@ function setup(initial=false){
  <div class=identity><label>Nickname <span id=optional>(optional)</span><input id=nick autocomplete=nickname placeholder="Your name"></label>
  <label hidden>Room code<input id=code autocapitalize=characters autocomplete=off placeholder="BCDF"></label></div>
  <h2 tabindex="-1" autofocus>Pick your racer</h2>
- <div class=picks>${racers.map(([name,color],id)=>`<button class=pick style="--tone:${color}" onclick="choose(${id});playEffect('select',.2)">${face({id})}<b>${name}</b><small>${abilities[id]}</small></button>`).join('')}</div>
+ <div class=picks>${racers.map(([name,color],id)=>`<button class=pick style="--tone:${color}" onclick="choose(${id});tapFeedback();playEffect('select',.2)">${face({id})}<b>${name}</b><small>${abilities[id]}</small></button>`).join('')}</div>
  <details id=options class=options><summary>Game settings <small id=optionInfo></small></summary>
  <div id=soloBotsRow>
  <button id=removeBot aria-label="Remove bot" onclick="changeBots(-1)">−</button>
  <b id=botCount aria-live=polite></b>
  <button id=addBot onclick="changeBots(1)">+ Add bot</button></div>
+ ${tapSetting()}
  <div id=boardOption></div>
- <div id=createRules hidden></div></details>
+ <div id=createRules hidden></div>
+ <small id=gameVersion><!-- GAME_VERSION --></small></details>
  <div class=launchBar>
  <small id=pickNotice role=status></small><div id=ability aria-live=polite></div>
  <small role=alert id=problem></small><button class=primary id=launch></button></div>
@@ -126,6 +128,8 @@ function setup(initial=false){
  $('modal').className='picker'
  $('modal').dataset.initial=initial?'yes':'no'
  configurePicker()
+ const versionLabel=$('gameVersion')
+ if(versionLabel&&iosBuild)iosBuild.then(n=>{if(n)versionLabel.append(' · iOS build '+n)})
  $('modal').scrollTop=0
 }
 function closeDialog(){$('guide').close();$('modal').close()}
@@ -406,8 +410,9 @@ function requestItem(i,button){
  if(online)return onlineItem(i,button)
  useItem(i)
 }
-function roll(retry=false){
+function roll(retry=false,manual=true){
  if(retry&&(choice===null||!me.retryChoice))return
+ if(manual&&(choice===null||retry))tapFeedback()
  if(online)return onlineRoll(false,undefined,retry)
  if(choice!==null&&!retry)return play(choice)
  const d=game.roll(retry)
@@ -442,7 +447,7 @@ function tick(){
  if(p===me){
   left-=dt;clock()
 
-  if(left<=0)roll()
+  if(left<=0)roll(false,false)
   return
  }
  wait-=dt;if(wait>0)return

@@ -23,14 +23,17 @@ if(process.argv[2]==='test-server'){
  require('./server')
  return
 }
-const server=fork(__filename,['test-server'],{env:{...process.env,HOST:'127.0.0.1',PORT:'0'}})
+const server=fork(__filename,['test-server'],{env:{...process.env,HOST:'127.0.0.1',PORT:'0',MIN_IOS_BUILD:'2',IOS_APP_STORE_ID:'123456789'}})
 const timeout=setTimeout(()=>{server.kill('SIGKILL');throw Error('Room test timed out')},35000)
 async function test(){
  const [port]=await once(server,'message')
  const address='127.0.0.1:'+port
  assert.equal(await (await fetch('http://'+address+'/healthz')).text(),'ok')
- async function connect(request,debug=false){
-  const ws=new WebSocket('ws://'+address+(debug?'/?debug':'/'))
+ const iosOrigin='capacitor://'+require('./mobile/capacitor.config.json').server.hostname
+ const denied=new WebSocket('ws://'+address+'/',{origin:iosOrigin+'.invalid'})
+ await assert.rejects(once(denied,'open'),/Unexpected server response: 401/)
+ async function connect(request,debug=false,origin='http://'+address){
+  const ws=new WebSocket('ws://'+address+(debug?'/?debug':'/'),{origin})
   const inbox=[]
   let requestId=0,roundId,seatId
   ws.on('message',bytes=>{
@@ -81,7 +84,11 @@ async function test(){
  const conflict=await connect({...join,character:2})
  assert.equal((await conflict.read('error')).reason,'taken')
  conflict.ws.close()
- const b=await connect(join)
+ for(const iosBuild of [undefined,1,'3']){
+  const outdated=await connect({...join,iosBuild},false,iosOrigin)
+  assert.deepEqual(await outdated.read('updateRequired'),{type:'updateRequired',storeId:'123456789'})
+ }
+ const b=await connect({...join,iosBuild:2},false,iosOrigin)
  const lobby=await b.read('lobby')
  const picks=async()=>await (await fetch('http://'+address+'/picks/'+code)).json()
  assert.deepEqual(await picks(),[2,14])

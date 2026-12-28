@@ -2,8 +2,17 @@
   "name": "mad-dash",
   "private": true,
   "scripts": {
+    "versions": "node scripts/versions.cjs",
     "start": "node build.js && node server.js",
-    "test": "node --check network.js && node test.js && node rooms.test.js"
+    "test": "node --check network.js && node test.js && node rooms.test.js",
+    "build": "node build.js",
+    "ios:sync": "npm run sync --prefix mobile",
+    "ios:build": "npm run ios:sync && bash scripts/ios.sh build",
+    "ios:test": "npm run ios:sync && bash scripts/ios.sh simulator",
+    "ios:archive": "npm run release:check && bash scripts/ios.sh archive",
+    "check:multiplayer": "node scripts/check-multiplayer.cjs",
+    "release:check": "npm test && npm run ios:sync && node scripts/check-bundle.cjs",
+    "check:live": "node scripts/check-live.cjs"
   },
   "dependencies": {
     "@fontsource-variable/rubik": "^6.0.0",

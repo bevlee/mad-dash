@@ -1,6 +1,10 @@
 const fs=require('node:fs')
 const read=name=>fs.readFileSync(name,'utf8')
-const page=read('page.html')
+const ios=process.argv.includes('--ios')
+if(ios)fs.mkdirSync('mobile/www',{recursive:true})
+const versions=require('./game-version')
+const gameVersion=versions.local()
+const page=read('page.html').replace('<!-- GAME_VERSION -->',()=>`v${gameVersion.version} · ${gameVersion.rules} · ${gameVersion.id}`)
 const clips=Object.fromEntries(fs.readdirSync('sounds').filter(name=>name.endsWith('.mp3')).sort().map(name=>
  [name.slice(0,-4),fs.readFileSync('sounds/'+name).toString('base64')]))
 const audio=read('audio.js').replace('/* SOUND_DATA */{}',()=>JSON.stringify(clips))
@@ -20,7 +24,7 @@ const portraits=require('./race.js').racers.map((_,id)=>{
  const data=fs.readFileSync('portraits/'+animals[id]+'.webp').toString('base64')
  return `<image id="portrait-${id}" x="5" y="5" width="40" height="40" href="data:image/webp;base64,${data}"/>`
 }).join('')
-fs.writeFileSync('index.html',page
+fs.writeFileSync(ios?'mobile/www/index.html':'index.html',page
  .replace('<!-- PORTRAITS -->',()=>portraits+
   `<image id="snakeHead" width="1" height="1" href="data:image/webp;base64,${fs.readFileSync('snake.webp').toString('base64')}"/>`)
  .replace('/* SKILL_PREVIEW */',()=>read('skill-preview.js'))

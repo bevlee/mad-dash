@@ -25,6 +25,11 @@ const server=createServer((req,res)=>{
  res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer'}).end(html)
 })
 const iosOrigin='capacitor://maddash.bevsoft.com'
+const minimumBuild=Number(process.env.MIN_IOS_BUILD||0)
+const storeId=process.env.IOS_APP_STORE_ID
+if(!Number.isSafeInteger(minimumBuild)||minimumBuild<0||minimumBuild&&!/^[1-9]\d*$/.test(storeId)){
+ throw Error('Use a nonnegative MIN_IOS_BUILD and provide a numeric IOS_APP_STORE_ID when enabled')
+}
 const sockets=new WebSocketServer({server,maxPayload:4096,verifyClient:({origin,req})=>!origin||origin===iosOrigin||origin==='http://'+req.headers.host||origin==='https://'+req.headers.host})
 // A filled slot is public, but only its owner receives the draw and use ID.
 // Apply the same view to turn updates, animation snapshots and reconnects.
@@ -260,6 +265,10 @@ function taken(ws,r,character,except){
  return true
 }
 function enter(ws,a){
+ if(ws.ios&&minimumBuild&&(!Number.isSafeInteger(a.iosBuild)||a.iosBuild<minimumBuild)){
+  send(ws,{type:'updateRequired',storeId})
+  return ws.close(4006,'Update required')
+ }
  if(shutdownAt&&a.type!=='resume')return ws.close(4010,'Server unavailable')
  const name=escapeName(a.name)
  if(a.type!=='resume'&&(!name||Array.from(a.name.trim()).length>24||!Number.isInteger(a.character)||a.character<0||a.character>=racers.length))return error(ws,'Enter your nickname and choose a racer.')
@@ -414,6 +423,7 @@ function handle(ws,a){
  }
 }
 sockets.on('connection',(ws,req)=>{
+ ws.ios=req.headers.origin===iosOrigin
  ws.debug=new URLSearchParams(req.url.split('?')[1]||'').has('debug')
  ws.alive=true
  ws.on('pong',()=>ws.alive=true)

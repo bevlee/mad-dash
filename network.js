@@ -1,3 +1,24 @@
+// The bundled iOS page has a local custom origin. Web and LAN games stay same-host.
+const bundledIOS=location.protocol==='capacitor:'
+const socketOrigin=bundledIOS?'wss://race.bevsoft.com':(location.protocol==='https:'?'wss://':'ws://')+location.host
+const inviteOrigin=bundledIOS?'https://race.bevsoft.com':location.origin
+// Capacitor injects these native plugins into the bundled page before its scripts run.
+const nativePlugins=bundledIOS?window.Capacitor?.Plugins:null
+const iosBuild=nativePlugins?.App?.getInfo().then(info=>Number(info.build)).catch(()=>0)
+function tapFeedback(){
+ if(nativePlugins&&stored('haptics')!=='off')nativePlugins?.Haptics?.impact({style:'LIGHT'}).catch(()=>{})
+}
+function tapSetting(){
+ return nativePlugins?.Haptics?`<label class=tapSetting><input type="checkbox" ${stored('haptics')==='off'?'':'checked'} onchange="remember('haptics',this.checked?'on':'off');tapFeedback()"> Tap feedback</label>`:''
+}
+async function shareRoom(button){
+ const link=$('invite').value
+ try{
+  await nativePlugins.Share.share({title:'Mad Dash',text:'Join my Mad Dash race · '+online.code,url:link})
+ }catch(error){
+  if(!/cancel/i.test(error.message))button.textContent='Share failed · use copy'
+ }
+}
 const debugQuery=debugMode?'?debug':''
 let online=null,picked=0,modeId=0,nickname=''
 try{nickname=localStorage.getItem('nickname')||''}catch{}
@@ -118,7 +139,7 @@ function refreshPicks(reset=false){
  if(reset){markTaken([]);$('launch').disabled=false;$('problem').textContent=''}
  const code=$('code').value
  if(modeId!==2||!/^[BCDFGHJKLMNPQRSTVWXYZ]{4}$/.test(code)||stored('seat-'+code))return
- const socket=pickSocket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/picks/'+code)
+ const socket=pickSocket=new WebSocket(socketOrigin+'/picks/'+code)
  socket.onmessage=e=>{
   if(pickSocket!==socket||online)return
   const data=JSON.parse(e.data)
@@ -341,7 +362,7 @@ function confirmLeave(){
 }
 function connect(request){
  stopPicks()
- const socket=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/'+debugQuery)
+ const socket=new WebSocket(socketOrigin+'/'+debugQuery)
  const room=online??={busy:true,requestId:0,attempt:0}
  if(request.type==='resume')Object.assign(room,{token:request.token,code:request.code})
  room.socket=socket
@@ -350,7 +371,10 @@ function connect(request){
   $('modal').querySelectorAll('input,button,select').forEach(b=>b.disabled=true)
  }
  const timeout=setTimeout(()=>{if(!room.connected)socket.close()},7000)
- socket.onopen=()=>{if(online?.socket===socket)transmit({...request,key:stored('playerKey')})}
+ socket.onopen=async()=>{
+  const build=bundledIOS?await iosBuild:undefined
+  if(online?.socket===socket)transmit({...request,key:stored('playerKey'),iosBuild:build})
+ }
  function closed(unavailable){
   stopOutageNotice(room)
   clearTimeout(timeout)
@@ -423,6 +447,17 @@ function connect(request){
   room.lastSeen=performance.now()
   const data=JSON.parse(e.data)
   switch(data.type){
+  case 'updateRequired':{
+   if(!bundledIOS||!/^\d+$/.test(data.storeId))break
+   clearTimeout(timeout)
+   backToStart()
+   popup(`<div class=brand><i></i>Mad Dash</div><h2>Update to play online</h2>
+    <p>You can still race against bots on this version.</p>
+    <a class=primary href="https://apps.apple.com/app/id${data.storeId}">Update on the App Store</a>
+    <button onclick="backToStart()">Play Solo</button>`)
+   $('modal').className='roomClosed'
+   return
+  }
   case 'noRematch':
    room.noRematch=true
    updateRematch()
@@ -576,7 +611,7 @@ function showLobby({members,host,format,items:rules,board,seq}){
  <div class=roomSummary>
   <div><small>Room code</small><h2>${online.code}</h2></div>
   <div class=roomCount><b>${members.length}/${maxPlayers} racers</b><small>${formatLabels[format]}</small></div>
-  <div class=invite><input hidden readonly aria-label="Invite link" id=invite onclick="this.select()"><button onclick="copyInvite(this)">Copy invite link</button></div>
+  <div class=invite><input hidden readonly aria-label="Invite link" id=invite onclick="this.select()">${nativePlugins?.Share?'<button onclick="shareRoom(this)">Share</button>':''}<button onclick="copyInvite(this)">Copy invite link</button></div>
  </div>
  <small id=lobbyStatus role=status>${mine?'':'Waiting for host to start'}</small>
  <div class=roomLayout><div class=roomRoster>
@@ -610,7 +645,7 @@ function showLobby({members,host,format,items:rules,board,seq}){
  $('modal').querySelector('.seats').scrollTop=previous.seats
  $('modal').scrollTop=scroll
  if(mine&&enough)$('startRoom').onclick=()=>transmit({type:'start'})
- const link=new URL('/r/'+online.code,location.origin)
+ const link=new URL('/r/'+online.code,inviteOrigin)
  if(['localhost','127.0.0.1','[::1]'].includes(link.hostname))link.hostname=online.lanHost
  $('invite').value=link.href
 }

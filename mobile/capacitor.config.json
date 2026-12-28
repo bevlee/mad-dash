@@ -1,0 +1,9 @@
+{
+  "appId": "com.bevsoft.maddash",
+  "appName": "Mad Dash",
+  "webDir": "www",
+  "ios": { "contentInset": "always" },
+  "server": {
+    "hostname": "maddash.bevsoft.com"
+  }
+}
