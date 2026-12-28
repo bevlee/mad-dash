@@ -97,6 +97,7 @@ body:has(#modal:is(.picker,.lobby)[open]) main{visibility:hidden}
 #occupants button{position:static;width:100%;height:auto;display:flex;gap:6px;align-items:center;padding:6px;text-align:left;font:700 13px/1.2 system-ui;background:white}
 #occupants button span{min-width:0;overflow-wrap:anywhere}
 #occupants button svg{width:30px;flex:none}
+#occupants .bubbleLabel{font-weight:800;color:#07548e}
 #occupants small{font-weight:500;margin-top:3px}
 .pack:has(>:nth-child(3)){display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:0}
 .pack:has(>:nth-child(3)) .piece{width:38%;flex-shrink:0;margin:0 -3%;max-width:34px}
@@ -131,8 +132,17 @@ body:has(#modal:is(.picker,.lobby)[open]) main{visibility:hidden}
 }
 
 /* Track addresses sit in the corner. Movement and effects share the centre. */
-#track{--lane:14px;gap:20px var(--lane)}
-#track .tile{height:clamp(99px,13vh,116px);padding:5px;align-items:center;justify-content:center}
+/* Tile 20 shares the finish straight with a checkered banner. */
+.track:not(.circuit)::before{
+ content:"FINISH";grid-area:1/2/2/6;align-self:center;text-align:center;
+ font:24px/1 'Lilita One',system-ui;letter-spacing:.12em;color:#fff4bb;
+ background:linear-gradient(90deg,transparent,#1d5047 28% 72%,transparent),
+  repeating-conic-gradient(#ffffff50 0 25%,transparent 0 50%) 0 0/20px 20px;
+ padding:8px 0;border-radius:6px
+}
+.playfield>.board{max-width:clamp(500px,calc(100svh - 300px),796px);margin-inline:auto}
+#track{--lane:12px;gap:14px var(--lane)}
+#track .tile{height:clamp(84px,min(18cqw,calc(20svh - 84px)),142px);padding:5px;align-items:center;justify-content:center}
 #track .tile>small{position:absolute;top:4px;left:6px;font:750 11px/1 system-ui}
 #track .tile>strong{display:grid;justify-items:center;font:normal 30px/1 'Lilita One',system-ui;color:#173331}
 #track .tile>strong em{font:800 12px/1.1 system-ui;letter-spacing:0}
@@ -155,7 +165,7 @@ body:has(#modal:is(.picker,.lobby)[open]) main{visibility:hidden}
 .connector{position:absolute;pointer-events:none;display:grid;place-items:center;width:var(--lane);height:18px;top:calc(50% - 9px);color:#9bbfb1;z-index:3}
 .connector.right{left:100%}
 .connector.left{right:100%;transform:rotate(180deg)}
-.connector.turn{top:-20px;height:20px;left:50%;transform:translateX(-50%) rotate(-90deg)}
+.connector.turn{top:-14px;height:14px;left:50%;transform:translateX(-50%) rotate(-90deg)}
 .connector:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:3px 3px 0 0;transform:translateX(-1px) rotate(45deg)}
 .connector.forward,.connector.reverse{color:#ffe152}
 .connector.reverse:after{transform:translateX(1px) rotate(225deg)}
@@ -174,7 +184,7 @@ body:has(#modal:is(.picker,.lobby)[open]) main{visibility:hidden}
 #cue .tileMove .doubleBadge{font-size:26px}
 @media(max-width:790px){
  #track{--lane:9px}
- #track .tile{height:clamp(78px,11vh,94px);padding:3px}
+ #track .tile{height:clamp(67px,min(18cqw,calc(20svh - 80px)),118px);padding:3px}
  #track .tile>small{top:3px;left:4px;font-size:10px}
  #track .tile>strong{font-size:22px}
  #track .tile>strong em{font-size:10px}
@@ -294,20 +304,21 @@ body:has(#modal:is(.picker,.lobby)[open]) main{visibility:hidden}
  .picker .brand i{display:none}
 }
 
-#boardTip:not([hidden]),#inspectClock:not(:empty){background:#fff0ac;padding:6px 10px;font-size:13px;font-weight:700;line-height:1.35;border-radius:10px;margin:4px 0 8px;text-align:center}
+#inspectClock:not(:empty){background:#fff0ac;padding:6px 10px;font-size:13px;font-weight:700;line-height:1.35;border-radius:10px;margin:4px 0 8px;text-align:center}
 #inspectClock:not(:empty){margin-right:32px;position:sticky;top:0;z-index:1}
 .standingTile{margin-top:12px;border-top:1px solid #afc2b7;padding-top:10px;font-size:14px}
 .standingTile p{margin:3px 0}
 .offItem{display:inline-block;border-radius:6px;background:#e3e2de;color:#494d4a;padding:2px 6px;font-weight:800}
 button.effectKeyword{background:none;color:inherit;border:0;box-shadow:none;padding:0;font:inherit;border-radius:2px}
-button.effectKeyword,.dizzyTerm[role=button]{cursor:help;font-weight:900;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px}
-button.effectKeyword:is(:hover,:focus-visible,[aria-expanded=true]),.dizzyTerm[role=button]:is(:hover,:focus-visible,[aria-expanded=true]){text-decoration-thickness:3px;transform:none}
+button.effectKeyword,.dizzyTerm[role=button]{font-weight:900}
+button.skillWhen,button.effectKeyword,.dizzyTerm[role=button]{cursor:help;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px}
+:is(button.skillWhen,button.effectKeyword,.dizzyTerm[role=button]):is(:hover,:focus-visible,[aria-expanded=true]){text-decoration-thickness:3px;transform:none}
 #modal.picker{scroll-padding-bottom:190px}
 .picker .launchBar{border-top:1px solid #bdccc0;box-shadow:0 -6px 9px -8px #17333166}
 .picker #ability{display:flex;align-items:center;gap:12px;margin:0 auto 9px;text-align:left;text-wrap:pretty;line-height:1.24;font-size:14px}
 .skillCopy{flex:1;min-width:0}
 .skillCopy b{font:21px/1.1 'Lilita One',system-ui}
-button.skillWhen{display:block;width:fit-content;max-width:100%;background:none;border:0;box-shadow:none;padding:0;margin:3px 0 4px;font:850 13px/1.3 system-ui;color:#19574f;text-align:left;letter-spacing:normal;text-decoration:underline dotted;text-underline-offset:3px;cursor:help}
+button.skillWhen{display:block;width:fit-content;max-width:100%;background:none;border:0;box-shadow:none;padding:0;margin:3px 0 4px;font:850 13px/1.3 system-ui;color:#19574f;text-align:left;letter-spacing:normal}
 button.skillWhen:is(:hover,:focus-visible,[aria-expanded=true]){background:#cff1e0;transform:none}
 #focus .skillWhen{display:inline;margin:0;font-size:inherit}
 #focus.myTurn:has(.skillWhen){text-wrap:balance}
@@ -419,21 +430,113 @@ button.rollTotal:is(:hover,:focus-visible){background:#dcf2e8}
 #track .tile:has(.piece:nth-child(7)) .pack .piece{margin:0;width:100%;max-width:16px}
 #track .tile:has(.piece:nth-child(7)) .pack .piece:not(.lifted) .dizzyHalo{width:65%;bottom:72%}
 
-.raceFormat{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0;font-weight:800}
+/* Use the extra vertical space on narrow boards without covering a tile effect. */
+@media(max-width:520px){
+ #track:not(.circuit) .tile:has(.piece:nth-child(7)):is(:has(>strong:empty),:not(:has(.piece:nth-child(10)))) .pack{
+  grid-template-columns:repeat(3,minmax(0,1fr));gap:3px 0
+ }
+ #track:not(.circuit) .tile:has(.piece:nth-child(7)) .pack .piece{max-width:clamp(11px,1.55vh,14px)}
+ #track .tile:has(.piece:nth-child(7)) .bubbleGlass{stroke-width:6px}
+}
+.raceFormat:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:392px;margin:10px auto;font-weight:800}
 .raceFormat select{font:inherit;padding:8px;border:2px solid #193932;border-radius:10px;background:#fff;color:#193932}
-#track.circuit{grid-template-columns:repeat(7,minmax(0,1fr));row-gap:14px}
-#track.circuit .tile{height:clamp(66px,9vh,88px)}
+.playfield>.board:has(#track.circuit){max-width:clamp(410px,calc(72svh - 200px),720px)}
+#track.circuit{row-gap:12px}
+#track.circuit .tile{height:clamp(60px,min(17cqw,calc(14svh - 63px)),118px)}
 #track.circuit .connector.turn{top:-16px}
 #track.circuit .connector.downward{top:100%;height:17px;left:50%;transform:translateX(-50%) rotate(90deg)}
 #track.circuit .tile.flag>strong:empty,#levelGrid.circuit .tile.flag>strong:empty{display:none}
 #track.circuit .tile:has(.piece:nth-child(7)) strong{display:none}
 #track.circuit .tile:has(.piece:nth-child(7)) .piece{max-width:13px}
-.lapMeter{grid-area:2/2/5/7;display:grid;place-content:center;justify-items:center;gap:6px;color:#fff;pointer-events:none}
+.lapMeter{grid-area:2/2/7/5;display:grid;place-content:center;justify-items:center;gap:6px;color:#fff;pointer-events:none}
 .lapMeter b{font:clamp(34px,6vw,56px)/1 'Lilita One',system-ui;color:#ffe15f}
 .lapMeter small{text-transform:uppercase;letter-spacing:2px;font-weight:800}
 .lapMeter span{font-size:14px;font-weight:750}
 #track.circuit:has(.links) .lapMeter{z-index:2;align-self:center;justify-self:center;padding:10px 16px;border-radius:16px;background:#123a35ed}
-#levelGrid.circuit{--lane:6px;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px var(--lane)}
-#levelGrid.circuit .tile{height:clamp(48px,7vh,72px)}
+#levelGrid{--lane:6px;gap:12px var(--lane)}
+#levelGrid .connector.turn{top:-12px;height:12px}
+
+#levelGrid.circuit .tile{height:clamp(50px,13vw,78px)}
 #levelGrid.circuit .connector.downward{top:100%;left:50%;height:14px;transform:translateX(-50%) rotate(90deg)}
 #levelGrid.circuit .connector.turn{top:-14px;height:14px}
+
+/* Keep both ends of each snake clear of tile labels. */
+#levelGrid.circuit .snake .linkLabel{font-size:12px;transform:translateY(-4px)}
+#track .tile.snake:not(:has(.piece))>strong{font-size:clamp(12px,2vw,18px);transform:translateY(-12px)}
+#track .linkLabel{font:800 14px/1.15 system-ui;letter-spacing:normal}
+#track .tile.snakeEnd.box:not(:has(.piece))>strong{transform:translateY(-18%) translateY(-7px)}
+#track.circuit .tile.snakeEnd.box:not(:has(.piece))>strong em{display:none}
+#levelGrid.circuit .snakeEnd.box>strong{position:absolute;top:5px;right:3px}
+#levelGrid.circuit .snakeEnd .giftIcon{width:16px}
+.track .snake .linkLabel,.track .tile.snakeEnd>small{background:#a31c40;color:white;text-shadow:none}
+.track .tile.snakeEnd>small{padding:1px 3px;border-radius:5px;align-self:flex-start}
+@media(min-width:760px){
+ #track:not(.circuit) .tile.snakeEnd.box:not(:has(.piece))>strong{transform:translateY(-20px)}
+}
+#levelGrid .snakeEnd.box>strong{position:absolute;top:7px;right:10%}
+#levelGrid .snakeEnd .giftIcon{width:20px}
+#track.circuit .tile.snakeEnd.box:not(:has(.piece))>strong svg{width:22px;height:22px}
+#track.circuit .tile.snakeEnd.box:not(:has(.piece))>strong{transform:translate(5px,-13px)}
+
+/* The tour uses the same tile samples and racer art as How to play. */
+.quickTour{margin-top:14px}
+.tour{padding-top:12px;font-family:Rubik,system-ui;font-weight:450}
+.tour #guideTitle{margin:0}
+.tour #guideTitle,.tourActions button,.tour .guideRow>div>b{font:19px/1.2 'Lilita One',system-ui}
+#guide .tour p{font-size:15px}
+.tour .guideRow{margin:18px 0}
+.tour .sample svg{width:36px;height:36px}
+.tourActions{display:flex;gap:10px;margin-top:22px}
+.tourActions .primary{flex:1}
+#itemTiming:empty{display:none}
+#itemSlot:has([data-item=""]){align-items:center;width:auto}
+#useItemButton[data-item=""]{width:42px;height:42px;padding:4px}
+
+/* The pinned turn owner and tools stay outside the scrolling seat order. */
+#turnStrip:not([hidden]){display:flex;align-items:center;gap:4px;margin:6px auto 3px;max-width:796px}
+#turnStrip button{border:0;padding:0;border-radius:11px;min-height:48px;background:#d6e9e3;font-size:12px}
+#turnStrip .turnArrow{flex:0 0 34px;font:26px Movement,system-ui}
+#turnStrip button:disabled{opacity:.35}
+#turnQueue{display:flex;flex:1;min-width:0;position:relative;overflow:auto hidden;overscroll-behavior-x:contain;scrollbar-width:none;scroll-snap-type:x mandatory;padding:4px 0}
+#turnQueue::-webkit-scrollbar{display:none}
+#turnQueue:focus-visible{outline-offset:0}
+#turnNow,.turnRacer{display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:center;font-size:12px;line-height:1.2;position:relative;border-radius:10px}
+#turnNow{flex:0 0 58px;background:var(--sun);box-shadow:0 3px #bb8422;padding:3px}
+#turnNow small{font:850 10px system-ui;text-transform:uppercase}
+#turnStrip svg{width:35px;height:35px}
+#turnStrip svg>circle{display:none}
+#turnStrip b{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.turnRacer{flex:0 0 var(--turn-slot,64px);padding-right:9px;max-width:80px;scroll-snap-align:start}
+.turnRacer:not(:last-child):after{content:"";position:absolute;top:calc(50% - 11px);right:3px;width:6px;height:6px;border:solid #518073;border-width:2px 2px 0 0;transform:rotate(45deg)}
+.turnSelf b{background:#76f4e8;padding:0 4px;border-radius:5px}
+#turnStrip .turnFound{box-shadow:inset 0 0 0 2px #008e87;background:#95f4e4}
+#turnStrip #turnMe{background:var(--ink);color:white}
+#turnMe,#turnAll{flex:0 0 48px}
+#turnStrip button svg{width:28px;height:28px;margin:0 auto}
+#turnStrip.expanded{align-items:flex-start}
+#turnStrip.expanded #turnQueue{display:grid;grid-template-columns:repeat(auto-fit,minmax(58px,1fr));gap:10px 0;overflow:visible}
+@container (max-width:470px){
+ #turnStrip:not([hidden]){gap:2px}
+ #turnNow,.turnRacer{font-size:10px}
+ #turnNow{flex-basis:44px}
+ #turnStrip svg{width:29px;height:29px}
+ #turnStrip .turnArrow{flex-basis:28px;font-size:21px}
+ #turnMe,#turnAll{flex-basis:41px}
+ #turnStrip button svg{width:24px;height:24px}
+ #turnStrip.expanded #turnQueue{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+.tour .sample,.tourTile{flex:none;width:60px;height:60px;border-radius:9px}
+.tourTile{padding:0;align-items:center;justify-content:center}
+.tourTile small{position:absolute;top:3px;left:4px;font:750 10px/1 system-ui}
+.tourTile.flag small{padding:2px 3px}
+.tourTile strong{position:relative;display:grid;justify-items:center;font:22px/1 'Lilita One',system-ui;color:#173331}
+.tourTile em{font:800 10px/1.1 system-ui;letter-spacing:0}
+.tourTile .dizzySymbol,.tourTile strong svg{width:26px;height:26px}
+.tourTile .dizzySymbol circle{fill:#ede1ff;stroke-width:1.5}
+.tourTile .dizzySymbol path{stroke:#502676;stroke-width:3}
+.tourTile .linkLabel{font:800 14px/1.15 system-ui;letter-spacing:normal}
+.tourTile.snake .linkLabel{background:#a31c40;color:white;transform:translateY(-10px)}
+.tourLink{position:absolute;inset:0;width:100%;height:100%}
+.tourRacer{flex:0 0 60px;text-align:center;font-size:14px}
+.tourRacer svg{display:block;width:44px;margin:0 auto 2px}
+.tourAbilityLabel,.tourAbilityLabel button.effectKeyword{font:600 14px Rubik,system-ui;color:var(--muted)}

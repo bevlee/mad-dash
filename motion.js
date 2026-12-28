@@ -57,11 +57,12 @@ function nextFrame(){
  draw()
  const caster=abilityCaster(frame)
  if(caster)abilityCallout(caster)
+ raceSound(frame)
  frame.time=stepDuration(frame)/1000
  const item=kind==='banana'?'Banana':kind==='clear'?'Cleanse':kind==='item'?frame.item:null
  if(item){
   const p=player(id??frame.targets[0])
-  const effect=item==='Dizzy Leader'?player(frame.targets[0]).name+' · '+signedMove(-dizzyPenalty)+' next move':itemSummary(item,p,changeMarkup)
+  const effect=item==='Dizzy Leader'?player(frame.targets[0]).name+' · '+(frame.shielded?'Bubble popped':signedMove(-dizzyPenalty)+' next move'):itemSummary(item,p,changeMarkup)
   itemChain.push({p,item,effect})
   revealItem($('itemStage'),itemChain)
   if(kind==='banana')bananaCue(frame)
@@ -187,7 +188,7 @@ function resultHTML(id,base,fixed,raw=me.lastRoll??base,dizzy=player(id).dizzy,f
   <div class="rollSum">${dizzy&&base<=dizzyPenalty?'Minimum move':'Move'}${movementNumber(d)}</div></div>`
  $('lastRollButton').hidden=false
  return `<div class="rollReadout">
-  <button type="button" class="rollPlayer" onclick="inspect(${id})" aria-label="View ${p.name}’s skill and effects" aria-haspopup="dialog">${face(p)}<span>${p.name}</span></button>
+  <button type="button" class="rollPlayer" onclick="inspect(${id})" aria-label="View ${p.name}’s ability and effects" aria-haspopup="dialog">${face(p)}<span>${p.name}</span></button>
   <div class=die role=img aria-label="${fixed||flipped?abilities[character]:'Roll'} ${value}">${dieFace(value)}</div>
   <div class="rollArrow" aria-hidden=true>→</div>
   <button class="rollTotal" onclick="openRollDetails()" aria-haspopup="dialog" aria-label="Move ${d} tiles. Show details">${movementNumber(d)}<span>Details</span></button>
@@ -285,6 +286,7 @@ function abilityCallout({id,character}){
  tag.style.setProperty('--tip',(center-left)+'px')
  tag.style.setProperty('--rise',(rect.top-top-tag.offsetHeight/2)+'px')
 }
+function hasBubble(p){return p.bubble&&!p.place}
 function piece(p){
  const focus=frame?.ids||frame?.targets||[]
  const source=['skill','explain','spin','result','gravityBonus'].includes(frame?.kind)?frame.id:frame?.gravity
@@ -293,8 +295,8 @@ function piece(p){
  const selected=!casting&&frame?.kind!=='skill'&&focus.includes(p.id)
  const hasDizzy=p.dizzy&&!p.place
  const grounded=p.grounded&&!p.place
- const label=p.name+(p.id===me.id?' (you)':'')+(grounded?' · Grounded':'')+(hasDizzy?' · Dizzy · −'+dizzyPenalty+' next move':'')
- return `<span data-id="${p.id}" class="piece ${activeSkill?'abilitySource':''} ${casting?'casting':''} ${frame?.ids?.includes(p.id)?'moving':''} ${p.id===me.id?'mine':''} ${selected?'target':''}" title="${label}" aria-label="${label}">${face(p)}${grounded?itemIcon('Grounded'):''}${hasDizzy?dizzyHalo(true):''}</span>`
+ const label=p.name+(p.id===me.id?' (you)':'')+(hasBubble(p)?' · Bubble active':'')+(grounded?' · Grounded':'')+(hasDizzy?' · Dizzy · −'+dizzyPenalty+' next move':'')
+ return `<span data-id="${p.id}" class="piece ${activeSkill?'abilitySource':''} ${casting?'casting':''} ${frame?.ids?.includes(p.id)?'moving':''} ${p.id===me.id?'mine':''} ${selected?'target':''}" title="${label}" aria-label="${label}">${face(p,true)}${grounded?itemIcon('Grounded'):''}${hasDizzy?dizzyHalo(true):''}</span>`
 }
 function focusLine(ps,actor,done){
  // The die, item and skill overlays already identify their own actions.
@@ -514,22 +516,111 @@ function statusIcons(q){
  return icons.length?'<div class=statusIcons>'+icons.join('')+'</div>':''
 }
 
+// Use the displayed frame's turn owner, even during another racer's item.
+const renderTurnStrip=(()=>{
+ const strip=$('turnStrip'),queue=$('turnQueue'),now=$('turnNow')
+ const prev=$('turnPrev'),next=$('turnNext'),find=$('turnMe'),expand=$('turnAll')
+ let currentId=null,expanded=false,flashTimer
+ function edges(){
+  prev.disabled=queue.scrollLeft<1
+  next.disabled=queue.scrollLeft+queue.clientWidth>=queue.scrollWidth-1
+ }
+ function fit(){
+  if(strip.hidden||!strip.clientWidth)return
+  const count=queue.childElementCount
+  const width=strip.clientWidth
+  const size=width<=470?52:64
+  const tools=now.offsetWidth+find.offsetWidth+expand.offsetWidth
+  const gap=parseFloat(getComputedStyle(strip).columnGap)
+  const fits=width-tools-gap*(find.hidden?2:3)>=count*size
+  prev.hidden=next.hidden=expanded||fits
+  const slots=Math.max(1,Math.min(count,Math.floor(queue.clientWidth/size)))
+  queue.style.setProperty('--turn-slot',100/slots+'%')
+  edges()
+ }
+ function scrollToTurn(index){
+  const child=queue.children[Math.max(0,Math.min(index,queue.childElementCount-1))]
+  if(!child||expanded)return
+  queue.scrollTo({left:child.offsetLeft,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+ }
+ function stepBy(delta){
+  const width=queue.firstElementChild?.getBoundingClientRect().width
+  if(width)scrollToTurn(Math.round(queue.scrollLeft/width)+delta)
+ }
+ function toggle(open){
+  expanded=open
+  strip.classList.toggle('expanded',open)
+  expand.setAttribute('aria-expanded',String(open))
+  expand.setAttribute('aria-label',open?'Collapse turn order':'Show all turns')
+  expand.querySelector('span').textContent=open?'Less':'All'
+  queue.scrollLeft=0
+  fit()
+ }
+ prev.onclick=()=>stepBy(-1)
+ next.onclick=()=>stepBy(1)
+ expand.onclick=()=>toggle(!expanded)
+ queue.onscroll=edges
+ queue.onkeydown=e=>{
+  if(expanded||e.altKey||e.ctrlKey||e.metaKey)return
+  switch(e.key){
+   case 'Home':scrollToTurn(0);break
+   case 'End':scrollToTurn(queue.childElementCount-1);break
+   case 'ArrowLeft':stepBy(-1);break
+   case 'ArrowRight':stepBy(1);break
+   default:return
+  }
+  e.preventDefault()
+ }
+ find.onclick=()=>{
+  const mine=queue.querySelector('.turnSelf')
+  scrollToTurn(mine?Array.from(queue.children).indexOf(mine):0)
+  const target=mine||now
+  clearTimeout(flashTimer)
+  target.classList.add('turnFound')
+  flashTimer=setTimeout(()=>target.classList.remove('turnFound'),1600)
+ }
+ new ResizeObserver(fit).observe(strip)
+ return function(players,actor,user,done){
+  strip.hidden=!!(done||demo||!actor)
+  if(strip.hidden){currentId=null;return}
+  const upcoming=players.filter(q=>!q.place&&q.id!==actor.id)
+  const distance=q=>(q.i-actor.i+players.length)%players.length
+  upcoming.sort((a,b)=>distance(a)-distance(b))
+  const key=JSON.stringify([user.id,!!user.place,...[actor,...upcoming].map(q=>[q.id,q.character,q.name])])
+  if(currentId!==null&&strip.dataset.view===key)return
+  const portrait=q=>face(q,true)+'<b>'+(q.id===user.id?'You':q.name)+'</b>'
+  if(currentId!==actor.id){
+   now.classList.remove('turnFound')
+   queue.scrollLeft=0
+  }
+  const pinned='<small>Now</small>'+portrait(actor)
+  if(now.dataset.view!==pinned){now.innerHTML=pinned;now.dataset.view=pinned}
+  queue.innerHTML=upcoming.map(q=>`<div class="turnRacer ${q.id===user.id?'turnSelf':''}" title="${q.name}">${portrait(q)}</div>`).join('')
+  find.hidden=!!user.place
+  find.innerHTML=face(user,true)+'Me'
+  strip.dataset.view=key
+  if(currentId===null)toggle(false)
+  else fit()
+  currentId=actor.id
+ }
+})()
+
 function renderScores(players,actor,done){
  refreshEffects(players)
  const previous=series.rounds.length?series.results():[]
- $('heading').textContent=game.laps?'Standings':done?'Round results':demo?'Standings':'Round '+(series.rounds.length+1)+' of '+series.limit
+ $('heading').textContent=series.limit===1?'Standings':done?'Round results':demo?'Standings':'Round '+(series.rounds.length+1)+' of '+series.limit
  const finished=players.filter(q=>q.place).length
  const remaining=game.cut-finished
  const ranked=players.some(q=>q.x>0||q.place)
- $('scoreInfo').textContent=done?(game.laps?'Final places':'Round points'):remaining<=0?'Race complete':finished===0?(game.cut===1?'First finisher ends the race':'First '+game.cut+' finishers end the race'):remaining===1?'1 more finisher ends the race!':remaining+' more finishers end the race'
+ $('scoreInfo').textContent=done?(series.limit===1?'Final places':'Round points'):remaining<=0?'Race complete':finished===0?(game.cut===1?'First finisher ends the race':'First '+game.cut+' finishers end the race'):remaining===1?'1 more finisher ends the race!':remaining+' more finishers end the race'
  $('scoreInfo').classList.toggle('urgent',!done&&remaining===1&&finished>0)
  const rows=players.map(q=>{
   const seat=member(q.id)
   const status=!seat?'':seat.bot||seat.auto?' · Bot':!seat.online?' · Away':online.host===q.id?' · Host':''
   const state=q.place?'Finished':positionLabel(q)
-  const score=game.laps?'':done?'+'+fmt(q.score)+' pts':previous.length?fmt(previous.find(v=>v.id===q.id).total)+' pts<small>Overall</small>':''
+  const score=series.limit===1?'':done?'+'+fmt(q.score)+' pts':previous.length?fmt(previous.find(v=>v.id===q.id).total)+' pts<small>Overall</small>':''
   return `<div class="row ${q.id===me.id?'mine':''} ${!done&&q.id===actor.id?'active':''} ${q.place===1?'winner':''}">
-   <button class=racerInfo onclick="inspect(${q.id})" title="View ${q.name}’s skill and effects">
+   <button class=racerInfo onclick="inspect(${q.id})" title="View ${q.name}’s ability and effects">
     <small>${ranked?q.rank:''}</small>${face(q)}<span>${q.name}${q.id===me.id?' · You':''}<small>${state}${status}</small></span>
    </button>${statusIcons(q)}${score?'<b class=score>'+score+'</b>':''}</div>`
  }).join('')
@@ -619,7 +710,7 @@ function renderItemSlot(user){
  const leader=item==='Dizzy Leader'?game.active()[0]:null
  const locked=item==='Bubble'&&user.bubble||item==='Reroll'&&user.reroll||item==='Cleanse'&&!user.dizzy||item==='Grounded'&&user.grounded
  const disabled=!item||locked||!!online&&!online.connected
- const summary=!item?'Pass an item box to fill it.':locked?(item==='Cleanse'?'Use when Dizzy':'Already active'):
+ const summary=!item?'':locked?(item==='Cleanse'?'Use when Dizzy':'Already active'):
   item==='Banana'?'Throw 3 peels behind you. Land on one to become '+dizzyTerm+'.':
   leader?leaderPreview(leader,user):itemSummary(item,user,changeMarkup)
  const copy=`<b><span class=itemLabel>Item:</span> ${item?effectText(item):'Empty'}</b> <span>${leader?face(leader):''}${item==='Bubble'||item==='Cleanse'?effectText(summary):summary}</span>`
@@ -631,7 +722,7 @@ function renderItemSlot(user){
  button.title=item?itemDescription(item,user):'Empty item slot'
  if(button.dataset.item!==(item||'')){
   button.dataset.item=item||''
-  $('itemTiming').textContent=item==='Cleanse'?'Use before rolling or choosing your move.':item==='Grounded'?'Use before the push or pull begins.':'Use anytime, even on someone else’s turn.'
+  $('itemTiming').textContent=item==='Cleanse'?'Use before rolling or choosing your move.':item==='Grounded'?'Use before the push or pull begins.':item?'Use on any turn.':''
   button.innerHTML=item?itemIcon(item)+'<span>Use</span>':giftIcon
   button.setAttribute('aria-label',item?'Use '+item:'Empty item slot')
   button.classList.toggle('freshItem',!!item&&frame?.kind==='pickup'&&frame.id===me.id)
@@ -651,7 +742,7 @@ function turnControlsHTML(user){
 function showWinner(q){
  const name=q.id===me.id?'You':q.name
  const heading=q.place===1?name+' · 1st place!':name+' · #'+q.place
- announce(`<div class="badge podium">${face(q)}<span><small>${game.laps?'2 laps complete':'+'+fmt(q.score)+' pts'}</small>${heading}</span></div>`)
+ announce(`<div class="badge podium">${face(q)}<span><small>${game.laps?'2 laps complete':series.limit===1?'Race complete':'+'+fmt(q.score)+' pts'}</small>${heading}</span></div>`)
 }
 function celebrate(q){
  const layer=$('confetti')
@@ -725,42 +816,18 @@ function bananaCue(f){
  peel.animate(poses,{duration:throwing?740:410,fill:'forwards'})
 }
 
-let lastTurn=null,turnAudio
-let soundOn=stored('turnChime')!=='off'
+let lastTurn=null
 function showChime(){
  $('chime').setAttribute('aria-pressed',soundOn)
- $('chime').title=soundOn?'Mute turn sound':'Enable turn sound'
+ $('chime').title=soundOn?'Mute game sounds':'Enable game sounds'
  $('chime').innerHTML=`<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l6-5v16l-6-5H3Z"/>${soundOn?'<path d="M16 8q4 4 0 8m3-11q7 7 0 14"/>':'<path d="m17 9 5 6m0-6-5 6"/>'}</svg>`
 }
-function enableChime(){
- if(!soundOn||!window.AudioContext)return
- try{
-  turnAudio??=new AudioContext()
-  if(turnAudio.state==='suspended')turnAudio.resume().catch(()=>{})
- }catch{}
-}
-function toggleChime(){
- soundOn=!soundOn
- remember('turnChime',soundOn?'on':'off')
- enableChime();showChime()
-}
 showChime()
-document.addEventListener('click',enableChime,{capture:true})
 function notifyTurn(){
  if(lastTurn===game.moves)return
  lastTurn=game.moves
  if(online)$('guide').close()
- if(!soundOn||turnAudio?.state!=='running'||document.hidden)return
- const ctx=turnAudio
- for(const [pitch,offset] of [[523,0],[784,.085]]){
-  const note=ctx.createOscillator(),amp=ctx.createGain(),t=ctx.currentTime+offset
-  note.frequency.value=pitch
-  amp.gain.setValueAtTime(0,t)
-  amp.gain.linearRampToValueAtTime(.055,t+.012)
-  amp.gain.exponentialRampToValueAtTime(.0001,t+.22)
-  note.connect(amp).connect(ctx.destination)
-  note.start(t);note.stop(t+.23)
- }
+ playEffect('turn',.36)
 }
 
 function setupEffectHelp(){

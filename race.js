@@ -17,7 +17,7 @@ const racers = [
  ['Horse','#eda17a','Add 3 when you roll a 5 or 6.'],
  ['Cat','#aebfdb','Add 2 to every odd roll.']
 ]
-const abilities=['Move Back!','One More','Steady','Sneaky Flip','Gravity','Leap Frog','Double Trouble','Slide','Dirt Scramble','Kick','Stampede','Dive','Sting','Dam Burst','Slow and Steady','Gallop','Pounce']
+const abilities=['Move Back','One More','Steady','Sneaky Flip','Gravity','Leap Frog','Double Trouble','Slide','Dirt Scramble','Kick','Stampede','Dive','Sting','Dam Burst','Slow and Steady','Gallop','Pounce']
 const maxPlayers=10
 // Flip the raw die, then apply the same roll bonus to either face.
 function rollSides(p){return p.character===14?4:6}
@@ -48,19 +48,24 @@ function itemRules(input){
  return {enabled:input?.enabled===true&&selected.length>0,selected}
 }
 const classicBoard={...track,3:'box',8:'box',13:'box',17:'box'}
-const snakesBoard={...classicBoard,1:{to:12},4:{to:10},15:{to:13},18:{to:8}}
-const boardRow=x=>Math.floor(x/7)
-function validLink(x,to){
- return Number.isInteger(to)&&to>=0&&to<=20&&boardRow(to)!==boardRow(x)
+const snakesBoard={...classicBoard,1:{to:10},4:{to:12},15:{to:13},18:{to:8}}
+const lapSnakesBoard={...snakesBoard,1:{to:12},4:{to:10}}
+// Rows count upward from zero. The lap line (0/20) is on the left edge.
+function boardRow(x,laps=false){
+ if(!laps)return Math.floor(x/5)
+ return Math.max(0,4-x,Math.min(x-8,6,24-x))
+}
+function validLink(x,to,laps=false){
+ return Number.isInteger(to)&&to>=0&&to<=20&&(to-x)*(boardRow(to,laps)-boardRow(x,laps))>0
 }
 // Board data crosses both the room boundary and browser storage.
-function cleanBoard(input){
+function cleanBoard(input,laps=false){
  if(!input||typeof input!=='object'||Array.isArray(input))return {...classicBoard}
  const board={}
  for(let x=1;x<20;x++){
   const t=input[x]
   if(t==='box'||t==='dizzy'||Number.isInteger(t)&&t!==0&&Math.abs(t)<=3)board[x]=t
-  else if(validLink(x,t?.to))board[x]={to:t.to}
+  else if(validLink(x,t?.to,laps))board[x]={to:t.to}
  }
  return board
 }
@@ -199,7 +204,7 @@ class Race{
  constructor(ids,random=Math.random,emit=()=>{},rules,board,laps=false){
   this.laps=laps===true
   this.finish=this.laps?40:20
-  this.board=cleanBoard(board)
+  this.board=cleanBoard(board,this.laps)
   const {enabled,selected}=itemRules(rules)
   this.itemPool=enabled?selected:[]
   this.random=random; this.emit=emit; this.peels=[]
@@ -444,7 +449,7 @@ class Race{
   if(item==='Grounded')p.grounded=true
   if(item==='Bubble')p.bubble=true
   if(item==='Reroll')p.reroll=true
-  yield this.emit(p.name+' used '+item,{kind:'item',targets:[target.id],id:p.id,item})
+  yield this.emit(p.name+' used '+item,{kind:'item',targets:[target.id],id:p.id,item,shielded})
   if(this.over)return
   if(item==='Dizzy Leader'){
    if(shielded)return yield this.emit(target.name+' blocked a hit',{kind:'blocked',item:'Bubble',id:target.id,targets:[target.id]})
@@ -591,4 +596,4 @@ class Race{
   this.current.grounded=false
  }
 }
-if(typeof module!=='undefined')module.exports={Race,modifier,movementRoute,flippedRoll,racers,maxPlayers,itemRules,itemNames,Playback,stepDuration,points,track,cleanBoard,classicBoard,snakesBoard,makeRoster,escapeName}
+if(typeof module!=='undefined')module.exports={Race,modifier,movementRoute,flippedRoll,racers,maxPlayers,itemRules,itemNames,Playback,stepDuration,points,track,cleanBoard,classicBoard,snakesBoard,lapSnakesBoard,makeRoster,escapeName}

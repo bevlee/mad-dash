@@ -9,13 +9,18 @@ function changeBots(delta){
  $('addBot').disabled=soloBots===maxPlayers-1
  updateOptions()
 }
-let lapsSelected=false
-function modePicker(laps){
- return `<label class=raceFormat>Race mode <select onchange="setRaceFormat(this.value==='laps')"><option value=rounds ${laps?'':'selected'}>Rounds · 3 races</option><option value=laps ${laps?'selected':''}>Laps · 2 laps</option></select></label>`
+let selectedFormat='single'
+const formatLabels={single:'Single Race',gauntlet:'Gauntlet · 3 races',laps:'Laps · 2 laps'}
+function modePicker(format){
+ return `<label class=raceFormat>Race mode <select onchange="setRaceFormat(this.value)">${Object.entries(formatLabels).map(([key,label])=>`<option value=${key} ${format===key?'selected':''}>${label}</option>`).join('')}</select></label>`
 }
-function setRaceFormat(laps){
- if(online)return transmit({type:'settings',laps})
- lapsSelected=laps
+function setRaceFormat(format){
+ const current=online?.board||selectedBoard
+ const board=boardName(current)==='Snakes & Ladders'?presets(format==='laps')['Snakes & Ladders']:current
+ if(online)return transmit({type:'settings',format,board})
+ selectedBoard=board
+ selectedFormat=format
+ if($('boardOption'))boardOption($('boardOption'),selectedBoard)
  updateOptions()
 }
 let createItems=itemRules({enabled:true})
@@ -24,9 +29,8 @@ function updateOptions(){
  if(!info)return
  const rules=online?.items||createItems
  const count=modeId===0&&!online?soloBots+(soloBots===1?' bot · ':' bots · '):''
- const laps=online?online.laps:lapsSelected
- if($('pickerGoal'))$('pickerGoal').innerHTML=modeId===2?'The host chooses the race mode.':laps?lapGoal:raceGoal
- info.textContent=(laps?'2 laps · ':'')+count+boardName(online?.board||selectedBoard)+' · Items '+(rules.enabled?'on':'off')
+ if($('pickerGoal'))$('pickerGoal').innerHTML=modeId===2?'The host chooses the race mode.':selectedFormat==='laps'?lapGoal:selectedFormat==='gauntlet'?gauntletGoal:raceGoal
+ info.textContent=count+boardName(online?.board||selectedBoard)+' · Items '+(rules.enabled?'on':'off')
 }
 function renderItemOptions(container,rules,editable){
  const count=rules.selected.length
@@ -141,6 +145,7 @@ function mode(id){
  document.querySelectorAll('.modes button').forEach((b,i)=>b.setAttribute('aria-pressed',i===id))
  $('code').parentElement.hidden=id!==2
  $('optional').hidden=id!==0
+ $('modal').querySelector('.raceFormat').hidden=id===2
  $('options').hidden=id===2
  $('options').open=false
  $('soloBotsRow').hidden=id!==0
@@ -194,11 +199,16 @@ function configurePicker(){
   who=picked
   if(!modeId){
    if(inviteCode())history.replaceState(null,'','/'+debugQuery)
-   return start()
+   start()
+   if(!stored('quickTourSeen')){
+    rules(true)
+    remember('quickTourSeen','yes')
+   }
+   return
   }
   const token=modeId===2&&stored('seat-'+code)
   if(token)return connect({type:'resume',code,token})
-  connect({type:modeId===1?'create':'join',code,name,character:who,laps:modeId===1&&lapsSelected,board:modeId===1?selectedBoard:undefined,items:modeId===1?createItems:undefined})
+  connect({type:modeId===1?'create':'join',code,name,character:who,format:modeId===1?selectedFormat:undefined,board:modeId===1?selectedBoard:undefined,items:modeId===1?createItems:undefined})
  }
 }
 function openInvite(){
@@ -472,13 +482,13 @@ function refreshRepick(){
   $('profileError').textContent='That racer was just taken. Choose another.'
  }
 }
-function showLobby({members,host,rounds,items:rules,board,seq}){
+function showLobby({members,host,format,items:rules,board,seq}){
  if(online.roundId!==undefined)$('guide').close()
  if(online.roundId!==undefined){
   clearResults();clearItems();$('profile').close()
  }
  started=false
- Object.assign(online,{members,host,items:rules,board,laps:rounds===1,roundId:undefined,seq,nextRoundAt:0})
+ Object.assign(online,{members,host,items:rules,board,format,roundId:undefined,seq,nextRoundAt:0})
  if($('profile').open&&$('repick'))refreshRepick()
  $('roundStatus').hidden=true
  const mine=host===online.id,enough=members.length>=2
@@ -495,10 +505,11 @@ function showLobby({members,host,rounds,items:rules,board,seq}){
  <div class=invite><input hidden readonly aria-label="Invite link" id=invite onclick="this.select()"><button onclick="copyInvite(this)">Copy invite link</button></div>
  <div class=seats>${members.map(m=>`<div>${face(m)}<b>${m.name}${m.id===online.id?' · You':''}<small>${racers[m.character][0]} · ${abilities[m.character]}</small></b>${seatAction(m)}</div>`).join('')}</div>
  ${mine&&members.length<maxPlayers?`<button id=addRoomBot onclick="transmit({type:'addBot'})">+ Add bot</button>`:''}
+ ${mine?modePicker(format):''}
  ${mine?'<details class=options id=options><summary>Game settings <small id=optionInfo></small></summary>':''}
- ${mine?modePicker(online.laps):''}<div id=lobbyBoard></div><div id=lobbyRules></div>${mine?'</details>':''}
+ <div id=lobbyBoard></div><div id=lobbyRules></div>${mine?'</details>':''}
  <button class=plain onclick="rules()">How to play</button>
- <small id=lobbyStatus>${members.length}/${maxPlayers} racers · ${online.laps?'2 laps':rounds+' rounds'}${mine?'':' · Waiting for host'}</small>
+ <small id=lobbyStatus>${members.length}/${maxPlayers} racers · ${formatLabels[format]}${mine?'':' · Waiting for host'}</small>
  ${mine?(enough?'<div class=launchBar><button class=primary id=startRoom>Start race →</button></div>':'<p class=waiting>Invite a friend or add a bot to start.</p>'):''}`)
  $('modal').className='lobby'
  if(!mine){$('levelEditor').close();$('itemSettings').close()}

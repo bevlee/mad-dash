@@ -16,6 +16,7 @@ function changeMarkup(p,n){
 }
 function leaderPreview(target,user){
  const name=target.id===user.id?'Hits YOU':'Hits '+target.name
+ if(target.bubble)return name+' · Pops Bubble instead'
  return name+' · '+(target.dizzy?'Already Dizzy':signedMove(-dizzyPenalty)+' next move')
 }
 function itemSummary(item,p,format=changeText){

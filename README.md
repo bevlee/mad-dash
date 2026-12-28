@@ -4,11 +4,17 @@ A multiplayer animal racing game for 2–10 players. Roll, chain abilities and u
 
 Run `npm ci` and `npm start` with Node 22 or later. Open http://localhost:4173 on the host. The server builds the game on startup. Use `npm test` for race simulations and multiplayer tests.
 
+Use the speaker button to mute or enable all game sounds. The [sound credits](sounds/README.md) list the archived CC0 effects bundled into the offline build.
+
 ## Play together
 
-Choose **Create room**, enter a nickname and choose a racer. Under **Game settings → Race mode**, choose **Rounds** for three races or **Laps** for one two-lap race. Share the link or the four-letter code with up to nine friends. To enter a code, open **Join room** on the same server. The host can add or remove bots before starting with two to ten racers. Solo starts with one bot and allows up to nine, including from the built index.html file.
+Choose **Create room**, enter a nickname and choose a racer. **Single Race** is the default. The first racer to reach tile 20 wins. On the main screen or in the host lobby, choose **Gauntlet** for three races scored by total points or **Laps** for one two-lap race. Share the link or the four-letter code with up to nine friends. To enter a code, open **Join room** on the same server. The host can add or remove bots before starting with two to ten racers. Solo starts with one bot and allows up to nine, including from the built index.html file.
 
 In **Laps**, the chequered line is tile 20 and leads directly to tile 1. The first crossing starts lap two. Reach 40 spaces of total progress to finish. Moving backwards can return you to the previous lap. The first finisher wins, and the race ends once half the racers have finished, rounded up. The rest rank by progress. Items and statuses carry across the line. Racers on different laps can share a tile, trigger Leap Frog or Sting, and slip on the same peels.
+
+## Turn order
+
+The yellow **Now** portrait shows whose turn it is. The next racers appear in seat order, skipping finishers. Swipe the strip or use its arrows to look ahead. With the strip focused, use Left, Right, Home or End. **Me** finds your turn and **All** expands the order. Each new turn brings the next racer back into view. Using an item on another racer’s turn leaves the order unchanged.
 
 ## Players and returning to a race
 
@@ -21,13 +27,13 @@ The server assigns an ID separate from the nickname and seat colour. The browser
 - The host can remove lobby players. During a race, the host can tap another player in the standings and choose **Give seat to bot**. The player can immediately choose **Rejoin race**. Explicitly leaving a race gives up the seat for the rest of that series.
 - When a host leaves, the longest continuously connected active human takes over. Brief disconnects and background tabs get 10 seconds of grace. The new host keeps the role when the old host returns.
 - A disconnected lobby seat is reserved for 45 seconds while others are present, including if the race starts. During play, normal turn timeouts continue. After 30 seconds away, a bot plays the seat until the player returns. A sleeping tab or dropped connection resyncs from the server.
-- The next multiplayer round starts automatically after a 10-second countdown. The host can choose **Start now** to skip the wait for everyone. Each player gets one personal highlight from the series, in roster order. The reveal, summary and replay show the same selection. Highlights never change scores. The host can choose **Play again** to return everyone to the same lobby with the same room code and settings.
+- In Gauntlet, the next multiplayer round starts automatically after a 10-second countdown. The host can choose **Start now** to skip the wait for everyone. Each player gets one personal highlight from the series, in roster order. The reveal, summary and replay show the same selection. Highlights never change scores. The host can choose **Play again** to return everyone to the same lobby with the same room code and settings.
 - Requests have a per-seat sequence number. Round IDs and individual item IDs prevent old inputs from using an identical replacement item.
 - Room state stays in one server process. If everyone disconnects, the race pauses for up to 15 minutes. Restarting the server clears all rooms.
 
 ## Level editor
 
-Open **Edit board** in Solo, Create room or the host lobby. Pick Classic or Snakes & Ladders, select a tile and choose its effect. To place a ladder, tap a destination in a higher row. For a snake, pick a lower row. Start and Finish can be destinations but never starting points for links. **Use board** applies the changes. The browser remembers one custom layout. Guests see the board name and all three rounds use the same layout.
+Open **Edit board** in Solo, Create room or the host lobby. Pick Classic or Snakes & Ladders, select a tile and choose its effect. To place a ladder, tap a destination in a higher row. For a snake, pick a lower row. Start and Finish can be destinations but never starting points for links. **Use board** applies the changes. The browser remembers one custom layout. Guests see the board name and all Gauntlet rounds use the same layout.
 
 Frog leaps 1 tile forward when landing with another racer. A leap skips the printed landing effect. Boxes and peels still apply. Leaps can chain without a fixed limit. Landing again on a tile already resolved in that move ends the chain to prevent loops.
 
@@ -37,7 +43,7 @@ Dragon’s **Double Trouble** doubles signed tile movement, boosts, Power up bon
 
 ## Items
 
-Items start enabled. Open **Game settings** to change bots, the board or the item pool. In **Create room** or the lobby, the host can switch **Items** on or open **Customise** to choose individual items. Guests see the selection in the lobby. Starting the race locks the settings for all three rounds. Solo also has an optional Items switch. With Items off, box spaces act as regular tiles.
+Items start enabled. Open **Game settings** to change bots, the board or the item pool. In **Create room** or the lobby, the host can switch **Items** on or open **Customise** to choose individual items. Guests see the selection in the lobby. Starting the race locks the settings for the whole game. Solo also has an optional Items switch. With Items off, box spaces act as regular tiles.
 
 **Grounded** blocks pushes and pulls from other racers until your next turn starts. Activate it before the movement begins, including during the skill announcement. It does not cancel Dizzy, your own movement or tile effects.
 

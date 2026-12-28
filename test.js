@@ -420,19 +420,27 @@ for(const enabled of [true,false]){
 
 // Links only fire on landing and bypass every intervening pickup.
 {
- const {classicBoard,snakesBoard,cleanBoard}=require('./race')
+ const {classicBoard,snakesBoard,lapSnakesBoard,cleanBoard}=require('./race')
  assert.deepEqual(cleanBoard({0:1,20:-1,21:3,2:{to:4},3:{to:21},5:7,6:'junk',8:{to:1,id:'x'}}),{8:{to:1}})
+ // Standard rows turn every five tiles. On laps, check both height and progress.
+ assert.deepEqual(cleanBoard({4:{to:5},5:{to:9},10:{to:9},19:{to:20}}),{4:{to:5},10:{to:9},19:{to:20}})
+ assert.deepEqual(cleanBoard({1:{to:2},3:{to:1},4:{to:8},9:{to:13},15:{to:13},18:{to:8},19:{to:20}},true),{9:{to:13},15:{to:13},18:{to:8}})
+ assert.deepEqual(cleanBoard(lapSnakesBoard,true),lapSnakesBoard)
+ assert.deepEqual(cleanBoard(lapSnakesBoard),lapSnakesBoard)
+ assert.deepEqual(cleanBoard({1:{to:11},8:{to:18}}),{1:{to:11},8:{to:18}})
+ assert.deepEqual(cleanBoard({1:{to:12},4:{to:10}}),{1:{to:12},4:{to:10}})
+ assert.deepEqual(cleanBoard({1:{to:10},4:{to:12}}),{1:{to:10},4:{to:12}})
  for(const x of Object.keys(classicBoard))assert.equal(snakesBoard[x],classicBoard[x])
  const events=[]
  const g=new Race([2,3],()=>0,(_,e)=>events.push(e),{enabled:true,selected:['Boost']},snakesBoard)
  const p=g.current
  g.move(p,1)
- assert.equal(p.x,12)
- assert.equal(p.stats.forward,12)
+ assert.equal(p.x,10)
+ assert.equal(p.stats.forward,10)
  assert.deepEqual(p.bag,[])
  assert.equal(events.filter(e=>e.kind==='hop').length,2)
- assert(events.find(e=>e.link&&e.from===1&&e.to===12))
- g.move(p,6)
+ assert(events.find(e=>e.link&&e.from===1&&e.to===10))
+ g.move(p,8)
  assert.equal(p.x,8)
  assert.equal(p.stats.back,10)
  assert.equal(p.stats.badTiles,1)
@@ -599,6 +607,7 @@ for(const character of [0,4]){
  const source=file=>fs.readFileSync(file,'utf8')
  const ui=require('node:vm').runInNewContext(source('race.js')+'\n'+source('item-reveal.js')+'\n;({leaderPreview,itemSummary,changeMarkup})')
  const user={id:1,character:2},max={id:0,character:6,name:'Sam'}
+ assert.equal(ui.leaderPreview({...max,bubble:true},user),'Hits Sam · Pops Bubble instead')
  assert.equal(ui.leaderPreview(max,user),'Hits Sam · −3 next move')
  assert.equal(ui.leaderPreview(user,user),'Hits YOU · −3 next move')
  assert.equal(ui.leaderPreview({...max,dizzy:true},user),'Hits Sam · Already Dizzy')
@@ -670,7 +679,8 @@ for(const character of [0,4]){
 }
 
 {
- const r=new Race([2,6,4],()=>0,()=>{},{enabled:true},{4:2,7:-3})
+ const frames=[]
+ const r=new Race([2,6,4],()=>0,(_,e)=>frames.push(e),{enabled:true},{4:2,7:-3})
  const [p,max,ed]=r.players
  function use(q,item){q.bag=[item];r.use(q,0)}
  p.x=3
@@ -697,6 +707,7 @@ for(const character of [0,4]){
  assert.equal(max.x,10)
  use(max,'Bubble')
  use(ed,'Dizzy Leader')
+ assert.equal(frames.find(e=>e.kind==='item'&&e.item==='Dizzy Leader').shielded,true)
  assert(!max.dizzy&&!max.bubble)
  use(max,'Bubble')
  ed.x=6

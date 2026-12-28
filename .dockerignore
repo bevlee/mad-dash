@@ -10,3 +10,7 @@ test.js
 
 !portraits/
 !portraits/*.webp
+
+!sounds/
+!sounds/*.mp3
+!snake.webp

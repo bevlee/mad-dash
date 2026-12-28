@@ -10,7 +10,6 @@
 #track .tile:has(.casting):not(.gravitySource){box-shadow:inset 0 0 0 3px #ffce32,0 0 0 2px #ffce32}
 .piece.casting{z-index:3}
 .piece.casting:before{content:"";position:absolute;inset:-5px;border-radius:50%;border:3px solid #ffe052;box-shadow:0 0 0 2px #173331;pointer-events:none}
-.piece.mine.casting:before{inset:-8px}
 @keyframes changePips{
  0%{transform:translateY(700%)}
  7%{transform:translateY(600%)}
@@ -60,11 +59,12 @@
 .piece:only-child{grid-column:1/-1;max-width:46px}
 .pack:has(>:nth-child(2)):not(:has(>:nth-child(3))){grid-template-columns:repeat(2,minmax(0,1fr))}
 .pack .piece svg:only-child,.pack .piece svg{width:100%;height:100%;max-height:none}
-.piece.mine{box-shadow:0 0 0 3px #58f6ff,0 0 0 5px #063b50;background:#58f6ff;z-index:1}
 .piece.target:before{content:"";position:absolute;inset:-7px;border:3px dashed #ffda39;outline:2px solid #503c0f;border-radius:50%;box-shadow:inset 0 0 0 1px #503c0f}
-.piece.mine:after{content:"";position:absolute;top:calc(100% + 2px);left:50%;transform:translateX(-50%);width:14px;height:10px;clip-path:polygon(50% 0,100% 100%,0 100%);background:#58f6ff;z-index:4}
+.piece.mine{z-index:1}
+.piece.mine:not(:only-child){filter:drop-shadow(0 1px 0 #063b50)}
+.piece.mine:after{content:"";position:absolute;top:calc(100% - 2px);left:50%;transform:translateX(-50%);width:10px;height:6px;clip-path:polygon(50% 0,100% 100%,0 100%);background:#58f6ff;z-index:4}
+#track .pack:has(.piece:nth-child(7)) .piece.mine:after{top:calc(100% - 1px);width:7px;height:4px}
 .piece.mine:only-child:after{content:"YOU";width:32px;height:14px;top:calc(100% + 1px);text-align:center;font:bold 10px/14px system-ui;color:#063b50;clip-path:none;border-radius:5px;box-shadow:0 0 0 1.5px #063b50}
-.piece.mine.target:before{inset:-9px}
 .pack:has(>:nth-child(4)) .piece{max-width:24px}
 .tile:has(.target){outline:3px solid #ffe566;outline-offset:1px}
 .tile:has(.dizzyHalo) .dizzySymbol{visibility:hidden}
@@ -74,9 +74,7 @@
  .tile{height:99px}
  .pack{gap:10px 2px;margin-bottom:5px}
  .piece:only-child{max-width:32px}
- .piece.mine{box-shadow:0 0 0 2px #58f6ff,0 0 0 3px #063b50}
  .piece.target:before{inset:-4px;border-width:2px;outline-width:1px}
- .piece.mine.target:before{inset:-6px}
 }
 
 .gain{--tileColor:#9ce9b4;--edge:#105841}
@@ -242,7 +240,6 @@ button.doubleBadge:hover,button.doubleBadge[aria-expanded=true]{outline:2px soli
  #track .tile:has(.piece:nth-child(3)) .pack{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:0}
  #track .tile:has(.piece:nth-child(3)) .piece{width:100%;margin:0}
  #track .pack:has(.piece:nth-child(3)) .piece.casting:before{inset:-2px;border-width:2px}
- #track .pack:has(.piece:nth-child(3)) .piece.mine{box-shadow:0 0 0 1px #58f6ff,0 0 0 2px #063b50}
  #track .pack:has(.piece:nth-child(3)) .piece.mine:after{width:8px;height:5px}
  #track .abilityCallout{font-size:16px;padding:3px 6px}
 }
@@ -250,7 +247,6 @@ button.doubleBadge:hover,button.doubleBadge[aria-expanded=true]{outline:2px soli
 /* Keep strokes at screen size while a crowded portrait rises above its neighbours. */
 #track .tile:has(.lifted){z-index:7}
 #track .pack .piece.lifted{z-index:8;box-shadow:none}
-#track .pack .piece.lifted.mine{box-shadow:0 0 0 calc(2 * var(--unit)) #58f6ff}
 #track .piece.lifted.mine:after{display:none}
 #track .tile .pack .piece.lifted:before{
  inset:calc(-4 * var(--unit));border-width:calc(2 * var(--unit));

@@ -239,7 +239,7 @@ button.tile[aria-expanded=true],button.tile:focus-visible{outline:3px solid #ffd
 .presets button,#levelTools button{font-size:14px;padding:8px 12px;border-radius:11px}
 .presets button[aria-pressed=true]{background:var(--ink);color:white}
 #levelGrid{gap:13px 5px}
-#levelGrid .tile{height:clamp(68px,10vh,91px);padding:4px}
+#levelGrid .tile{height:clamp(58px,16vw,105px);padding:4px}
 #levelGrid .tile strong{font-size:15px;line-height:1.05}
 #levelGrid .tile:disabled{opacity:.58}
 #levelGrid .tile[aria-pressed=true]{outline:3px solid #ffda48;outline-offset:1px}

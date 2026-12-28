@@ -5,6 +5,8 @@ COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts --omit=dev --no-audit --no-fund
 COPY *.js *.css page.html ./
 COPY portraits/ ./portraits/
+COPY sounds/ ./sounds/
+COPY snake.webp ./
 RUN node build.js
 
 FROM node:24-bookworm-slim

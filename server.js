@@ -77,7 +77,7 @@ function publishPicks(r){
 }
 function lobby(r){
  publishPicks(r)
- broadcast(r,{type:'lobby',seq:r.seq,board:r.board,items:r.items,rounds:r.limit,...presence(r)})
+ broadcast(r,{type:'lobby',seq:r.seq,board:r.board,items:r.items,format:r.format,rounds:r.limit,...presence(r)})
 }
 function changed(r){
  elect(r)
@@ -134,7 +134,7 @@ function begin(r){
  }else r.order.push(r.order.shift())
  r.game=new Race(r.order,Math.random,(msg,info={})=>{
   r.frames.push({msg,actor:r.game.current.id,peels:[...r.game.peels],players:structuredClone(r.game.standings()),...info})
- },r.items,r.board,r.limit===1)
+ },r.items,r.board,r.format==='laps')
  publishPicks(r)
  r.frames=[];r.itemBatch=null;r.playback=new Playback();r.choice=null;r.busy=false;r.seq++
  r.roundId=r.seq;r.nextRoundAt=0
@@ -257,7 +257,9 @@ function enter(ws,a){
  let r=rooms.get(a.code)
  if(a.type==='create'){
   if(rooms.size>=500)return error(ws,'Room limit reached. Try again later.')
-  r={code:newCode(),members:[],seq:0,limit:a.laps===true?1:ROUNDS,board:cleanBoard(a.board),items:itemRules(a.items)}
+  const format=['laps','gauntlet'].includes(a.format)?a.format:a.laps===true?'laps':'single'
+  r={code:newCode(),members:[],seq:0,format,
+   get limit(){return this.format==='gauntlet'?ROUNDS:1},board:cleanBoard(a.board,format==='laps'),items:itemRules(a.items)}
   rooms.set(r.code,r)
  }
  if(shutdownAt&&!r?.game)return ws.close(4010,'Server unavailable')
@@ -346,8 +348,9 @@ function handle(ws,a){
  if(!r.game){
   if(r.host!==m.id)return
   if(a.type==='settings'){
-   if(typeof a.laps==='boolean')r.limit=a.laps?1:ROUNDS
-   if(a.board!==undefined)r.board=cleanBoard(a.board)
+   if(['single','gauntlet','laps'].includes(a.format))r.format=a.format
+   else if(typeof a.laps==='boolean')r.format=a.laps?'laps':'single'
+   r.board=cleanBoard(a.board===undefined?r.board:a.board,r.format==='laps')
    if(a.items!==undefined)r.items=itemRules(a.items)
    lobby(r)
   }else if(a.type==='addBot'){

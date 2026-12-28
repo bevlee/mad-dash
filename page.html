@@ -1,30 +1,45 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Mad Dash</title>
 <style>
-.track{display:grid;grid-template-columns:repeat(7,1fr);gap:19px 5px;margin:15px 0}.tile{position:relative;background:#fffcee;color:#223336;border-radius:12px;min-width:0;height:clamp(90px,9vw,118px);box-shadow:0 4px #0005;padding:5px;display:flex;flex-direction:column}.tile small{font-weight:800;font-size:12px}.tile strong{text-align:center;font-size:clamp(13px,2vw,22px);letter-spacing:-.5px}.tile.up{background:#9ce9b4}.tile.down{background:#ffa48d}.tile.box{background:#ffda55}.tile.dizzy{background:#ceb5ff}.flag{background:repeating-conic-gradient(#304148 0 25%,white 0 50%) 0 0/min(24px,50%) 24px round}.flag strong,.flag small{background:white;border-radius:6px}.bend:after{content:'↑';color:white;position:absolute;top:-22px;left:43%;font-weight:900}.pack{display:grid;grid-template-columns:repeat(3,1fr);margin:auto 0 0;align-items:end}.pack svg{width:100%;max-height:32px}.pack svg:only-child{grid-column:1/-1;max-height:51px}
+.track{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:19px 5px;margin:15px 0}.tile{position:relative;background:#fffcee;color:#223336;border-radius:12px;min-width:0;height:clamp(90px,9vw,118px);box-shadow:0 4px #0005;padding:5px;display:flex;flex-direction:column}.tile small{font-weight:800;font-size:12px}.tile strong{text-align:center;font-size:clamp(13px,2vw,22px);letter-spacing:-.5px}.tile.up{background:#9ce9b4}.tile.down{background:#ffa48d}.tile.box{background:#ffda55}.tile.dizzy{background:#ceb5ff}.flag{background:repeating-conic-gradient(#304148 0 25%,white 0 50%) 0 0/min(24px,50%) 24px round}.flag strong,.flag small{background:white;border-radius:6px}.bend:after{content:'↑';color:white;position:absolute;top:-22px;left:43%;font-weight:900}.pack{display:grid;grid-template-columns:repeat(3,1fr);margin:auto 0 0;align-items:end}.pack svg{width:100%;max-height:32px}.pack svg:only-child{grid-column:1/-1;max-height:51px}
 /* ITEM_CSS */
 /* MOTION_CSS */
 /* RESULTS_CSS */
 /* UI_CSS */
 /* UX_CSS */
 </style>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><!-- PORTRAITS --></defs></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<radialGradient id="bubbleGlass" cx="45%" cy="40%" r="60%">
+ <stop offset="45%" stop-color="#e3ffff"/><stop offset="88%" stop-color="#52dbff"/><stop offset="100%" stop-color="#1aafff"/>
+</radialGradient>
+<!-- PORTRAITS --></defs></svg>
 <main>
 <header><h1><i aria-hidden="true"></i>Mad Dash</h1>
  <div id=roomTools hidden>
   <button id=copyCode type=button onclick="copyRoomCode()" title="Copy room code"><span id=codeLabel aria-live=polite>Room</span> <b id=roomCode></b><svg aria-hidden=true width=14 height=16 viewBox="0 0 16 18" fill=none stroke=currentColor stroke-width=1.6><rect x=5 y=5 width=10 height=12 rx=2 /><path d="M3 13H2a1 1 0 0 1-1-1V3a2 2 0 0 1 2-2h7a1 1 0 0 1 1 1v1"/></svg></button>
   <button id=leaveRace type=button onclick="confirmLeave()">Leave room</button>
  </div>
- <div class=bar><button id=chime class=plain onclick="toggleChime()" aria-label="Turn sound"></button><button class=plain onclick="rules()">How to play</button></div></header><div class=raceGoal id=raceGoal></div><small id=connection role=status></small>
+ <div class=bar><button id=chime class=plain onclick="toggleChime()" aria-label="Game sounds"></button><button class=plain onclick="rules()">How to play</button></div></header><div class=raceGoal id=raceGoal></div><small id=connection role=status></small>
 <div hidden id=roundStatus><b id=roundText></b><button type=button hidden id=startNextRound>Start now</button></div>
 <div id=results></div><div id=confetti aria-hidden=true></div>
 <div class=layout>
 <section class=playfield>
+ <section id="turnStrip" aria-label="Turn order" hidden>
+  <div id="turnNow" aria-live="polite" aria-atomic="true"></div>
+  <button id="turnPrev" class="turnArrow" type="button" aria-label="Earlier turns" aria-controls="turnQueue">‹</button>
+  <div id="turnQueue" role="region" tabindex="0" aria-label="Upcoming racers in turn order. Use left and right arrows, Home or End."></div>
+  <button id="turnNext" class="turnArrow" type="button" aria-label="Later turns" aria-controls="turnQueue">›</button>
+  <button id="turnMe" type="button" aria-label="Find me in turn order" title="Find me in turn order"></button>
+  <button id="turnAll" type="button" aria-label="Show all turns" aria-controls="turnQueue" aria-expanded="false">
+   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 5h1m4 0h11M4 12h1m4 0h11M4 19h1m4 0h11"/></svg>
+   <span>All</span>
+  </button>
+ </section>
  <div class=signal><div id=cue aria-live=polite></div><div id=focus aria-live=polite></div></div>
- <div id=boardTip hidden></div><div class=board><div class=itemStage id=itemStage></div><div class=track id=track></div></div>
+ <div class=board><div class=itemStage id=itemStage></div><div class=track id=track></div></div>
  <div id=controls class=controls>
   <section id=itemSlot aria-label="Item slot" hidden>
    <button type=button id=useItemButton aria-describedby="itemDetail itemTiming" onclick="requestItem(0,this)" disabled></button>
-   <div class=itemCopy><div id=itemDetail aria-live=polite></div><small id=itemTiming>Use anytime, even on someone else’s turn.</small></div>
+   <div class=itemCopy><div id=itemDetail aria-live=polite></div><small id=itemTiming></small></div>
   </section>
   <div id=turnControls></div>
  </div>
@@ -62,10 +77,13 @@
 const $=id=>document.getElementById(id)
 let who=0,soloBots=1,game,me,started=false,left=10,choice=null,wait=0,events=[],frame=null,last=performance.now()
 function player(id){return game.players.find(p=>p.id===id)}
-function face(p){
+function face(p,board=false){
  const character=p.character??p.id
  const name=p.name??racers[character][0],color=racers[p.id][1]
- return `<svg viewBox="0 0 50 50" role="img" aria-label="${name}"><title>${name} · ${abilities[character]} · ${skillSummary(character)}</title><circle cx="25" cy="25" r="24" fill="${color}" stroke="#203237" stroke-width="2"/><g class="portraitArt" data-racer="${character}"><use href="#portrait-${character}"/></g><g class="eyes" data-character="${character}"></g></svg>`
+ const back=board
+  ? (hasBubble(p)?'<circle class="bubbleGlass" cx="25" cy="25" r="23" fill="url(#bubbleGlass)" stroke="#03568e" stroke-width="4"/><path d="M10 15Q13 9 21 8" fill="none" stroke="white" stroke-width="4" stroke-linecap="round"/>':'')
+  : `<circle cx="25" cy="25" r="24" fill="${color}" stroke="#203237" stroke-width="2"/>`
+ return `<svg viewBox="0 0 50 50" role="img" aria-label="${name}"><title>${name} · ${abilities[character]} · ${skillSummary(character)}</title>${back}<g class="portraitArt" data-racer="${character}"><use href="#portrait-${character}"/></g><g class="eyes" data-character="${character}"></g></svg>`
 }
 function popup(html,keepTile=false){
  if(!keepTile)hideTileInfo()
@@ -87,19 +105,21 @@ function choose(id){
  picked=id
 }
 const lapGoal='First to complete <b>2 laps</b> wins.'
-const raceGoal=`Race to <b>tile 20</b>. Earn the most points across <b>${ROUNDS} rounds</b>.`
+const raceGoal='First to reach <b>tile 20</b> wins.'
+const gauntletGoal=`Race to <b>tile 20</b>. Earn the most points across <b>${ROUNDS} rounds</b>.`
 $('raceGoal').innerHTML=raceGoal
 function setup(initial=false){
  if(online)return confirmLeave()
  popup(`<div class=bar><div class=brand><i></i>Mad Dash</div><div class=pickerHelp><button class=plain id=itemGuideButton onclick="browseItems()">${giftIcon}Items</button><button class=plain onclick="rules()">How to play</button></div></div>
  <div class=raceGoal id=pickerGoal>${raceGoal}</div>
  <div class=modes id=modes></div>
+ ${modePicker(selectedFormat)}
  <div class=identity><label>Nickname <span id=optional>(optional)</span><input id=nick autocomplete=nickname placeholder="Your name"></label>
  <label hidden>Room code<input id=code autocapitalize=characters autocomplete=off placeholder="BCDF"></label></div>
  <h2 tabindex="-1" autofocus>Pick your racer</h2>
- <div class=picks>${racers.map(([name,color],id)=>`<button class=pick style="--tone:${color}" onclick="choose(${id})">${face({id})}<b>${name}</b><small>${abilities[id]}</small></button>`).join('')}</div>
+ <div class=picks>${racers.map(([name,color],id)=>`<button class=pick style="--tone:${color}" onclick="choose(${id});playEffect('select',.2)">${face({id})}<b>${name}</b><small>${abilities[id]}</small></button>`).join('')}</div>
  <details id=options class=options><summary>Game settings <small id=optionInfo></small></summary>
- ${modePicker(lapsSelected)}<div id=soloBotsRow>
+ <div id=soloBotsRow>
  <button id=removeBot aria-label="Remove bot" onclick="changeBots(-1)">−</button>
  <b id=botCount aria-live=polite></b>
  <button id=addBot onclick="changeBots(1)">+ Add bot</button></div>
@@ -127,7 +147,7 @@ function inspect(id,fromTile=false){
  const [character,,description]=racers[p.character]
  popup(`<button class="plain closeRacer" aria-label="Close racer details" onclick="closeDialog()">×</button>
  <div id=inspectClock role=status></div><div class=racerHeading>${face(p)}<div><h2>${p.name}</h2>${p.name===character?'':'<small>'+character+'</small>'}</div></div>
- <h3 class=effectHeading>Skill</h3>
+ <h3 class=effectHeading>Ability</h3>
  <b class=skillTitle>${abilities[p.character]}</b> ${timingKeyword(p.character)}
  <p class=skillDescription>${effectText(description)}</p>
  <div id=playerEffects data-racer="${id}" aria-live=polite></div>
@@ -249,8 +269,8 @@ function start(roster=null,unique=false){
   roster=shuffle(makeRoster(picks))
   if(!unique&&nickname)roster.find(p=>p.id===who).name=escapeName(nickname)
  }
- game=new Race(roster,Math.random,capture,unique?undefined:createItems,unique?undefined:selectedBoard,!unique&&lapsSelected)
- if(fresh)series=new Series(game.players.map(p=>p.id),game.laps?1:ROUNDS)
+ game=new Race(roster,Math.random,capture,unique?undefined:createItems,unique?undefined:selectedBoard,!unique&&selectedFormat==='laps')
+ if(fresh)series=new Series(game.players.map(p=>p.id),!unique&&selectedFormat==='gauntlet'?ROUNDS:1)
  me=game.players.find(p=>p.id===who);left=10;wait=1;choice=null;events=[];frame=null;started=true;closeDialog();draw()
 }
 let selectedTile=null
@@ -259,7 +279,7 @@ function tileDetails(x,t,board=game.board,itemsOn=game.itemPool.length){
   const up=t.to>x
   return [up?'Ladder':'Snake',`End a move here to ${up?'climb':'slide'} to tile ${t.to} and trigger its effect.`]
  }
- if(board===game?.board?game.laps:online?.laps??lapsSelected){
+ if(board===game?.board?game.laps:(online?.format??selectedFormat)==='laps'){
   if(x===0)return ['Lap line','Cross once to start lap 2. Cross again to finish. Moving back across the line takes you back a lap.']
   if(typeof t==='number')return ['Move '+(t>0?'forward ':'back ')+Math.abs(t),'Upon landing here, move '+Math.abs(t)+(Math.abs(t)===1?' tile ':' tiles ')+(t>0?'forward':'backward')+' along the loop.']
  }
@@ -294,7 +314,7 @@ function showTileInfo(x){
   info.dataset.peel=String(peel)
  }
  const group=(frame?.players||game.players).filter(p=>game.space(p.x)===x)
- const buttons=group.map(p=>`<button onclick="inspect(${p.id},true)">${face(p)}<span>${p.name}${p.id===me.id?' · You':''}<small>${abilities[p.character]}</small></span></button>`).join('')
+ const buttons=group.map(p=>`<button onclick="inspect(${p.id},true)">${face(p)}<span>${p.name}${p.id===me.id?' · You':''}<small>${abilities[p.character]}</small>${hasBubble(p)?'<small class="bubbleLabel">Bubble active</small>':''}</span></button>`).join('')
  if($('occupants').dataset.view!==buttons){
   $('occupants').innerHTML=buttons
   $('occupants').dataset.view=buttons
@@ -324,16 +344,17 @@ document.addEventListener('keydown',e=>{
 function draw(){
  const focused=document.activeElement?.dataset.x
  const g=game,ps=frame?.players||g.standings(),done=g.over&&!online?.busy&&!frame&&!events.length,p=frame?ps.find(q=>q.id===frame.actor):g.current,user=ps.find(q=>q.id===me.id)
- $('raceGoal').innerHTML=g.laps?lapGoal:raceGoal
+ $('raceGoal').innerHTML=g.laps?lapGoal:series.limit>1?gauntletGoal:raceGoal
  $('track').classList.toggle('circuit',g.laps)
  $('track').innerHTML=Array.from({length:g.laps?20:21},(_,i)=>{
   const x=g.laps?i:cellNumber(i),t=g.tile(x),cell=g.laps?loopCell(x):null
   const number=g.laps&&!x?20:x
   // Match the seat order used to resolve Sting on every client.
   const group=ps.filter(q=>g.space(q.x)===x).sort((a,b)=>a.i-b.i)
+  const protectedNames=group.filter(hasBubble).map(q=>q.name).join(', ')
   const label=g.laps&&!x?'':boardFace(x,t)
   const peel=(frame?.peels||g.peels).includes(x)
-  return `<button type=button ${cell?cell.style:''} data-x="${x}" aria-controls=tileInfo aria-expanded=false aria-label="Tile ${number} · ${tileDetails(x,t)[0]}${peel?' · Banana peel':''}${group.length?' · '+group.length+' racers. Tap for details.':''}" class="tile ${g.laps&&!x?'flag':tileTone(x,t)}">${cell?cell.arrow:connector(x)}<small>${number}</small><strong>${label}</strong>${peel?peelIcon:''}<span class=pack>${group.map(piece).join('')}</span></button>`
+  return `<button type=button ${cell?cell.style:''} data-x="${x}" aria-controls=tileInfo aria-expanded=false aria-label="Tile ${number} · ${tileDetails(x,t)[0]}${peel?' · Banana peel':''}${group.length?' · '+group.length+' racers.'+(protectedNames?' Bubble active · '+protectedNames+'.':'')+' Tap for details.':''}" class="tile ${g.laps&&!x?'flag':tileTone(x,t)}">${cell?cell.arrow:connector(x)}<small>${number}</small><strong>${label}</strong>${peel?peelIcon:''}<span class=pack>${group.map(piece).join('')}</span></button>`
  }).join('')
  if(g.laps)$('track').insertAdjacentHTML('beforeend',`<div class=lapMeter><small>${user.place?'Finished':'Your lap'}</small><b>${Math.min(2,1+Math.floor(user.x/20))} / 2</b><span>${g.finish-user.x} tiles left</span></div>`)
  drawLinks($('track'),g.board)
@@ -343,13 +364,11 @@ function draw(){
  $('debugButton').hidden=!canDebug()
  $('debugButton').disabled=!!online&&!online.connected
  if($('modal').open&&$('debugTarget'))refreshDebug()
+ renderTurnStrip(ps,p,user,done)
  renderScores(ps,p,done)
  const can=(!online||online.connected&&!online.busy)&&p===me&&!frame&&!events.length
- const tip=$('boardTip')
- tip.hidden=!(can&&!demo&&!done&&!user.place&&!series?.rounds.length&&g.moves<g.players.length&&choice===null)
- if(!tip.hidden)tip.textContent=(g.itemPool.length&&Object.values(g.board).includes('box')?'Pass a gift to collect it. ':'')+'Land on other tiles to trigger them. Tap a tile for details.'
  renderItemSlot(user)
- const controls=done?'<button class=primary onclick="showTally()">'+(g.laps?'Standings':'See scores')+' →</button>'+(demo==='finish'?'<button onclick="previewFinish()">Replay finish</button>':''):demo==='finish'?'<button class=primary onclick="previewFinish()">Replay finish</button><button onclick="setup()">Play</button>':
+ const controls=done?'<button class=primary onclick="showTally()">'+(series.limit===1?'Standings':'See scores')+' →</button>'+(demo==='finish'?'<button onclick="previewFinish()">Replay finish</button>':''):demo==='finish'?'<button class=primary onclick="previewFinish()">Replay finish</button><button onclick="setup()">Play</button>':
   demo?'<button class=primary onclick="previewRace(true)">Replay Gravity</button><button onclick="previewRace()">Full turn</button><button onclick="setup()">Play</button>':
   user.place||!can?'':turnControlsHTML(user)
  // Preserve pointer and keyboard focus when only the board changes.
