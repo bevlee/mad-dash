@@ -1,0 +1,15 @@
+# PB owns the broader /assets/ route. Only public media reaches this service.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: mad-dash-assets
+spec:
+  entryPoints: [websecure]
+  tls: {}
+  routes:
+    - kind: Rule
+      priority: 250
+      match: (Host(`origin-assets.bevsoft.com`) || Host(`assets.bevsoft.com`)) && PathPrefix(`/assets/mad-dash/ENVIRONMENT/`) && (Method(`GET`) || Method(`HEAD`)) && !HeaderRegexp(`Upgrade`, `.+`)
+      services:
+        - name: tumble-track
+          port: 80

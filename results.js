@@ -47,7 +47,7 @@ function tally(){
  for(const gain of gains){
   const a=gain.getBoundingClientRect(),b=gain.parentElement.nextElementSibling.getBoundingClientRect()
   const dx=b.left+b.width/2-a.left-a.width/2
-  gain.animate([
+  if(!reducedMotion())gain.animate([
    {transform:'scale(.7)',opacity:0},
    {transform:'scale(1.16)',opacity:1,offset:.16},
    {transform:'scale(1)',opacity:1,offset:.27},
@@ -145,7 +145,7 @@ function awardsScreen(){
    ['scale(1.24,.7)','translateY(-44px) scale(.95,1.18)','translateY(2px) scale(1.2,.78)'],
    ['scale(1.25) rotate(10deg)','scale(.86)','scale(1.35) rotate(-10deg)']
   ]
-  $('spotlight').querySelector('svg').animate(['none',...poses[p.character%poses.length],'none'].map(transform=>({transform})),{duration:1050,easing:'ease-in-out'})
+  if(!reducedMotion())$('spotlight').querySelector('svg').animate(['none',...poses[p.character%poses.length],'none'].map(transform=>({transform})),{duration:1050,easing:'ease-in-out'})
   index++
   $('nextAward').textContent=index===stars.length?'All highlights →':'Next highlight →'
   scoreTimer=setTimeout(()=>{if($('modal').open||document.hidden)scoreTimer=setTimeout(waitForReturn,300);else reveal()},3200)

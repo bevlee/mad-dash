@@ -1,4 +1,4 @@
 {
-  "development": {"Honey": true, "Reroll": true},
-  "production": {"Honey": true, "Reroll": true}
+  "development": {"whats-new": true, "Honey": true, "Reroll": true},
+  "production": {"whats-new": false, "Honey": true, "Reroll": true}
 }

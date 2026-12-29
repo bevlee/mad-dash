@@ -213,7 +213,7 @@ function rideLink(step,old){
  announce(`<div class="boardCue ${up?'gain':'loss'}"><span><small>Tile effect</small>${up?'Ladder':'Snake'}</span><b>${up?'↑':'↓'}</b><span>Tile ${game.laps?game.space(to)||20:to}</span></div>`)
  const link=grid.querySelector('[data-link="'+game.space(from)+'"]')
  link?.classList.add('riding')
- if(!a||!token)return
+ if(reducedMotion()||!a||!token)return
  token.closest('.pack').style.zIndex=6
  const b=token.getBoundingClientRect(),dx=a.left+a.width/2-b.left-b.width/2,dy=a.top+a.height/2-b.top-b.height/2
  const length=Math.hypot(dx,dy)||1

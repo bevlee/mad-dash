@@ -50,7 +50,7 @@ The bundled game uses capacitor://maddash.bevsoft.com locally (no DNS needed), w
 
 | Decision | Why | How to verify |
 | --- | --- | --- |
-| Give a light tap on manual racer selection and dice rolls | Feedback should follow a player's action. Auto-rolls, other players and bot moves stay silent. | On a physical iPhone, open Game settings and disable Tap feedback. Relaunch and check the preference persists. |
+| Give a light tap on manual racer selection and dice rolls | Feedback should follow a player's action. Auto-rolls, other players and bot moves stay silent. | On a physical iPhone, open the Settings gear and disable Haptic feedback. Relaunch and check the preference persists. |
 | Offer Share alongside Copy invite link on iOS | Players can use Messages or another app without losing the familiar clipboard option. Cancelling sends nothing. | Check that the sheet includes the public room code and HTTPS link only. Browser guests should still be able to join. |
 | Use the integer iOS build number for mandatory updates | Two builds can have the same marketing version. Keep build numbers increasing across versions. | Run the room tests. Older, malformed and missing iOS build numbers are rejected when the minimum is enabled. The threshold build and web clients can join. |
 | Keep the minimum disabled by default | No released App Store version is available yet. Solo stays available without a server connection. | Leave MIN_IOS_BUILD unset or zero. Do not raise it until the target build is available in all supported storefronts. |
@@ -64,9 +64,9 @@ The app sends the build number at room entry and on rejoin. It does not require 
 
 ## Version labels
 
-Run `npm run versions` from the root to compare local source, built web page, synced iOS bundle and the live HTTPS game. Game settings shows the rules version and identifier, plus the build number on iOS. Production predates these labels, so the report identifies its embedded code without modifying it.
+Run `npm run versions` from the root to compare local source, built web page, synced iOS bundle and the live HTTPS game. The Settings gear shows the rules version and identifier, plus the build number on iOS. Production predates these labels, so the report identifies its embedded code without modifying it.
 
 - Latest shared 1.0.0 uses Banana and Dizzy from commit 8c637c8. The test app is iOS build 2.
-- Development 1.1.0-dev uses Honey and Slow. The test app is iOS build 3. Use a matching private server for multiplayer.
+- Development 1.1.0-dev uses Honey and Slow. The What’s New test app is iOS build 5. Use a matching private server for multiplayer.
 
 The fingerprint covers the exact embedded race and series source. Changes to either file appear as unversioned until registered in game-version.js. It does not cover every UI or protocol change. Advance the shared label only after testing a complete browser-to-app race on matching rules. Increment the native build number separately even for UI-only releases.

@@ -3,7 +3,7 @@ FROM --platform=$BUILDPLATFORM node:24-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts --omit=dev --no-audit --no-fund
-COPY *.js *.css page.html features.json ./
+COPY *.js *.css page.html features.json version.json CHANGELOG.md ./
 COPY portraits/ ./portraits/
 COPY sounds/ ./sounds/
 COPY snake.webp ./

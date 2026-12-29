@@ -34,6 +34,19 @@ async function test(){
  const [port]=await once(server,'message')
  const address='127.0.0.1:'+port
  assert.equal(await (await fetch('http://'+address+'/healthz')).text(),'ok')
+ const gameUrl='http://'+address+'/r/BCDF'
+ const first=await fetch(gameUrl,{headers:{'Accept-Encoding':'gzip, br'}})
+ assert.equal(first.headers.get('content-encoding'),'br')
+ assert.match(first.headers.get('cache-control'),/no-cache/)
+ const tag=first.headers.get('etag')
+ assert.ok(tag)
+ const unchanged=await fetch(gameUrl,{headers:{'If-None-Match':tag}})
+ assert.equal(unchanged.status,304)
+ assert.equal(await unchanged.text(),'')
+ const changed=await fetch(gameUrl,{headers:{'If-None-Match':'"old"','Accept-Encoding':'gzip'}})
+ assert.equal(changed.status,200)
+ assert.equal(changed.headers.get('content-encoding'),'gzip')
+ assert.equal(await changed.text(),await first.text())
  const iosOrigin='capacitor://'+require('./mobile/capacitor.config.json').server.hostname
  const denied=new WebSocket('ws://'+address+'/',{origin:iosOrigin+'.invalid'})
  await assert.rejects(once(denied,'open'),/Unexpected server response: 401/)

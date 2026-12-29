@@ -6,6 +6,7 @@ function announce(html){
  $('cue').innerHTML=html
 }
 function hop(ids,old){
+ if(reducedMotion())return
  for(const id of ids){
   const token=$('track').querySelector('[data-id="'+id+'"]'),a=old.get(id)
   if(!token||!a)continue
@@ -236,7 +237,7 @@ function liftFromPack(token){
  const dx=stack.left+stack.width/2-rect.left-rect.width/2
  const minTop=$('track').parentElement.getBoundingClientRect().top+(token.querySelector('.slowedHalo')?32:6)
  const dy=Math.max(minTop,stack.top-10-size)-rect.top+(size-rect.height)/2
- const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const reduced=reducedMotion()
  const rest={translate:'0px 0px',scale:1},up={translate:dx+'px '+dy+'px',scale}
  const duration=stepDuration(frame),ramp=reduced?0:220/duration
  token.classList.add('lifted')
@@ -329,6 +330,7 @@ function boardCue(x,id,delta){
  const to=Math.min(game.finish,Math.max(0,x+delta))
  announce(`<div class="boardCue tileMove ${tone}">${id===me.id?'':'<span class="cueName">'+player(id).name+'</span>'}<div class="tileReadout"><span>Tile effect</span>${change}</div><span class="routeDescription">${moveCaption(x,to)}</span></div>`)
  tile.classList.add('triggered',tone)
+ if(reducedMotion())return
  const number=$('cue').querySelector(doubled?'.doubleCue strong':'.boardCue b')
  const a=tile.querySelector('strong').getBoundingClientRect(),b=number.getBoundingClientRect()
  const dx=a.left+a.width/2-b.left-b.width/2,dy=a.top+a.height/2-b.top-b.height/2
@@ -342,6 +344,7 @@ function boardCue(x,id,delta){
 }
 
 function gravityField(id,release,old){
+ if(reducedMotion())return
  const source=$('track').querySelector('[data-id="'+id+'"]')
  const tile=source.closest('.tile')
  tile.classList.add('gravitySource')
@@ -434,6 +437,7 @@ function pull(frame,old){
   announce(`<div class=badge>${face(source)}<span>${source.name} pulled you ${forward?'forward':'back'} 1 tile</span></div>`)
  }else gravityCount(frame.gravity,frame.ids.length)
  showBlocks(frame.blocked||[])
+ if(reducedMotion())return
  gravityField(frame.gravity,true,old)
  const center=old.get(frame.gravity)
  for(const id of frame.ids){
@@ -476,6 +480,7 @@ function pull(frame,old){
 
 // Short radial marks make contact legible without shaking the whole board.
 function impact(token,color,delay,count,lift){
+ if(reducedMotion())return
  const tile=token.closest('.tile')
  const mark=document.createElement('span')
  mark.className='impact'
@@ -535,7 +540,7 @@ const renderTurnStrip=(()=>{
  function scrollToTurn(index){
   const child=queue.children[Math.max(0,Math.min(index,queue.childElementCount-1))]
   if(!child)return
-  queue.scrollTo({left:child.offsetLeft,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
+  queue.scrollTo({left:child.offsetLeft,behavior:reducedMotion()?'instant':'smooth'})
  }
  function stepBy(delta){
   const width=queue.firstElementChild?.getBoundingClientRect().width
@@ -739,6 +744,7 @@ function showWinner(q){
  announce(`<div class="badge podium">${face(q)}<span><small>${game.laps?'2 laps complete':series.limit===1?'Race complete':'+'+fmt(q.score)+' pts'}</small>${heading}</span></div>`)
 }
 function celebrate(q){
+ if(reducedMotion())return
  const layer=$('confetti')
  layer.replaceChildren()
  const final=document.querySelector('.finalTable .top')
@@ -788,7 +794,7 @@ function honeyCue(f){
  target.classList.add('puddleTarget')
  if(f.kind==='honey')return
  f.time=1.05
- if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ if(reducedMotion())return
  const coating=target.querySelector('.honeyCoating svg')
  if(!coating)return
  coating.animate([
@@ -802,12 +808,6 @@ function honeyCue(f){
 }
 
 let lastTurn=null
-function showChime(){
- $('chime').setAttribute('aria-pressed',soundOn)
- $('chime').title=soundOn?'Mute sound effects':'Enable sound effects'
- $('chime').innerHTML=`<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l6-5v16l-6-5H3Z"/>${soundOn?'<path d="M16 8q4 4 0 8m3-11q7 7 0 14"/>':'<path d="m17 9 5 6m0-6-5 6"/>'}</svg>`
-}
-showChime()
 function notifyTurn(){
  if(lastTurn===game.moves)return
  lastTurn=game.moves
@@ -927,6 +927,6 @@ function showRoute(f){
 }
 function slowedImpact(token){
  token.closest('.tile').classList.add('slowedHit')
- if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ if(reducedMotion())return
  token.animate([{transform:'none'},{transform:'translateY(5px) scale(1.12,.79)'},{transform:'none'}],{duration:480})
 }

@@ -7,18 +7,23 @@ const inviteOrigin=bundledIOS?'https://'+raceHost:location.origin
 // Capacitor injects these native plugins into the bundled page before its scripts run.
 const nativePlugins=bundledIOS?window.Capacitor?.Plugins:null
 const iosBuild=nativePlugins?.App?.getInfo().then(info=>Number(info.build)).catch(()=>0)
-function tapFeedback(){
- if(nativePlugins&&stored('haptics')!=='off')nativePlugins?.Haptics?.impact({style:'LIGHT'}).catch(()=>{})
+// Device capabilities affect local controls only, never the room rules.
+const capabilities={
+ platform:bundledIOS?'iOS':location.protocol==='file:'?'Offline web':'Web',
+ haptics:typeof nativePlugins?.Haptics?.impact==='function',
+ share:typeof nativePlugins?.Share?.share==='function'||typeof navigator.share==='function'
 }
-function tapSetting(){
- return nativePlugins?.Haptics?`<label class=tapSetting><input type="checkbox" ${stored('haptics')==='off'?'':'checked'} onchange="remember('haptics',this.checked?'on':'off');tapFeedback()"> Tap feedback</label>`:''
+function tapFeedback(){
+ if(capabilities.haptics&&stored('haptics')!=='off')nativePlugins.Haptics.impact({style:'LIGHT'}).catch(()=>{})
 }
 async function shareRoom(button){
  const link=$('invite').value
  try{
-  await nativePlugins.Share.share({title:'Mad Dash',text:'Join my Mad Dash race · '+online.code,url:link})
+  const invite={title:'Mad Dash',text:'Join my Mad Dash race · '+online.code,url:link}
+  if(nativePlugins?.Share?.share)await nativePlugins.Share.share(invite)
+  else await navigator.share(invite)
  }catch(error){
-  if(!/cancel/i.test(error.message))button.textContent='Share failed · use copy'
+  if(error.name!=='AbortError'&&!/cancel/i.test(error.message))button.textContent='Share failed · use copy'
  }
 }
 const debugQuery=debugMode?'?debug':''
@@ -489,9 +494,9 @@ function connect(request){
    showRoomTools(room.code)
    started=false
    break
-  case 'lobby':showLobby(data);break
+  case 'lobby':showLobby(data);updateRoomFeatures();break
   case 'presence':presenceChanged(data);break
-  case 'state':receiveState(data);break
+  case 'state':receiveState(data);updateRoomFeatures();break
   case 'itemQueued':
    if(me?.itemIds?.[0]===data.itemId){
     me.pendingItem=true
@@ -609,11 +614,11 @@ function showLobby({members,host,format,items:rules,board,seq}){
   const action=m.id===online.id?'<button class=plain onclick="editProfile()">Edit</button>':mine?`<button class=plain onclick="removePlayer(${m.id})">Remove</button>`:''
   return `<small>${status}</small>${action}`
  }
- popup(`<div class=bar><div class=brand><i></i>Mad Dash</div><div class=pickerHelp>${menuMusicButton()}<button class=plain onclick="confirmLeave()">Leave</button></div></div>
+ popup(`<div class=bar><div class=brand><i></i>Mad Dash</div><div class=pickerHelp>${settingsButton()}<button class=plain onclick="confirmLeave()">Leave</button></div></div>
  <div class=roomSummary>
   <div><small>Room code</small><h2>${online.code}</h2></div>
   <div class=roomCount><b>${members.length}/${maxPlayers} racers</b><small>${formatLabels[format]}</small></div>
-  <div class=invite><input hidden readonly aria-label="Invite link" id=invite onclick="this.select()">${nativePlugins?.Share?'<button onclick="shareRoom(this)">Share</button>':''}<button onclick="copyInvite(this)">Copy invite link</button></div>
+  <div class=invite><input hidden readonly aria-label="Invite link" id=invite onclick="this.select()">${capabilities.share?'<button onclick="shareRoom(this)">Share</button>':''}<button onclick="copyInvite(this)">Copy invite link</button></div>
  </div>
  <small id=lobbyStatus role=status>${mine?'':'Waiting for host to start'}</small>
  <div class=roomLayout><div class=roomRoster>

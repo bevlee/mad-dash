@@ -41,7 +41,8 @@ tar xf "$stage/src.tar" -C "$stage/src"
  npm ci --prefix mobile --no-audit --no-fund --ignore-scripts
  npm run build
  npm run release:check
- tar --mtime=@0 --owner=0 --group=0 --sort=name -czf "$stage/runtime.tgz" index.html server.js race.js series.js room-life.js protocol.js features.json node_modules/ws
+ node build.js --hosted
+ tar --mtime=@0 --owner=0 --group=0 --sort=name -czf "$stage/runtime.tgz" index.html media server.js race.js series.js room-life.js protocol.js features.json node_modules/ws
 )
 [[ $(bash scripts/snapshot.sh | digest) == "$revision" ]] || { echo 'Edits during build. Retry.'; exit 1; }
 if [[ $1 != development ]]; then
@@ -53,6 +54,7 @@ if [[ $1 != development ]]; then
    "${k[@]}" -n "$ns" create -f "$stage/src/k8s/deployment.yaml" --dry-run=client -o json |
     node scripts/runtime.cjs production "$revision" "$image" "mad-${revision:0:16}-00" |
     "${k[@]}" -n "$ns" apply --dry-run=server -f -
+   sed "s/ENVIRONMENT/production/g" "$stage/src/k8s/assets.template.yaml" | "${k[@]}" -n "$ns" apply --dry-run=server -f -
    echo "Ready to promote $revision"; exit 0
  fi
 fi
@@ -72,6 +74,7 @@ done
 if [[ $1 == production ]]; then
  [[ $(git rev-parse HEAD) == "$release" && $(git rev-parse main) == "$previous" ]]
 fi
+sed "s/ENVIRONMENT/$1/g" "$stage/src/k8s/assets.template.yaml" | "${k[@]}" -n "$ns" apply -f -
 "${k[@]}" -n "$ns" apply -f "$stage/deployment.json"
 "${k[@]}" -n "$ns" rollout status deployment/tumble-track --timeout=900s
 # Kubernetes readiness can precede the ingress route update.

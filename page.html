@@ -18,7 +18,7 @@
   <button id=copyCode type=button onclick="copyRoomCode()" title="Copy room code"><span id=codeLabel aria-live=polite>Room</span> <b id=roomCode></b><svg aria-hidden=true width=14 height=16 viewBox="0 0 16 18" fill=none stroke=currentColor stroke-width=1.6><rect x=5 y=5 width=10 height=12 rx=2 /><path d="M3 13H2a1 1 0 0 1-1-1V3a2 2 0 0 1 2-2h7a1 1 0 0 1 1 1v1"/></svg></button>
   <button id=leaveRace type=button onclick="confirmLeave()">Leave room</button>
  </div>
- <div class=bar><button id=music class="plain musicToggle" onclick="toggleMusic()" aria-label="Background music"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M9 17V5l12-2v12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><ellipse cx="6" cy="17" rx="4.2" ry="3.2"/><ellipse cx="18" cy="15" rx="4.2" ry="3.2"/><path class=musicOff d="M2 2l20 20" stroke="currentColor" stroke-width="2.5"/></svg></button><button id=chime class=plain onclick="toggleChime()" aria-label="Sound effects"></button><button class=plain onclick="rules()">How to play</button></div></header><small id=connection role=status></small>
+ <div class=bar><button id=settingsButton class="plain settingsButton" onclick="openSettings()" aria-label="Settings" title="Settings" aria-haspopup="dialog"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M10 2h4l.5 2.6 2 .9 2.3-1.3 2.8 3-1.4 2.2.8 2 2 .6v3l-2.6.6-.9 1.8 1 2.1-3 2.4-2.1-1.5-2 .5L13 23h-3l-.7-2.5-1.9-.9-2.2 1.1-2.6-3 1.4-2.2-.8-2L1 13v-3l2.5-.6.9-1.9-1-2.2 3-2.3 2 1.4 1.2-.4Z"/><circle cx="12" cy="12" r="3.4"/></svg></button><button class=plain onclick="rules()">How to play</button></div></header><small id=connection role=status></small>
 <div hidden id=roundStatus><b id=roundText></b><button type=button hidden id=startNextRound>Start now</button></div>
 <div id=results></div><div id=confetti aria-hidden=true></div>
 <div class=layout>
@@ -48,6 +48,25 @@
 <button hidden id=debugButton class=plain onclick="openDebug()">Debug</button>
 <button class="plain restart" onclick="setup()">New game</button></aside>
 </div></main>
+<dialog id=preferences aria-labelledby=prefTitle>
+ <div class=bar><h2 id=prefTitle>Settings</h2><button class=plain aria-label="Close settings" onclick="$('preferences').close()"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 3L15 15M15 3L3 15" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></button></div>
+ <small id=prefStatus></small>
+ <label>Music<input type=checkbox class=switch role=switch id=prefMusic onchange="toggleMusic()"></label>
+ <label>Sound effects<input type=checkbox class=switch role=switch id=prefSound onchange="toggleChime()"></label>
+ <label id=hapticRow hidden>Haptic feedback<input type=checkbox class=switch role=switch id=prefHaptic onchange="remember('haptics',this.checked?'on':'off');tapFeedback()"></label>
+ <label>Reduce motion<input type=checkbox class=switch role=switch id=prefMotion onchange="remember('reduceMotion',this.checked?'on':'off');applyMotion()"></label>
+ <small id=systemMotion hidden>Reduced motion is on in your device settings.</small>
+ <!-- NEWS_START --><button id=newsButton hidden class=plain onclick="openNews()" aria-haspopup="dialog">What’s New <span aria-hidden="true">›</span></button><!-- NEWS_END -->
+ <button class=primary onclick="$('preferences').close()">Done</button>
+ <footer><b id=gameVersion><!-- GAME_VERSION --></b><span id=platformInfo></span>
+ <details><summary>Connection details</summary><div id=protocolInfo></div><div id=roomFeatures></div></details></footer>
+</dialog>
+<!-- NEWS_START -->
+<dialog id=newsPanel aria-labelledby=newsTitle>
+ <div class=bar><h2 id=newsTitle>What’s New</h2><button class=plain onclick="$('newsPanel').close()">Done</button></div>
+ <div id=newsList></div>
+</dialog>
+<!-- NEWS_END -->
 <dialog id=offline aria-labelledby=offlineTitle>
  <div class=brand><i></i>Mad Dash</div>
  <h2 id=offlineTitle></h2>
@@ -104,7 +123,7 @@ const raceGoal=`First to reach <b>tile ${finishTile}</b> wins.`
 const gauntletGoal=`Race to <b>tile ${finishTile}</b>. Earn the most points across <b>${ROUNDS} rounds</b>.`
 function setup(initial=false){
  if(online)return confirmLeave()
- popup(`<div class=bar><div class=brand><i></i>Mad Dash</div><div class=pickerHelp>${menuMusicButton()}<button class=plain id=itemGuideButton onclick="browseItems()">${giftIcon}Items</button><button class=plain onclick="rules()">How to play</button></div></div>
+ popup(`<div class=bar><div class=brand><i></i>Mad Dash</div><div class=pickerHelp>${settingsButton()}<button class=plain id=itemGuideButton onclick="browseItems()">${giftIcon}Items</button><button class=plain onclick="rules()">How to play</button></div></div>
  <div class=raceGoal id=pickerGoal>${raceGoal}</div>
  <div class=modes id=modes></div>
  ${modePicker(selectedFormat)}
@@ -117,10 +136,9 @@ function setup(initial=false){
  <button id=removeBot aria-label="Remove bot" onclick="changeBots(-1)">−</button>
  <b id=botCount aria-live=polite></b>
  <button id=addBot onclick="changeBots(1)">+ Add bot</button></div>
- ${tapSetting()}
  <div id=boardOption></div>
  <div id=createRules hidden></div>
- <small id=gameVersion><!-- GAME_VERSION --></small></details>
+ </details>
  <div class=launchBar>
  <small id=pickNotice role=status></small><div id=ability aria-live=polite></div>
  <small role=alert id=problem></small><button class=primary id=launch></button></div>
@@ -128,8 +146,6 @@ function setup(initial=false){
  $('modal').className='picker'
  $('modal').dataset.initial=initial?'yes':'no'
  configurePicker()
- const versionLabel=$('gameVersion')
- if(versionLabel&&iosBuild)iosBuild.then(n=>{if(n)versionLabel.append(' · iOS build '+n)})
  $('modal').scrollTop=0
 }
 function closeDialog(){$('guide').close();$('modal').close()}
@@ -255,6 +271,66 @@ function applyDebug(command,item){
 /* NETWORK */
 /* LEVELS */
 /* ITEMS */
+const systemMotion=matchMedia('(prefers-reduced-motion: reduce)')
+function reducedMotion(){return document.documentElement.classList.contains('reduceMotion')}
+function applyMotion(){
+ const reduce=systemMotion.matches||stored('reduceMotion')==='on'
+ document.documentElement.classList.toggle('reduceMotion',reduce)
+ $('prefMotion').checked=reduce
+ $('prefMotion').disabled=systemMotion.matches
+ $('systemMotion').hidden=!systemMotion.matches
+}
+applyMotion()
+systemMotion.addEventListener('change',applyMotion)
+function settingsButton(){
+ const button=$('settingsButton').cloneNode(true)
+ button.removeAttribute('id')
+ return button.outerHTML
+}
+const releaseEntries=/* NEWS_DATA */ /* RELEASE_ENTRIES */[] /* END_NEWS_DATA */
+function openNews(){
+ if(!featureEnabled('whats-new')||!$('newsPanel'))return
+ const list=$('newsList')
+ list.replaceChildren()
+ function add(parent,tag,text){
+  const element=document.createElement(tag)
+  element.textContent=text
+  parent.append(element)
+  return element
+ }
+ for(const entry of releaseEntries){
+  const preview=entry.version==='Unreleased'
+  if(preview&&gameEnvironment!=='development')continue
+  const section=add(list,'section','')
+  add(section,'h3',preview?'In development · '+$('gameVersion').textContent.split(' · ')[0]:'Version '+entry.version)
+  for(const group of entry.groups){
+   if(!group.items.length)continue
+   add(section,'h4',group.title)
+   const ul=add(section,'ul','')
+   for(const item of group.items)add(ul,'li',item)
+  }
+ }
+ $('newsPanel').showModal()
+ $('newsPanel').scrollTop=0
+}
+function openSettings(){
+ if($('newsButton'))$('newsButton').hidden=!featureEnabled('whats-new')
+ $('prefMusic').checked=musicOn
+ $('prefSound').checked=soundOn
+ $('hapticRow').hidden=!capabilities.haptics
+ $('prefHaptic').checked=stored('haptics')!=='off'
+ $('prefStatus').textContent=online?.roundId!==undefined?'Online play continues while settings are open.':''
+ updateRoomFeatures()
+ $('preferences').showModal()
+}
+$('platformInfo').textContent=capabilities.platform
+if(iosBuild)iosBuild.then(n=>{if(n)$('platformInfo').append(' · Build '+n)})
+$('protocolInfo').textContent='Protocol '+clientProtocol.protocol
+
+function updateRoomFeatures(){
+ const pool=online?.roundId!==undefined?game.itemPool:online?.items?.enabled?online.items.selected:[]
+ $('roomFeatures').textContent=online?clientProtocol.features.map(name=>name+' '+(pool.includes(name)?'on':'off')).join(' · '):''
+}
 /* MOTION_JS */
 /* RESULTS */
 function start(roster=null,unique=false){
@@ -433,7 +509,7 @@ function useItem(i,p=me){
 }
 function tick(){
  const now=performance.now(),dt=Math.min(.3,(now-last)/1000);last=now
- if(!started||(!online&&($('modal').open||$('guide').open))||document.hidden)return
+ if(!started||(!online&&($('modal').open||$('guide').open||$('preferences').open))||document.hidden)return
  if(online){
   if(!online.busy){left=(online.deadline-serverTime())/1000;clock()}
   return

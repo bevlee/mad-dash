@@ -5,23 +5,22 @@ let audioContext,soundEpoch=0
 let soundOn=stored('turnChime')!=='off'
 const savedMusic=stored('music')
 let musicOn=savedMusic?savedMusic==='on':soundOn
-const tracks={menu:{offset:0},music:{offset:0}}
-let currentTrack
-function menuMusicButton(){
- const button=$('music').cloneNode(true)
- button.removeAttribute('id')
- return button.outerHTML
-}
-function showMusic(){
- for(const button of document.querySelectorAll('.musicToggle')){
-  button.setAttribute('aria-pressed',musicOn)
-  button.title=musicOn?'Mute music':'Enable music'
+const tracks={menu:{key:'menu',offset:0},music:{key:'music',offset:0}}
+async function decodeClip(key){
+ const value=clips[key]
+ if(!value.startsWith('https://'))return audioContext.decodeAudioData(Uint8Array.from(atob(value),c=>c.charCodeAt(0)).buffer)
+ for(const url of [value,new URL(value).pathname]){
+  try{
+   const response=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(12000)})
+   if(response.ok)return await audioContext.decodeAudioData(await response.arrayBuffer())
+  }catch{} // Retry through the game origin when the CDN is unavailable.
  }
+ return null
 }
+let currentTrack
 function toggleMusic(){
  musicOn=!musicOn
  remember('music',musicOn?'on':'off')
- showMusic()
  if(musicOn)enableChime()
  else syncMusic()
 }
@@ -29,6 +28,13 @@ function syncMusic(){
  const menu=$('modal').matches('.picker[open],.lobby[open]')
  const next=menu?tracks.menu:started&&!document.body.classList.contains('results')?tracks.music:null
  const target=musicOn&&!document.hidden?next:null
+ if(target&&audioContext&&!target.loading&&!target.buffer){
+  target.loading=true
+  decodeClip(target.key).then(buffer=>{
+   target.loading=false
+   if(buffer){target.buffer=buffer;syncMusic()}
+  }).catch(()=>{target.loading=false})
+ }
  if(currentTrack===target)return
  if(currentTrack){
   const {voice,volume,start}=currentTrack
@@ -50,7 +56,6 @@ function syncMusic(){
  currentTrack=target
  voice.start(0,target.offset)
 }
-showMusic()
 const musicObserver=new MutationObserver(syncMusic)
 musicObserver.observe($('modal'),{attributes:true,attributeFilter:['open','class']})
 musicObserver.observe(document.body,{attributes:true,attributeFilter:['class']})
@@ -64,11 +69,8 @@ function enableChime(){
   }
   if(audioContext.state!=='running')audioContext.resume().catch(()=>{})
   if(!sounds.size){
-   for(const [key,encoded] of Object.entries(clips)){
-    const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0))
-    const decoded=audioContext.decodeAudioData(bytes.buffer).catch(()=>null)
-    if(Object.hasOwn(tracks,key))decoded.then(buffer=>{tracks[key].buffer=buffer;syncMusic()})
-    else sounds.set(key,decoded)
+   for(const key of Object.keys(clips)){
+    if(!Object.hasOwn(tracks,key))sounds.set(key,decodeClip(key).catch(()=>null))
    }
   }
   syncMusic()
@@ -123,7 +125,6 @@ function toggleChime(){
  remember('music',musicOn?'on':'off')
  if(soundOn){enableChime();playEffect('select')}
  else silenceEffects()
- showChime()
 }
 document.addEventListener('click',enableChime,{capture:true})
 document.addEventListener('visibilitychange',()=>{if(document.hidden)silenceEffects();syncMusic()})

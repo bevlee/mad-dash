@@ -6,7 +6,30 @@ const {Race,positionalItem,modifier,flippedRoll,racers,maxPlayers,cleanBoard,ite
 const {limits,identity,active,elect,presence,markAway,markHere}=require('./room-life')
 const {Series,ROUNDS}=require('./series')
 const lanHost=require('node:os').hostname().split('.')[0]+'.local'
-const html=readFileSync(__dirname+'/index.html')
+const environment=process.env.GAME_ENV||'production'
+const {client,enabled,effective,featureEnabled}=require('./protocol')
+const template=readFileSync(__dirname+'/index.html','utf8')
+const newsEnabled=featureEnabled('whats-new',environment)
+const served=newsEnabled?template:template
+ .replace(/<!-- NEWS_START -->[\s\S]*?<!-- NEWS_END -->/g,'')
+ .replace(/\/\* NEWS_DATA \*\/.*?\/\* END_NEWS_DATA \*\//,'[]')
+const html=Buffer.from(served.replaceAll('/assets/mad-dash/__ENV__/','/assets/mad-dash/'+environment+'/'))
+// The shell is identical for every room. Revalidate on each visit so a release
+// always refreshes the client, but unchanged pages transfer no body.
+const zlib=require('node:zlib')
+const etag='W/"'+require('node:crypto').createHash('sha256').update(html).digest('hex')+'"'
+const compressed={
+ br:zlib.brotliCompressSync(html,{params:{[zlib.constants.BROTLI_PARAM_QUALITY]:8}}),
+ gzip:zlib.gzipSync(html)
+}
+const mediaRoot='/assets/mad-dash/'+environment+'/'
+const mediaTypes={webp:'image/webp',woff2:'font/woff2',mp3:'audio/mpeg'}
+const media=new Map()
+if(require('node:fs').existsSync(__dirname+'/media')){
+ for(const file of require('node:fs').readdirSync(__dirname+'/media')){
+  if(/^[a-f0-9]{64}\.(webp|woff2|mp3)$/.test(file))media.set(mediaRoot+file,readFileSync(__dirname+'/media/'+file))
+ }
+}
 const alphabet='BCDFGHJKLMNPQRSTVWXYZ'
 const rooms=new Map()
 function newCode(){
@@ -15,6 +38,12 @@ function newCode(){
  return code
 }
 const server=createServer((req,res)=>{
+ if(req.url.startsWith('/assets/')){
+  const bytes=media.get(req.url)
+  if(!bytes||!['GET','HEAD'].includes(req.method))return res.writeHead(404,{'Cache-Control':'no-store'}).end()
+  return res.writeHead(200,{'Content-Type':mediaTypes[req.url.split('.').pop()],'Content-Length':bytes.length,
+   'Access-Control-Allow-Origin':'*','Cache-Control':'public, max-age=31536000, immutable','X-Content-Type-Options':'nosniff'}).end(bytes)
+ }
  const lookup=/^\/picks\/([A-Z]{4})$/.exec(req.url)
  if(lookup){
   const room=rooms.get(lookup[1])
@@ -23,10 +52,16 @@ const server=createServer((req,res)=>{
  if(req.url==='/version.json')return res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(JSON.stringify({environment,protocol:client.protocol,features:allowed,revision:process.env.GAME_REVISION}))
  if(req.url==='/healthz')return res.writeHead(200,{'Content-Type':'text/plain','Cache-Control':'no-store'}).end('ok')
  if(!/^\/(?:index\.html|r\/[a-z]{4}\/?)?(?:\?.*)?$/i.test(req.url))return res.writeHead(404).end()
- res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer'}).end(html)
+ res.setHeader('Cache-Control','private, no-cache')
+ res.setHeader('Vary','Accept-Encoding')
+ res.setHeader('ETag',etag)
+ if(['GET','HEAD'].includes(req.method)&&req.headers['if-none-match']?.split(/,\s*/).includes(etag))return res.writeHead(304).end()
+ const accept=req.headers['accept-encoding']||''
+ const encoding=['br','gzip'].find(name=>accept.split(',').some(value=>value.trim().toLowerCase()===name))
+ if(encoding)res.setHeader('Content-Encoding',encoding)
+ const body=compressed[encoding]||html
+ res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Content-Length':body.length,'Referrer-Policy':'no-referrer'}).end(body)
 })
-const {client,enabled,effective}=require('./protocol')
-const environment=process.env.GAME_ENV||'production'
 const allowed=enabled(environment)
 const iosOrigin=environment==='development'?'capacitor://dev.maddash.bevsoft.com':'capacitor://maddash.bevsoft.com'
 const roomItems=r=>effective(r.items,r.members,allowed)
