@@ -4,7 +4,12 @@ const ios=process.argv.includes('--ios')
 if(ios)fs.mkdirSync('mobile/www',{recursive:true})
 const versions=require('./game-version')
 const gameVersion=versions.local()
-const page=read('page.html').replace('<!-- GAME_VERSION -->',()=>`v${gameVersion.version} · ${gameVersion.rules} · ${gameVersion.id}`)
+const template=read('page.html')
+const divider='</script><script>'
+if(!template.includes(divider))throw Error('Cannot insert feature policy after the game engine')
+const page=template
+ .replace(divider,()=>divider+require('./protocol').clientScript())
+ .replace('<!-- GAME_VERSION -->',()=>`v${gameVersion.version} · ${gameVersion.rules} · ${gameVersion.id}`)
 const clips=Object.fromEntries(fs.readdirSync('sounds').filter(name=>name.endsWith('.mp3')).sort().map(name=>
  [name.slice(0,-4),fs.readFileSync('sounds/'+name).toString('base64')]))
 const audio=read('audio.js').replace('/* SOUND_DATA */{}',()=>JSON.stringify(clips))

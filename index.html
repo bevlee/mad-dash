@@ -2378,6 +2378,22 @@ function highlights(players){
 if(typeof module!=='undefined')module.exports={Series,highlights,ROUNDS}
 
 </script><script>
+const gameEnvironment=['dev.race.bevsoft.com','dev.maddash.bevsoft.com','localhost','127.0.0.1','[::1]'].includes(location.hostname)?'development':'production'
+const featureEnabled=(name)=>flagValue(name,gameEnvironment,gameFlags)
+const gameFlags={"development":{"Honey":true,"Reroll":true},"production":{"Honey":true,"Reroll":true}}
+function flagValue(name,environment,settings){
+ if(!['development','production'].includes(environment))throw Error('Invalid game environment')
+ const flags=settings[environment]
+ if(!flags||typeof flags!=='object'||Array.isArray(flags))throw Error('Invalid feature configuration')
+ if(!Object.hasOwn(flags,name))return environment==='development'
+ if(typeof flags[name]!=='boolean')throw Error('Invalid feature flag '+name)
+ return flags[name]
+}
+const originalItems=["Boost","Power up","Cleanse","Grounded","Catch up","Feather","Backstep","Bubble"]
+for(let i=itemNames.length-1;i>=0;i--){
+ if(!originalItems.includes(itemNames[i])&&!featureEnabled(itemNames[i]))itemNames.splice(i,1)
+}
+
 const $=id=>document.getElementById(id)
 let who=0,soloBots=1,game,me,started=false,left=10,choice=null,wait=0,events=[],frame=null,last=performance.now()
 function player(id){return game.players.find(p=>p.id===id)}
@@ -2520,7 +2536,7 @@ function browseItems(){
   ['Your rolls',['Power up','Reroll']],
   ['Defence',['Bubble','Grounded','Cleanse']],
   ['Disruption',['Honey']]
- ]
+ ].map(([title,names])=>[title,names.filter(name=>itemNames.includes(name))]).filter(([,names])=>names.length)
  const selected={character:picked}
  const disabled=n=>modeId!==2&&(!createItems.enabled||!createItems.selected.includes(n))
  const grouped=sections.flatMap(([,names])=>names)

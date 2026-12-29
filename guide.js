@@ -8,7 +8,7 @@ function browseItems(){
   ['Your rolls',['Power up','Reroll']],
   ['Defence',['Bubble','Grounded','Cleanse']],
   ['Disruption',['Honey']]
- ]
+ ].map(([title,names])=>[title,names.filter(name=>itemNames.includes(name))]).filter(([,names])=>names.length)
  const selected={character:picked}
  const disabled=n=>modeId!==2&&(!createItems.enabled||!createItems.selected.includes(n))
  const grouped=sections.flatMap(([,names])=>names)
