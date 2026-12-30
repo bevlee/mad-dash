@@ -2,12 +2,13 @@ const {createServer}=require('node:http')
 const {readFileSync}=require('node:fs')
 const {randomInt,randomBytes}=require('node:crypto')
 const {WebSocketServer}=require('ws')
-const {Race,positionalItem,modifier,flippedRoll,racers,maxPlayers,cleanBoard,itemRules,Playback,stepDuration,escapeName}=require('./race')
+const {Race,removeGroupMoves,positionalItem,modifier,flippedRoll,racers,maxPlayers,cleanBoard,itemRules,Playback,stepDuration,escapeName}=require('./race')
 const {limits,identity,active,elect,presence,markAway,markHere}=require('./room-life')
 const {Series,ROUNDS}=require('./series')
 const lanHost=require('node:os').hostname().split('.')[0]+'.local'
 const environment=process.env.GAME_ENV||'production'
 const {client,enabled,effective,featureEnabled}=require('./protocol')
+if(featureEnabled('remove-group-moves',environment))removeGroupMoves()
 const template=readFileSync(__dirname+'/index.html','utf8')
 const newsEnabled=featureEnabled('whats-new',environment)
 const served=newsEnabled?template:template

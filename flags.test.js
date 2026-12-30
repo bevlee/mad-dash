@@ -27,3 +27,19 @@ settings.development.Lightning=false
 assert.deepEqual(pool('development',[client]),['Boost','Honey'])
 assert.throws(()=>featureEnabled('Lightning','production',{production:{Lightning:'true'}}))
 console.log('Development defaults, explicit release, mixed clients and browser/iOS flags passed')
+
+// Apply the same startup policy as the server in an isolated engine.
+for(const env of ['development','production']){
+ const source=require('node:fs').readFileSync('race.js','utf8')
+ const {Race,removeGroupMoves}=vm.runInNewContext(source+';({Race,removeGroupMoves})')
+ const removed=featureEnabled('remove-group-moves',env)
+ if(removed)removeGroupMoves()
+ for(const character of [0,4,10]){
+  const race=new Race([{id:0,character},{id:1,character:1}],Math.random,undefined,{}, {})
+  race.players[1].x=5
+  race.play(3)
+  const [actor,rival]=race.players
+  assert.equal(actor.x,character===4&&!removed?4:3)
+  assert.equal(rival.x,character===10?3:removed?5:4)
+ }
+}

@@ -26,11 +26,12 @@ function browseItems(){
 function tourAbility(id){
  const [name,,effect]=racers[id]
  const portrait=`<span class=tourRacer>${face({id})}<b>${name}</b></span>`
+ if(!hasAbility(id))return guideRow(portrait,abilities[id],effect)
  // Keep the trigger in the sentence when the effect doesn't already explain it.
  const copy=id===0?'When your turn ends, push all rivals back 1 tile.':skillTiming(id)==='At the end of your turn'
   ?'When your turn ends, '+effect[0].toLowerCase()+effect.slice(1)
   :effect
- const label=effectKeyword('Ability','Each racer has a special power. '+skillSummary(id))
+ const label=effectKeyword('Ability',(groupMovesRemoved?'':'Each racer has a special power. ')+skillSummary(id))
  return guideRow(portrait,`<span class=tourAbilityLabel>${label}:</span> ${abilities[id]}`,effectText(copy))
 }
 function rules(tour=false){
@@ -121,7 +122,7 @@ function rules(tour=false){
  <p>Tap a tile or racer for details. Tap a crowd to pick a racer.</p>
  ${unknown||Object.values(board).some(t=>t?.to!==undefined)?'<p>Snakes and ladders skip straight to their destination. Landing effects still apply.</p>':''}
  <p>Landing on the same tile twice ends the chain.</p>
- ${enabled?'<p>Item boxes stay active. Items reset each round. Grounded blocks a push or pull if you use it before it moves you.</p>':''}
+ ${enabled?'<p>Item boxes stay active. Items reset each round. Grounded blocks a push'+(groupMovesRemoved?'':' or pull')+' if you use it before it moves you.</p>':''}
  </details>`
  guide.showModal()
  $('guideTitle').focus({preventScroll:true})

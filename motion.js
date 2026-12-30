@@ -305,7 +305,7 @@ function focusLine(ps,actor,done){
   else{
    const skill=actor.character
    const hint=['Push others back 1 tile','Add 1','Choose 1–4 tiles','Keep or flip the die','Pull others closer','Leap 1 tile if you land on another player','Double movement from +/− tiles, items and pushes, except Catch up','Even rolls get +2',game.isAlone(actor)?'Alone · add 2':'Another player nearby · no bonus','Roll 1 or 2 to add 3','Push nearby players back 2 tiles','Add 2 if 3+ tiles behind','Slowed −3 for others on your tile','Add 4 to your first roll',actor.turnMoves?'Roll 1–4 and add '+actor.turnMoves:'Roll 1–4 · next turn +1','Roll 5 or 6 to add 3','Odd rolls get +2'][skill]
-   text=`<b>Your turn</b><small>${timingKeyword(skill)} · ${effectText(hint)}</small>`
+   text=!hasAbility(skill)?'<b>Your turn</b><small>Roll to move</small>':`<b>Your turn</b><small>${timingKeyword(skill)} · ${effectText(hint)}</small>`
   }
  }else if(frame.kind==='hop'||frame.kind==='push'||frame.kind==='land'){
   const {ids,targets,from,to,gravity,forward}=frame
@@ -719,7 +719,7 @@ function renderItemSlot(user){
  const notice=online?.itemNotice
  const timing=me.pendingItem?'Activates when you finish moving.':notice&&notice.id===user.itemIds[0]?notice.text:
   positionalItem(item)?'Use anytime. Activates when you finish moving.':
-  item==='Cleanse'?'Use before rolling or choosing your move.':item==='Grounded'?'Use before the push or pull begins.':item?'Use on any turn.':''
+  item==='Cleanse'?'Use before rolling or choosing your move.':item==='Grounded'?(groupMovesRemoved?'Use before the push begins.':'Use before the push or pull begins.'):item?'Use on any turn.':''
  if($('itemTiming').textContent!==timing)$('itemTiming').textContent=timing
  if(item){
   const label=me.pendingItem?'Queued':'Use'

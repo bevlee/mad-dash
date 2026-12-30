@@ -1614,7 +1614,7 @@ header>.bar{flex:none;margin-left:auto}
  <small id=systemMotion hidden>Reduced motion is on in your device settings.</small>
  <!-- NEWS_START --><button id=newsButton hidden class=plain onclick="openNews()" aria-haspopup="dialog">What’s New <span aria-hidden="true">›</span></button><!-- NEWS_END -->
  <button class=primary onclick="$('preferences').close()">Done</button>
- <footer><b id=gameVersion>v1.1.0-dev · Honey & Slow · 5583b951</b><span id=platformInfo></span>
+ <footer><b id=gameVersion>vunversioned · Unregistered rules · 1c5f288a</b><span id=platformInfo></span>
  <details><summary>Connection details</summary><div id=protocolInfo></div><div id=roomFeatures></div></details></footer>
 </dialog>
 <!-- NEWS_START -->
@@ -1661,6 +1661,18 @@ const racers = [
  ['Cat','#aebfdb','Add 2 to every odd roll.']
 ]
 const abilities=['Move Back','One More','Steady','Sneaky Flip','Gravity','Leap Frog','Double Trouble','Slide','Dirt Scramble','Kick','Stampede','Dive','Sting','Dam Burst','Slow and Steady','Gallop','Pounce']
+// Applied once at startup by the host and client. Keep roster IDs stable.
+let groupMovesRemoved=false
+function removeGroupMoves(){
+ groupMovesRemoved=true
+ for(const id of [0,4]){
+  abilities[id]='No ability'
+  racers[id][2]='Roll and move normally.'
+ }
+ racers[6][2]='Double movement from +/− tiles, items and pushes. Catch up, rolls and Slowed stay the same.'
+ items.Grounded='Block pushes from other players until your next turn starts. Tiles still work.'
+}
+function hasAbility(id){return !groupMovesRemoved||id!==0&&id!==4}
 const maxPlayers=10
 // Flip the raw die, then apply the same roll bonus to either face.
 function rollSides(p){return p.character===14?4:6}
@@ -2013,6 +2025,7 @@ class Race{
  }
  gravity(...args){return finishSteps(this.gravitySteps(...args))}
  *gravitySteps(p){
+  if(groupMovesRemoved)return
   this.#beginTurn()
   let group=this.players.filter(q=>!q.place&&q.x!==p.x)
   if(!group.length)return
@@ -2233,7 +2246,7 @@ class Race{
      yield* this.slowedSteps(q,'Sting',p.id)
     }
    }
-   if(p.character===0||p.character===10){
+   if((p.character===0&&hasAbility(0))||p.character===10){
     const stampede=p.character===10,distance=stampede?2:1
     const canPush=q=>q!==p&&!q.place&&q.x>0&&(!stampede||(q.x>p.x&&q.x<=p.x+2))
     const rivals=this.players.filter(canPush)
@@ -2250,7 +2263,7 @@ class Race{
      yield* this.moveSteps(q,modifier(q,-distance),new Set(),{owner:p,count:1},false,p.id)
     }
    }
-   if(p.character===4)yield* this.gravitySteps(p)
+   if(p.character===4&&hasAbility(4))yield* this.gravitySteps(p)
   }
   if(this.current===p)this.advance()
  }
@@ -2261,7 +2274,7 @@ class Race{
   this.current.grounded=false
  }
 }
-if(typeof module!=='undefined')module.exports={Race,positionalItem,modifier,movementRoute,flippedRoll,racers,maxPlayers,itemRules,itemNames,Playback,stepDuration,points,track,cleanBoard,classicBoard,snakesBoard,lapSnakesBoard,makeRoster,escapeName}
+if(typeof module!=='undefined')module.exports={Race,removeGroupMoves,positionalItem,modifier,movementRoute,flippedRoll,racers,maxPlayers,itemRules,itemNames,Playback,stepDuration,points,track,cleanBoard,classicBoard,snakesBoard,lapSnakesBoard,makeRoster,escapeName}
 
 const ROUNDS=3
 const peaks=new Set(['maxForward','maxBack','maxGain','maxTargets','maxChain','noProgress'])
@@ -2433,6 +2446,7 @@ for(let i=itemNames.length-1;i>=0;i--){
  if(!originalItems.includes(itemNames[i])&&!featureEnabled(itemNames[i]))itemNames.splice(i,1)
 }
 
+if(featureEnabled('remove-group-moves'))removeGroupMoves()
 const $=id=>document.getElementById(id)
 let who=0,soloBots=1,game,me,started=false,left=10,choice=null,wait=0,events=[],frame=null,last=performance.now()
 function player(id){return game.players.find(p=>p.id===id)}
@@ -2458,7 +2472,9 @@ const timingHelp={
  'After rolling':'Once you know the number on the die, before you move.',
  'On any turn':'Roll a 4 and move 4 tiles. Land on +3 and move 6 more. Slowed is never doubled. Gravity still moves you 1 tile. Snakes and ladders take you to their usual destinations.'
 }
+if(groupMovesRemoved)timingHelp['On any turn']=timingHelp['On any turn'].replace(' Gravity still moves you 1 tile.','')
 function skillTiming(id){
+ if(!hasAbility(id))return ''
  switch(id){
   case 0: case 4: case 10: case 12:return 'At the end of your turn'
   case 2:return 'Instead of rolling'
@@ -2469,11 +2485,12 @@ function skillTiming(id){
  }
 }
 function timingKeyword(id){
+ if(!hasAbility(id))return ''
  const label=skillTiming(id)
  return `<button type="button" class="skillWhen" aria-label="${label}" aria-controls="effectHelp" aria-expanded="false" data-help="${timingHelp[label]}">${label}</button>`
 }
 function skillSummary(id){
- return skillTiming(id)+' · '+racers[id][2]
+ return (hasAbility(id)?skillTiming(id)+' · ':'')+racers[id][2]
 }
 // Each vignette shows a single legal example, independent of race state.
 function skillPreview(id){
@@ -2488,7 +2505,8 @@ function skillPreview(id){
   return `<div class=miniLane><small>${label}</small><div class="miniRoad ${layout}"><div></div><div></div>${other}${actor}</div></div>`
  }
  let scene
- switch(id){
+ if(!hasAbility(id))scene=die(3,3)
+ else switch(id){
   case 0: scene=lane('Push back','push');break
   case 1: scene=die(3,4);break
   case 2: scene=example('Pick a move',dieFace(3),movementNumber(3));break
@@ -2590,11 +2608,12 @@ function browseItems(){
 function tourAbility(id){
  const [name,,effect]=racers[id]
  const portrait=`<span class=tourRacer>${face({id})}<b>${name}</b></span>`
+ if(!hasAbility(id))return guideRow(portrait,abilities[id],effect)
  // Keep the trigger in the sentence when the effect doesn't already explain it.
  const copy=id===0?'When your turn ends, push all rivals back 1 tile.':skillTiming(id)==='At the end of your turn'
   ?'When your turn ends, '+effect[0].toLowerCase()+effect.slice(1)
   :effect
- const label=effectKeyword('Ability','Each racer has a special power. '+skillSummary(id))
+ const label=effectKeyword('Ability',(groupMovesRemoved?'':'Each racer has a special power. ')+skillSummary(id))
  return guideRow(portrait,`<span class=tourAbilityLabel>${label}:</span> ${abilities[id]}`,effectText(copy))
 }
 function rules(tour=false){
@@ -2685,7 +2704,7 @@ function rules(tour=false){
  <p>Tap a tile or racer for details. Tap a crowd to pick a racer.</p>
  ${unknown||Object.values(board).some(t=>t?.to!==undefined)?'<p>Snakes and ladders skip straight to their destination. Landing effects still apply.</p>':''}
  <p>Landing on the same tile twice ends the chain.</p>
- ${enabled?'<p>Item boxes stay active. Items reset each round. Grounded blocks a push or pull if you use it before it moves you.</p>':''}
+ ${enabled?'<p>Item boxes stay active. Items reset each round. Grounded blocks a push'+(groupMovesRemoved?'':' or pull')+' if you use it before it moves you.</p>':''}
  </details>`
  guide.showModal()
  $('guideTitle').focus({preventScroll:true})
@@ -2816,7 +2835,7 @@ function applyDebug(command,item){
 }
 // The bundled iOS page has a local custom origin. Web and LAN games stay same-host.
 const bundledIOS=location.protocol==='capacitor:'
-const clientProtocol={"protocol":"1-8b8c96edfeac3ce9","features":["Honey","Reroll"]}
+const clientProtocol={"protocol":"1-937c199daa41ac8c","features":["Honey","Reroll"]}
 const raceHost=location.hostname==='dev.maddash.bevsoft.com'?'dev.race.bevsoft.com':'race.bevsoft.com'
 const socketOrigin=bundledIOS?'wss://'+raceHost:(location.protocol==='https:'?'wss://':'ws://')+location.host
 const inviteOrigin=bundledIOS?'https://'+raceHost:location.origin
@@ -3857,7 +3876,7 @@ function rideLink(step,old){
  token.animate(keys,{duration:1240,delay:120,fill:'backwards'})
 }
 
-const itemEffects={Feather:'+1 tile',Backstep:'−1 tile',Reroll:items.Reroll,'Grounded':'Block pushes and pulls until your next turn','Boost':'+3 tiles','Power up':'+1 movement on your next 3 turns','Honey':'Drop Honey one tile behind you','Cleanse':'Clear Slowed','Catch up':'+5 tiles'}
+const itemEffects={Feather:'+1 tile',Backstep:'−1 tile',Reroll:items.Reroll,'Grounded':groupMovesRemoved?'Block pushes until your next turn':'Block pushes and pulls until your next turn','Boost':'+3 tiles','Power up':'+1 movement on your next 3 turns','Honey':'Drop Honey one tile behind you','Cleanse':'Clear Slowed','Catch up':'+5 tiles'}
 const signedMove=v=>(v>0?'+':'−')+Math.abs(v)
 function movementNumber(n){
  return `<i class="moveValue ${n<0?'backward':'forward'}">${signedMove(n)}</i>`
@@ -3937,7 +3956,7 @@ function settingsButton(){
  button.removeAttribute('id')
  return button.outerHTML
 }
-const releaseEntries=/* NEWS_DATA */ [{"version":"Unreleased","groups":[{"title":"Added","items":["Find What’s New in Settings to catch up on recent changes.","Open Settings to adjust music, sound effects and motion separately. On iPhone, you can also turn off tap feedback.","Share a room from the iPhone share sheet or copy the invite link to send it yourself.","Check your game version and see which optional items are active in your room under Connection details."]},{"title":"Changed","items":["Honey replaces Banana. Land on a stack of puddles and they all count toward your next move.","Slow replaces Dizzy. Mud and Honey can slow you down together, but you always move at least one tile."]},{"title":"Fixed","items":["Fixed an issue that stopped iPhone app players from joining browser rooms."]}]},{"version":"1.0.0","groups":[{"title":"Added","items":["Play Solo against bots or invite up to nine friends with a room code.","Choose Single Race, Gauntlet or Laps and race on a board you design."]}]}] /* END_NEWS_DATA */
+const releaseEntries=/* NEWS_DATA */ [{"version":"Unreleased","groups":[{"title":"Added","items":["Find What’s New in Settings to catch up on recent changes.","Open Settings to adjust music, sound effects and motion separately. On iPhone, you can also turn off tap feedback.","Share a room from the iPhone share sheet or copy the invite link to send it yourself.","Check your game version and see which optional items are active in your room under Connection details."]},{"title":"Changed","items":["Honey replaces Banana. Land on a stack of puddles and they all count toward your next move.","Slow replaces Dizzy. Mud and Honey can slow you down together, but you always move at least one tile."]},{"title":"Fixed","items":["Fixed an issue that stopped iPhone app players from joining browser rooms."]},{"title":"Removed","items":["Bear and Fox now race without special abilities. Gravity and Move Back no longer move other racers."]}]},{"version":"1.0.0","groups":[{"title":"Added","items":["Play Solo against bots or invite up to nine friends with a room code.","Choose Single Race, Gauntlet or Laps and race on a board you design."]}]}] /* END_NEWS_DATA */
 function openNews(){
  if(!featureEnabled('whats-new')||!$('newsPanel'))return
  const list=$('newsList')
@@ -4419,7 +4438,7 @@ function focusLine(ps,actor,done){
   else{
    const skill=actor.character
    const hint=['Push others back 1 tile','Add 1','Choose 1–4 tiles','Keep or flip the die','Pull others closer','Leap 1 tile if you land on another player','Double movement from +/− tiles, items and pushes, except Catch up','Even rolls get +2',game.isAlone(actor)?'Alone · add 2':'Another player nearby · no bonus','Roll 1 or 2 to add 3','Push nearby players back 2 tiles','Add 2 if 3+ tiles behind','Slowed −3 for others on your tile','Add 4 to your first roll',actor.turnMoves?'Roll 1–4 and add '+actor.turnMoves:'Roll 1–4 · next turn +1','Roll 5 or 6 to add 3','Odd rolls get +2'][skill]
-   text=`<b>Your turn</b><small>${timingKeyword(skill)} · ${effectText(hint)}</small>`
+   text=!hasAbility(skill)?'<b>Your turn</b><small>Roll to move</small>':`<b>Your turn</b><small>${timingKeyword(skill)} · ${effectText(hint)}</small>`
   }
  }else if(frame.kind==='hop'||frame.kind==='push'||frame.kind==='land'){
   const {ids,targets,from,to,gravity,forward}=frame
@@ -4833,7 +4852,7 @@ function renderItemSlot(user){
  const notice=online?.itemNotice
  const timing=me.pendingItem?'Activates when you finish moving.':notice&&notice.id===user.itemIds[0]?notice.text:
   positionalItem(item)?'Use anytime. Activates when you finish moving.':
-  item==='Cleanse'?'Use before rolling or choosing your move.':item==='Grounded'?'Use before the push or pull begins.':item?'Use on any turn.':''
+  item==='Cleanse'?'Use before rolling or choosing your move.':item==='Grounded'?(groupMovesRemoved?'Use before the push begins.':'Use before the push or pull begins.'):item?'Use on any turn.':''
  if($('itemTiming').textContent!==timing)$('itemTiming').textContent=timing
  if(item){
   const label=me.pendingItem?'Queued':'Use'
@@ -5434,6 +5453,6 @@ function tick(){
  else play(game.botMove())
 }
 
-if(inviteCode())openInvite();else if(location.hash==='#awards')scoresDemo(true);else if(location.hash==='#scores')scoresDemo();else if(location.hash==='#finish')previewFinish();else if(location.hash==='#gravity')previewRace(true);else if(location.hash==='#demo')previewRace();else{start();setup(true)}
+if(inviteCode())openInvite();else if(location.hash==='#awards')scoresDemo(true);else if(location.hash==='#scores')scoresDemo();else if(location.hash==='#finish')previewFinish();else if(!groupMovesRemoved&&location.hash==='#gravity')previewRace(true);else if(!groupMovesRemoved&&location.hash==='#demo')previewRace();else{start();setup(true)}
 setInterval(tick,25)
 </script></html>

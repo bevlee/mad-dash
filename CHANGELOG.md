@@ -20,6 +20,9 @@
 - Capacitor work is recorded in d31fc94. Protocol and feature checks are recorded in ea6e086 and 87b795e.
 - The multiplayer origin fix was deployed separately. The combined App Store release is pending.
 
+### Removed
+- Bear and Fox now race without special abilities. Gravity and Move Back no longer move other racers.
+
 ## 1.0.0
 
 ### Added

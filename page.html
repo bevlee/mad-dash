@@ -88,6 +88,7 @@
 /* ENGINE */
 /* SERIES */
 </script><script>
+if(featureEnabled('remove-group-moves'))removeGroupMoves()
 const $=id=>document.getElementById(id)
 let who=0,soloBots=1,game,me,started=false,left=10,choice=null,wait=0,events=[],frame=null,last=performance.now()
 function player(id){return game.players.find(p=>p.id===id)}
@@ -536,6 +537,6 @@ function tick(){
  else play(game.botMove())
 }
 
-if(inviteCode())openInvite();else if(location.hash==='#awards')scoresDemo(true);else if(location.hash==='#scores')scoresDemo();else if(location.hash==='#finish')previewFinish();else if(location.hash==='#gravity')previewRace(true);else if(location.hash==='#demo')previewRace();else{start();setup(true)}
+if(inviteCode())openInvite();else if(location.hash==='#awards')scoresDemo(true);else if(location.hash==='#scores')scoresDemo();else if(location.hash==='#finish')previewFinish();else if(!groupMovesRemoved&&location.hash==='#gravity')previewRace(true);else if(!groupMovesRemoved&&location.hash==='#demo')previewRace();else{start();setup(true)}
 setInterval(tick,25)
 </script></html>

@@ -18,6 +18,18 @@ const racers = [
  ['Cat','#aebfdb','Add 2 to every odd roll.']
 ]
 const abilities=['Move Back','One More','Steady','Sneaky Flip','Gravity','Leap Frog','Double Trouble','Slide','Dirt Scramble','Kick','Stampede','Dive','Sting','Dam Burst','Slow and Steady','Gallop','Pounce']
+// Applied once at startup by the host and client. Keep roster IDs stable.
+let groupMovesRemoved=false
+function removeGroupMoves(){
+ groupMovesRemoved=true
+ for(const id of [0,4]){
+  abilities[id]='No ability'
+  racers[id][2]='Roll and move normally.'
+ }
+ racers[6][2]='Double movement from +/− tiles, items and pushes. Catch up, rolls and Slowed stay the same.'
+ items.Grounded='Block pushes from other players until your next turn starts. Tiles still work.'
+}
+function hasAbility(id){return !groupMovesRemoved||id!==0&&id!==4}
 const maxPlayers=10
 // Flip the raw die, then apply the same roll bonus to either face.
 function rollSides(p){return p.character===14?4:6}
@@ -370,6 +382,7 @@ class Race{
  }
  gravity(...args){return finishSteps(this.gravitySteps(...args))}
  *gravitySteps(p){
+  if(groupMovesRemoved)return
   this.#beginTurn()
   let group=this.players.filter(q=>!q.place&&q.x!==p.x)
   if(!group.length)return
@@ -590,7 +603,7 @@ class Race{
      yield* this.slowedSteps(q,'Sting',p.id)
     }
    }
-   if(p.character===0||p.character===10){
+   if((p.character===0&&hasAbility(0))||p.character===10){
     const stampede=p.character===10,distance=stampede?2:1
     const canPush=q=>q!==p&&!q.place&&q.x>0&&(!stampede||(q.x>p.x&&q.x<=p.x+2))
     const rivals=this.players.filter(canPush)
@@ -607,7 +620,7 @@ class Race{
      yield* this.moveSteps(q,modifier(q,-distance),new Set(),{owner:p,count:1},false,p.id)
     }
    }
-   if(p.character===4)yield* this.gravitySteps(p)
+   if(p.character===4&&hasAbility(4))yield* this.gravitySteps(p)
   }
   if(this.current===p)this.advance()
  }
@@ -618,4 +631,4 @@ class Race{
   this.current.grounded=false
  }
 }
-if(typeof module!=='undefined')module.exports={Race,positionalItem,modifier,movementRoute,flippedRoll,racers,maxPlayers,itemRules,itemNames,Playback,stepDuration,points,track,cleanBoard,classicBoard,snakesBoard,lapSnakesBoard,makeRoster,escapeName}
+if(typeof module!=='undefined')module.exports={Race,removeGroupMoves,positionalItem,modifier,movementRoute,flippedRoll,racers,maxPlayers,itemRules,itemNames,Playback,stepDuration,points,track,cleanBoard,classicBoard,snakesBoard,lapSnakesBoard,makeRoster,escapeName}

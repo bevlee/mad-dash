@@ -6,7 +6,9 @@ const timingHelp={
  'After rolling':'Once you know the number on the die, before you move.',
  'On any turn':'Roll a 4 and move 4 tiles. Land on +3 and move 6 more. Slowed is never doubled. Gravity still moves you 1 tile. Snakes and ladders take you to their usual destinations.'
 }
+if(groupMovesRemoved)timingHelp['On any turn']=timingHelp['On any turn'].replace(' Gravity still moves you 1 tile.','')
 function skillTiming(id){
+ if(!hasAbility(id))return ''
  switch(id){
   case 0: case 4: case 10: case 12:return 'At the end of your turn'
   case 2:return 'Instead of rolling'
@@ -17,11 +19,12 @@ function skillTiming(id){
  }
 }
 function timingKeyword(id){
+ if(!hasAbility(id))return ''
  const label=skillTiming(id)
  return `<button type="button" class="skillWhen" aria-label="${label}" aria-controls="effectHelp" aria-expanded="false" data-help="${timingHelp[label]}">${label}</button>`
 }
 function skillSummary(id){
- return skillTiming(id)+' · '+racers[id][2]
+ return (hasAbility(id)?skillTiming(id)+' · ':'')+racers[id][2]
 }
 // Each vignette shows a single legal example, independent of race state.
 function skillPreview(id){
@@ -36,7 +39,8 @@ function skillPreview(id){
   return `<div class=miniLane><small>${label}</small><div class="miniRoad ${layout}"><div></div><div></div>${other}${actor}</div></div>`
  }
  let scene
- switch(id){
+ if(!hasAbility(id))scene=die(3,3)
+ else switch(id){
   case 0: scene=lane('Push back','push');break
   case 1: scene=die(3,4);break
   case 2: scene=example('Pick a move',dieFace(3),movementNumber(3));break
