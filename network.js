@@ -59,7 +59,7 @@ function updateOptions(){
  const count=modeId===0&&!online?soloBots+(soloBots===1?' bot · ':' bots · '):''
  const goal=$('pickerGoal')
  if(goal){
-  goal.hidden=numberedFromOne&&modeId!==2&&selectedFormat==='single'
+  goal.hidden=modeId===2?iconMenu:numberedFromOne&&selectedFormat==='single'
   goal.innerHTML=goal.hidden?'':modeId===2?'The host chooses the race mode.':selectedFormat==='laps'?lapGoal:selectedFormat==='gauntlet'?gauntletGoal:raceGoal
  }
  info.textContent=count+boardName(online?.board||selectedBoard)+' · Items '+(rules.enabled?'on':'off')

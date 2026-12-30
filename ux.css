@@ -587,8 +587,8 @@ header>.bar{flex:none;margin-left:auto}
 @media(max-width:720px){
  .lobby:has(#startRoom) #roomGrid:not(.circuit) .tile{height:clamp(46px,12.5vw,56px)}
 }
-.settingsButton.plain{display:inline-grid;place-items:center;min-width:40px;min-height:40px;color:var(--ink)}
-.settingsButton:hover{background:#e1eee6;border-radius:50%}
+.settingsButton.plain,.helpButton.plain{display:inline-grid;place-items:center;min-width:40px;min-height:40px;color:var(--ink)}
+.settingsButton:hover,.helpButton:hover{background:#e1eee6;border-radius:50%}
 #preferences{width:min(380px,94vw);padding:20px 24px;font-family:Rubik,system-ui;box-shadow:0 6px var(--ink);overscroll-behavior:contain}
 #preferences h2{font:30px/1 'Lilita One',system-ui;margin:0}
 #preferences .bar{border-bottom:3px solid var(--ink);padding-bottom:6px}

@@ -1536,8 +1536,8 @@ header>.bar{flex:none;margin-left:auto}
 @media(max-width:720px){
  .lobby:has(#startRoom) #roomGrid:not(.circuit) .tile{height:clamp(46px,12.5vw,56px)}
 }
-.settingsButton.plain{display:inline-grid;place-items:center;min-width:40px;min-height:40px;color:var(--ink)}
-.settingsButton:hover{background:#e1eee6;border-radius:50%}
+.settingsButton.plain,.helpButton.plain{display:inline-grid;place-items:center;min-width:40px;min-height:40px;color:var(--ink)}
+.settingsButton:hover,.helpButton:hover{background:#e1eee6;border-radius:50%}
 #preferences{width:min(380px,94vw);padding:20px 24px;font-family:Rubik,system-ui;box-shadow:0 6px var(--ink);overscroll-behavior:contain}
 #preferences h2{font:30px/1 'Lilita One',system-ui;margin:0}
 #preferences .bar{border-bottom:3px solid var(--ink);padding-bottom:6px}
@@ -2697,9 +2697,12 @@ function choose(id){
 const lapGoal='First to complete <b>2 laps</b> wins.'
 const raceGoal=`First to reach <b>tile ${tileNumber(finishTile)}</b> wins.`
 const gauntletGoal=`Race to <b>tile ${tileNumber(finishTile)}</b>. Earn the most points across <b>${ROUNDS} rounds</b>.`
+const iconMenu=featureEnabled('icon-menu')
 function setup(initial=false){
  if(online)return confirmLeave()
- popup(`<div class=bar><div class=brand><i></i>Mad Dash</div><div class=pickerHelp>${settingsButton()}<button class=plain id=itemGuideButton onclick="browseItems()">${giftIcon}Items</button><button class=plain onclick="rules()">How to play</button></div></div>
+ popup(`<div class=bar><div class=brand><i></i>Mad Dash</div><div class=pickerHelp>${settingsButton()}${iconMenu
+  ? '<button class="plain helpButton" aria-label="How to play" title="How to play" aria-haspopup="dialog" onclick="rules()"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.4 12 14M12 17h.01"/></svg></button>'
+  : `<button class=plain id=itemGuideButton onclick="browseItems()">${giftIcon}Items</button><button class=plain onclick="rules()">How to play</button>`}</div></div>
  <div class=raceGoal id=pickerGoal>${raceGoal}</div>
  <div class=modes id=modes></div>
  ${modePicker(selectedFormat)}
@@ -3063,7 +3066,7 @@ function updateOptions(){
  const count=modeId===0&&!online?soloBots+(soloBots===1?' bot · ':' bots · '):''
  const goal=$('pickerGoal')
  if(goal){
-  goal.hidden=numberedFromOne&&modeId!==2&&selectedFormat==='single'
+  goal.hidden=modeId===2?iconMenu:numberedFromOne&&selectedFormat==='single'
   goal.innerHTML=goal.hidden?'':modeId===2?'The host chooses the race mode.':selectedFormat==='laps'?lapGoal:selectedFormat==='gauntlet'?gauntletGoal:raceGoal
  }
  info.textContent=count+boardName(online?.board||selectedBoard)+' · Items '+(rules.enabled?'on':'off')
@@ -4130,7 +4133,7 @@ function settingsButton(){
  button.removeAttribute('id')
  return button.outerHTML
 }
-const releaseEntries=/* NEWS_DATA */ [{"version":"Unreleased","groups":[{"title":"Added","items":["Find What’s New in Settings to catch up on recent changes.","Open Settings to adjust music, sound effects and motion separately. On iPhone, you can also turn off tap feedback.","Share a room from the iPhone share sheet or copy the invite link to send it yourself.","Check your game version and see which optional items are active in your room under Connection details."]},{"title":"Changed","items":["Laps has a wider finish line with larger racers on a plain background below the chequered strip.","Tap racers in Turn order to check abilities, effects and items. The countdown appears only in the final three seconds.","Roll sits beside your item when you have a single roll action. Item icons have more space around them.","Item icons, gift tiles and tile examples now have a flat look without shadows.","Single Race and Gauntlet tiles now run from 1 to 20. How to Play shows the chequered finish tile once.","Tap gift tile in All Items to see what it looks like. Grounded and Honey have shorter descriptions.","Honey replaces Banana. Land on a stack of puddles and they all count toward your next move.","Slow replaces Dizzy. Mud and Honey can slow you down together, but you always move at least one tile."]},{"title":"Fixed","items":["Penguin’s move choices show the same tile numbers as the board.","Fixed an issue that stopped iPhone app players from joining browser rooms."]},{"title":"Removed","items":["Bear, Fox and Dragon are taking a break while we rework their abilities."]}]},{"version":"1.0.0","groups":[{"title":"Added","items":["Play Solo against bots or invite up to nine friends with a room code.","Choose Single Race, Gauntlet or Laps and race on a board you design."]}]}] /* END_NEWS_DATA */
+const releaseEntries=/* NEWS_DATA */ [{"version":"Unreleased","groups":[{"title":"Added","items":["Find What’s New in Settings to catch up on recent changes.","Open Settings to adjust music, sound effects and motion separately. On iPhone, you can also turn off tap feedback.","Share a room from the iPhone share sheet or copy the invite link to send it yourself.","Check your game version and see which optional items are active in your room under Connection details."]},{"title":"Changed","items":["Tap the question mark on the main menu for How to Play and item details. Joining a room also shows less text.","Laps has a wider finish line with larger racers on a plain background below the chequered strip.","Tap racers in Turn order to check abilities, effects and items. The countdown appears only in the final three seconds.","Roll sits beside your item when you have a single roll action. Item icons have more space around them.","Item icons, gift tiles and tile examples now have a flat look without shadows.","Single Race and Gauntlet tiles now run from 1 to 20. How to Play shows the chequered finish tile once.","Tap gift tile in All Items to see what it looks like. Grounded and Honey have shorter descriptions.","Honey replaces Banana. Land on a stack of puddles and they all count toward your next move.","Slow replaces Dizzy. Mud and Honey can slow you down together, but you always move at least one tile."]},{"title":"Fixed","items":["Penguin’s move choices show the same tile numbers as the board.","Fixed an issue that stopped iPhone app players from joining browser rooms."]},{"title":"Removed","items":["Bear, Fox and Dragon are taking a break while we rework their abilities."]}]},{"version":"1.0.0","groups":[{"title":"Added","items":["Play Solo against bots or invite up to nine friends with a room code.","Choose Single Race, Gauntlet or Laps and race on a board you design."]}]}] /* END_NEWS_DATA */
 function openNews(){
  if(!featureEnabled('whats-new')||!$('newsPanel'))return
  const list=$('newsList')
