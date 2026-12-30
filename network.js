@@ -57,7 +57,11 @@ function updateOptions(){
  if(!info)return
  const rules=online?.items||createItems
  const count=modeId===0&&!online?soloBots+(soloBots===1?' bot · ':' bots · '):''
- if($('pickerGoal'))$('pickerGoal').innerHTML=modeId===2?'The host chooses the race mode.':selectedFormat==='laps'?lapGoal:selectedFormat==='gauntlet'?gauntletGoal:raceGoal
+ const goal=$('pickerGoal')
+ if(goal){
+  goal.hidden=numberedFromOne&&modeId!==2&&selectedFormat==='single'
+  goal.innerHTML=goal.hidden?'':modeId===2?'The host chooses the race mode.':selectedFormat==='laps'?lapGoal:selectedFormat==='gauntlet'?gauntletGoal:raceGoal
+ }
  info.textContent=count+boardName(online?.board||selectedBoard)+' · Items '+(rules.enabled?'on':'off')
 }
 function renderItemOptions(container,rules){
@@ -565,7 +569,7 @@ function lobbyPreview(board,rules,format,previous){
     const x=Number(value),t=active(x)
     if(t?.to!==undefined)grid.querySelector('[data-x="'+(laps?t.to%20:t.to)+'"]').classList.add('linkEnd')
     const [title,description]=tileDetails(x,t,board,rules.enabled)
-    info=['Tile '+(laps&&!x?20:x)+' · '+title,description]
+    info=['Tile '+tileNumber(x,laps)+' · '+title,description]
    }
   }
   hint.innerHTML=info?`<b>${info[0]}</b> ${info[1]}`:'Tap a tile to see what it does.'

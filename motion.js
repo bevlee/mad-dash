@@ -148,8 +148,8 @@ function nextFrame(){
   announce(`<div class=badge>${msg}</div>`)
  }
 }
-function effectKeyword(label,help){
- return `<button type="button" class="effectKeyword" aria-label="${label}" aria-controls="effectHelp" aria-expanded="false" data-help="${help}">${label}</button>`
+function effectKeyword(label,help,preview=''){
+ return `<button type="button" class="effectKeyword" data-preview="${preview}" aria-label="${label}" aria-controls="effectHelp" aria-expanded="false" data-help="${help}">${label}</button>`
 }
 
 // Keep a snapshot so a later hit or item can't change the displayed calculation.
@@ -582,16 +582,33 @@ const renderTurnStrip=(()=>{
 
 function renderScores(players,actor,done){
  refreshEffects(players)
- const previous=series.rounds.length?series.results():[]
- $('heading').textContent=series.limit===1?'Standings':done?'Round results':demo?'Standings':'Round '+(series.rounds.length+1)+' of '+series.limit
+ const turns=compactTurns&&!done
+ const previous=!turns&&series.rounds.length?series.results():[]
+ $('heading').textContent=turns?'Turn order':series.limit===1?'Standings':done?'Round results':demo?'Standings':'Round '+(series.rounds.length+1)+' of '+series.limit
  const finished=players.filter(q=>q.place).length
  const remaining=game.cut-finished
  const ranked=players.some(q=>q.x>0||q.place)
  $('scoreInfo').textContent=done?(series.limit===1?'Final places':'Round points'):remaining<=0?'Race complete':finished===0?(game.cut===1?'First finisher ends the race':'First '+game.cut+' finishers end the race'):remaining===1?'1 more finisher ends the race!':remaining+' more finishers end the race'
  $('scoreInfo').classList.toggle('urgent',!done&&remaining===1&&finished>0)
- const rows=players.map(q=>{
+ // Standings are sorted by distance. Rotate seats around the displayed
+ // actor so an off-turn item or a second lap cannot reorder the queue.
+ const order=turns?players.filter(q=>!q.place).sort((a,b)=>
+  (a.i-actor.i+players.length)%players.length-(b.i-actor.i+players.length)%players.length):players
+ $('list').classList.toggle('turnOrder',turns)
+ if(turns&&remaining>0){
+  const round=series.limit>1?'Round '+(series.rounds.length+1)+' of '+series.limit+' · ':''
+  $('scoreInfo').textContent=round+remaining+' more to finish'
+ }
+ const rows=order.map((q,index)=>{
   const seat=member(q.id)
   const status=!seat?'':seat.bot||seat.auto?' · Bot':!seat.online?' · Away':online.host===q.id?' · Host':''
+  if(turns){
+   const label=q.id===actor.id?'Now':index===(order[0].id===actor.id?1:0)?'Next':''
+   return `<div class="row ${q.id===me.id?'mine':''} ${q.id===actor.id?'active':''}">
+    <button class=racerInfo onclick="inspect(${q.id})" aria-haspopup=dialog>
+     <small class=seatCue>${label}</small>${face(q)}<span>${q.name}${q.id===me.id?' · You':''}${status}${game.laps?'<small>Lap '+(q.x<20?1:2)+'</small>':''}</span>
+    </button>${statusIcons(q)}</div>`
+  }
   const state=q.place?'Finished':positionLabel(q)
   const score=series.limit===1?'':done?'+'+fmt(q.score)+' pts':previous.length?fmt(previous.find(v=>v.id===q.id).total)+' pts<small>Overall</small>':''
   return `<div class="row ${q.id===me.id?'mine':''} ${!done&&q.id===actor.id?'active':''} ${q.place===1?'winner':''}">
@@ -625,7 +642,7 @@ function rollingDie(n,sides=6){
  const strip=offsets.map((offset,i)=>`<g transform="translate(0 ${24*(i-7)})">${diePips((n-1+offset)%sides+1)}</g>`).join('')
  return `<svg class="dieFace pipCycle" viewBox="0 0 24 24" aria-hidden="true"><g>${strip}</g></svg>`
 }
-function rollButton(){
+function rollButton(inlineTimer=false){
  const sides=rollSides(me)
  return `<button class="primary rollAction" onclick="roll()" aria-label="Roll a random number from 1 to ${sides}"><svg class=randomDie viewBox="0 0 40 42" aria-hidden="true">
   <g stroke="currentColor" stroke-width="2.5" stroke-linejoin="round">
@@ -635,7 +652,7 @@ function rollButton(){
   <g fill="currentColor"><ellipse cx="20" cy="11" rx="3" ry="2"/>
    <g transform="translate(11 25) skewY(26)"><circle cx="-4" cy="-4" r="2"/><circle r="2"/><circle cx="4" cy="4" r="2"/></g>
    <g transform="translate(29 25) skewY(-26)"><circle cx="-4" cy="-5" r="2"/><circle cx="4" cy="-5" r="2"/><circle r="2"/><circle cx="-4" cy="5" r="2"/><circle cx="4" cy="5" r="2"/></g>
-  </g></svg><small>Roll 1–${sides}</small></button>`
+  </g></svg><small>Roll 1–${sides}</small>${inlineTimer?'<small class=turnTimer hidden>Roll · <span id=timer></span></small>':''}</button>`
 }
 function landingLabel(user,distance){
  const x=game.space(Math.min(game.finish,user.x+distance))
@@ -648,7 +665,7 @@ function landingLabel(user,distance){
  else if(t==='box'&&!user.bag?.length)effect='Item box'
  else if(t?.to!==undefined)effect=t.to>x?'Ladder':'Snake'
  else if(typeof t==='number')effect=signedMove(t)
- return (game.laps&&!x?'Lap line':'Tile '+x)+(effect?' · '+effect:'')
+ return (game.laps&&!x?'Lap line':'Tile '+tileNumber(x,game.laps))+(effect?' · '+effect:'')
 }
 function highlightSteady(){
  $('track').querySelector('.steadyTarget')?.classList.remove('steadyTarget')
@@ -660,7 +677,7 @@ function steadyControls(user){
  const buttons=[1,2,3,4].map(steps=>{
   const distance=turnDistance(game.steady(steps),user)
   const target=game.space(Math.min(game.finish,user.x+distance))
-  return `<button data-target="${target}" onpointerenter="highlightSteady()" onpointerleave="highlightSteady()" onfocus="highlightSteady()" onblur="highlightSteady()" onclick="useSteady(${steps})" aria-label="Steady ${steps}, move ${distance} without rolling. ${landingLabel(user,distance)}">${dieFace(steps)}<small>${game.laps&&!target?(user.x+distance>=40?'Finish':'Lap 2'):'Tile '+target}</small></button>`
+  return `<button data-target="${target}" onpointerenter="highlightSteady()" onpointerleave="highlightSteady()" onfocus="highlightSteady()" onblur="highlightSteady()" onclick="useSteady(${steps})" aria-label="Steady ${steps}, move ${distance} without rolling. ${landingLabel(user,distance)}">${dieFace(steps)}<small>${game.laps&&!target?(user.x+distance>=40?'Finish':'Lap 2'):'Tile '+tileNumber(target,game.laps)}</small></button>`
  }).join('')
  return `<div class="move charlieActions" role=group aria-labelledby=actionPrompt>
   ${actionHeading('Choose a move or roll')}
@@ -694,6 +711,16 @@ function highlightOrigin(x){
  const tile=$('track').querySelector('[data-x="'+game.space(x)+'"]')
  tile?.animate([{outline:'4px solid #ffbd18',outlineOffset:'-4px'},{outline:'4px solid transparent',outlineOffset:'-4px'}],900)
 }
+function slotSummary(item,user){
+ if(sideRoll){
+  if(item==='Honey')return '1 tile behind you. −1 next turn.'
+  if(item==='Bubble')return 'Block one slow or backward move.'
+  if(item==='Cleanse')return 'Clear Slowed.'
+  if(item==='Grounded')return 'No pushes until your next turn.'
+  if(item==='Reroll')return 'Keep your roll or roll again once.'
+ }
+ return item==='Honey'?items.Honey:itemSummary(item,user,changeMarkup)
+}
 function renderItemSlot(user){
  const slot=$('itemSlot'),button=$('useItemButton'),detail=$('itemDetail')
  slot.hidden=!user.bag||!!user.place||game.over||!!demo
@@ -702,8 +729,7 @@ function renderItemSlot(user){
  const locked=item==='Bubble'&&user.bubble||item==='Reroll'&&user.reroll||item==='Cleanse'&&!user.slowed||item==='Grounded'&&user.grounded
  const disabled=!item||locked||!!me.pendingItem||!!online&&!online.connected
  const summary=!item?'':locked?(item==='Cleanse'?'Use when Slowed':'Already active'):
-  item==='Honey'?items.Honey:
-  itemSummary(item,user,changeMarkup)
+  slotSummary(item,user)
  const copy=`<b><span class=itemLabel>Item:</span> ${item?effectText(item):'Empty'}</b> <span>${item==='Bubble'||item==='Cleanse'?effectText(summary):summary}</span>`
  if(detail.dataset.copy!==copy){
   detail.innerHTML=copy
@@ -718,6 +744,7 @@ function renderItemSlot(user){
  }
  const notice=online?.itemNotice
  const timing=me.pendingItem?'Activates when you finish moving.':notice&&notice.id===user.itemIds[0]?notice.text:
+  sideRoll&&item?(positionalItem(item)?'After moving.':item==='Cleanse'?'Use before moving.':item==='Grounded'?'Use before a push.':'Use on any turn.'):
   positionalItem(item)?'Use anytime. Activates when you finish moving.':
   item==='Cleanse'?'Use before rolling or choosing your move.':item==='Grounded'?(groupMovesRemoved?'Use before the push begins.':'Use before the push or pull begins.'):item?'Use on any turn.':''
  if($('itemTiming').textContent!==timing)$('itemTiming').textContent=timing
@@ -731,6 +758,10 @@ function renderItemSlot(user){
 function turnControlsHTML(user){
  if(user.character===2&&choice===null)return steadyControls(user)
  let actions
+ if(sideRoll&&choice===null&&user.bag){
+  if(compactTurns)return `<div class="move sideAction">${rollButton(true)}</div>`
+  return `<div class="move sideAction">${rollButton()}<small class=turnTimer>Auto-roll in <span id=timer></span></small></div>`
+ }
  if(choice===null)actions=actionHeading('Your turn')+rollButton()
  else{
   actions=user.character===3?daneControls(user):actionHeading('Keep or reroll?','Auto-keep')+`<button class=primary onclick="roll()">Keep ${turnDistance(choice,user)}</button>`
@@ -844,7 +875,12 @@ function setupEffectHelp(){
   help.setAttribute('aria-label',label)
   help.querySelector('b').textContent=label
   help.querySelector('p').textContent=status?'':signedMove(n)+' × 2 = '+signedMove(2*n)+' tiles'
-  help.querySelector('div').textContent=status||racers[6][2]
+  const detail=help.querySelector('div')
+  detail.classList.toggle('guideRow',button.dataset.preview==='gift')
+  detail.textContent=status||racers[6][2]
+  if(button.dataset.preview==='gift'){
+   detail.insertAdjacentHTML('afterbegin',`<span class="tile tourTile box" aria-hidden="true"><strong>${boardFace(3,'box')}</strong></span>`)
+  }
   help.hidden=false
   const r=button.getBoundingClientRect()
   help.style.left=Math.max(8,Math.min(innerWidth-help.offsetWidth-8,r.left+(r.width-help.offsetWidth)/2))+'px'
@@ -905,7 +941,7 @@ setupEffectHelp()
 
 function moveCaption(from,to){
  const distance=Math.abs(to-from)
- const place=to===0?'Start':to===game.finish?'the finish':'tile '+(game.space(to)||20)
+ const place=to===0?'Start':to===game.finish?'the finish':'tile '+tileNumber(game.space(to),game.laps)
  if(!distance)return 'Stay on '+place+'.'
  return 'Move '+(to<from?'back ':'')+distance+(distance===1?' space':' spaces')+'. Land on '+place+'.'
 }

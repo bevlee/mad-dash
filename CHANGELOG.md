@@ -9,13 +9,21 @@
 - Check your game version and see which optional items are active in your room under Connection details.
 
 ### Changed
+- Laps has a wider finish line with larger racers on a plain background below the chequered strip.
+- Tap racers in Turn order to check abilities, effects and items. The countdown appears only in the final three seconds.
+- Roll sits beside your item when you have a single roll action. Item icons have more space around them.
+- Item icons, gift tiles and tile examples now have a flat look without shadows.
+- Single Race and Gauntlet tiles now run from 1 to 20. How to Play shows the chequered finish tile once.
+- Tap gift tile in All Items to see what it looks like. Grounded and Honey have shorter descriptions.
 - Honey replaces Banana. Land on a stack of puddles and they all count toward your next move.
 - Slow replaces Dizzy. Mud and Honey can slow you down together, but you always move at least one tile.
 
 ### Fixed
+- Penguin’s move choices show the same tile numbers as the board.
 - Fixed an issue that stopped iPhone app players from joining browser rooms.
 
 ### Internal
+- Reviewed 19 game screens at three viewport sizes and added comparison mockups in analysis/ui-clarity-review.html.
 - The Honey and Slow rules landed in 7c484d1 and 8942e32. These web changes predate the combined iOS release.
 - Capacitor work is recorded in d31fc94. Protocol and feature checks are recorded in ea6e086 and 87b795e.
 - The multiplayer origin fix was deployed separately. The combined App Store release is pending.

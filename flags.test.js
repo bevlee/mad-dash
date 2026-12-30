@@ -49,3 +49,20 @@ const available=env=>playableIds(name=>featureEnabled(name,env))
 assert.deepEqual(available('development'),[1,2,3,5,7,8,9,10,11,12,13,14,15,16])
 assert.ok(available('development').length>=maxPlayers)
 assert.deepEqual(available('production'),racers.map((_,id)=>id))
+
+// Display numbers must not change board coordinates or the distance to finish.
+for(const env of ['development','production']){
+ const engine=require('node:fs').readFileSync('race.js','utf8')
+ const {Race,tileNumber,enableTileNumbers}=vm.runInNewContext(engine+';({Race,tileNumber,enableTileNumbers})')
+ if(featureEnabled('one-based-tiles',env))enableTileNumbers()
+ const offset=env==='development'?1:0
+ const messages=[]
+ const race=new Race([1,2],Math.random,msg=>messages.push(msg))
+ assert.equal(tileNumber(0),offset)
+ assert.equal(tileNumber(race.finish),19+offset)
+ assert.equal(tileNumber(0,true),20)
+ assert.equal(tileNumber(1,true),1)
+ race.move(race.current,2)
+ assert.equal(race.current.x,4)
+ assert.ok(messages.some(msg=>msg.endsWith('→ tile '+(4+offset))))
+}

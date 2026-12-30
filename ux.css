@@ -612,3 +612,139 @@ header>.bar{flex:none;margin-left:auto}
 #newsPanel ul{padding-left:20px;margin:0;font-size:15px;line-height:1.45}
 #newsPanel li{margin-bottom:6px}
 #newsPanel li::marker{color:#10685a}
+
+/* Keep item artwork flat, including board previews and the large reveal. */
+.flatItems :is(.itemIcon,.itemChain,.sample,.tourTile,.tile.box,.tile.honeyTile,.tool.box),
+.flatItems #useItemButton[data-item],
+.flatItems button.tile.box:hover{box-shadow:none}
+.flatItems .track .tile:is(.box,.honeyTile)>:is(small,strong){text-shadow:none}
+@media(hover:hover){
+ .flatItems button.tile.box:enabled:hover{outline:2px solid var(--ink);outline-offset:-2px}
+}
+
+/* The standard roll keeps its own column, even when an item is used. */
+.sideRoll #controls:has(.sideAction){
+ display:grid;grid-template-columns:minmax(0,1fr) clamp(110px,34%,230px);
+ align-items:stretch;max-width:796px;margin-inline:auto
+}
+.sideRoll #controls:has(.sideAction) #itemSlot{width:100%;align-items:center}
+.sideRoll .sideAction{flex:1;display:grid;grid-template-columns:1fr;gap:5px;align-content:start;text-align:center}
+.sideAction .rollAction{display:flex;justify-content:center;align-items:center;gap:6px;padding:6px;min-height:48px}
+.sideAction .rollAction small{font-size:17px}
+.sideAction .randomDie{width:28px;height:30px}
+.sideAction .turnTimer{font-size:12px;font-weight:650;color:var(--muted);font-variant-numeric:tabular-nums}
+.sideRoll #useItemButton:not([data-item=""]){height:auto;min-height:64px;padding:7px 3px;gap:3px;line-height:1.1}
+.sideRoll #useItemButton .itemIcon{width:30px}
+.sideRoll .itemIcon svg{width:80%;height:80%;place-self:center}
+.sideRoll #cue .pickup .itemIcon svg{width:80%}
+.sideRoll #track .tile.box:not(:has(.piece))>strong{padding-block:5px}
+.sideRoll #track .tile.snakeEnd.box:not(:has(.piece))>strong{transform:translateY(clamp(-19px,-1.6cqw,-6px))}
+@container(max-width:500px){
+ .sideRoll #itemSlot:not([hidden]){padding:6px;gap:7px}
+ .sideRoll #itemDetail>b{font-size:14px}
+ .sideRoll .itemLabel{display:none}
+ .sideRoll #itemDetail>span{font-size:12px;font-weight:550}
+ .sideRoll #itemTiming{line-height:1.2}
+ .sideRoll #useItemButton:not([data-item=""]){width:52px}
+ .sideAction .rollAction small{font-size:15px}
+ .sideAction .randomDie{width:24px;height:26px}
+}
+@media(max-width:790px) and (max-height:680px){
+ .sideRoll main{padding-top:3px}
+ .sideRoll #turnStrip:not([hidden]){margin-block:0}
+ .sideRoll .signal{height:56px;min-height:0}
+ .sideRoll #track:not(.circuit){row-gap:10px}
+ .sideRoll #track:not(.circuit) .connector.turn{height:10px;top:-10px}
+ .sideRoll #track:not(.circuit) .tile{height:clamp(53px,calc(22svh - 72px),67px)}
+ .sideRoll #track .tile.box:not(:has(.piece))>strong svg{width:22px;height:22px}
+}
+@media(max-width:790px) and (max-height:860px){
+ .sideRoll #track.circuit .tile{height:clamp(46px,calc(14svh - 55px),60px)}
+ .sideRoll #track.circuit .tile.box:not(:has(.piece))>strong svg{width:22px;height:22px}
+ .sideRoll #track.circuit .tile>strong em{display:none}
+}
+@media(max-width:790px) and (max-height:700px){
+ .sideRoll #track.circuit{row-gap:8px}
+ .sideRoll #track.circuit .tile{height:44px}
+ .sideRoll #track.circuit .connector.turn{height:8px;top:-8px}
+ .sideRoll #track.circuit .connector.downward{height:8px}
+ .sideRoll #controls{padding-block:5px}
+}
+@media(max-width:790px) and (max-height:630px){
+ .sideRoll #itemSlot:not([hidden]){padding-block:4px;line-height:1.15}
+ .sideRoll #itemDetail>b{margin-bottom:1px}
+ .sideRoll .playfield:has(#track.circuit){
+  display:grid;grid-template-columns:52% 48%;align-items:center
+ }
+ .sideRoll .playfield:has(#track.circuit)>:is(.board,#controls,#tileInfo,.signal:has(#cue:not(:empty))){grid-column:1/-1;width:100%}
+ .sideRoll .playfield:has(#track.circuit) #turnStrip{width:100%}
+ .sideRoll .playfield:has(#track.circuit) #focus{margin:0;gap:3px;padding:4px;text-align:center}
+ .sideRoll .playfield:has(#track.circuit) #focus>svg{display:none}
+}
+
+/* Live seat order replaces both the upper strip and distance ranking. */
+.compactTurns #list.turnOrder{display:flex;flex-direction:column;gap:3px}
+.compactTurns .turnOrder .row{padding:0 6px;min-height:44px;gap:3px}
+.compactTurns .turnOrder .row.mine{padding-left:9px}
+.compactTurns .turnOrder .racerInfo{min-height:44px;gap:7px;padding:4px 0;font-size:14px}
+.compactTurns .turnOrder .racerInfo svg{width:32px}
+.compactTurns .seatCue{flex:0 0 34px;text-align:center;font-size:12px;font-weight:750;color:var(--ink)}
+.compactTurns .turnOrder .statusIcons{display:flex;flex-wrap:wrap;justify-content:flex-end;max-width:44%}
+.compactTurns .turnOrder .statusHelp{width:32px;height:40px}
+.heldItem{display:flex;align-items:center;gap:8px;font-weight:650;margin:10px 0}
+.heldItem svg{width:24px}
+.compactTurns .turnTimer[hidden]{display:none}
+.compactTurns .turnTimer:not([hidden]){color:#873312;font-weight:750}
+.compactTurns .sideAction{align-content:center}
+.compactTurns .sideAction .rollAction{min-height:56px}
+.compactTurns .sideAction .rollAction:has(.turnTimer:not([hidden])) small:first-of-type{display:none}
+.compactTurns #heading{white-space:nowrap}
+.compactTurns .signal{height:64px;min-height:0}
+
+/* Give the line room for racers while keeping the path in the left lane. */
+.compactTurns #track.circuit .tile.flag{
+ background:#fffced repeating-conic-gradient(#203b38 0 25%,white 0 50%) top left / 14px 14px repeat-x;
+ width:calc(200% + var(--lane));padding:14px 3px 2px;z-index:2
+}
+.compactTurns #track.circuit .flag>small{top:0;left:0;line-height:12px;padding:1px 4px}
+.compactTurns #track.circuit .flag .connector.downward{left:calc(25% - var(--lane)/4)}
+.compactTurns #track.circuit .lapMeter{grid-area:4/2/6/5}
+.compactTurns #track.circuit .tile.flag .pack:not(:empty){
+ display:flex;flex-wrap:wrap;align-items:center;justify-content:center;
+ max-width:none;gap:1px 2px;margin:0;height:100%;align-content:center
+}
+.compactTurns #track.circuit .tile.flag .pack .piece{
+ width:min(22%,42px);max-width:none;margin:0;flex:none
+}
+.compactTurns #track.circuit .tile.flag .pack .piece:only-child{width:min(34%,40px)}
+.compactTurns #track.circuit .tile.flag .pack:has(.piece:nth-child(5)) .piece{width:min(18%,calc((var(--lineHeight) - 18px)/2))}
+.compactTurns #track.circuit .tile.flag .pack .piece.mine:after{display:none}
+.compactTurns #track.circuit .tile.flag .pack .piece.mine{background:#78f5ee;outline:2px solid #00857e}
+.compactTurns #track.circuit{--lineHeight:clamp(48px,calc(14svh - 50px),105px);row-gap:9px}
+.compactTurns #track.circuit .tile{height:var(--lineHeight)}
+.compactTurns #track.circuit .connector.turn{height:9px;top:-9px}
+.compactTurns #track.circuit .connector.downward{height:9px}
+@media(max-width:790px){
+ .compactTurns #track.circuit{--lineHeight:clamp(44px,min(18cqw,calc(14svh - 41px)),84px)}
+ .compactTurns #track.circuit .tile.box:not(:has(.piece))>strong svg{width:27px;height:27px}
+ .compactTurns #track.circuit .tile>strong{font-size:24px}
+ .compactTurns #track.circuit .piece:only-child{max-width:35px}
+ .compactTurns .playfield:has(#track.circuit){display:block}
+}
+
+.compactTurns .playfield>.board:has(#track.circuit){max-width:clamp(440px,74svh,710px)}
+@media(max-height:650px){
+ .compactTurns .signal{height:54px}
+ .compactTurns #track.circuit{row-gap:7px}
+ .compactTurns #track.circuit .connector.turn{height:7px;top:-7px}
+ .compactTurns #track.circuit .connector.downward{height:7px}
+}
+@media(min-width:360px) and (max-width:790px){
+ .compactTurns #list.turnOrder:not(:has(.statusHelp:nth-child(2))){
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px
+ }
+ .compactTurns .turnOrder .racerInfo{gap:4px;font-size:13px}
+ .compactTurns .turnOrder .row{padding-inline:4px}
+ .compactTurns .turnOrder .racerInfo svg{width:28px}
+ .compactTurns .seatCue{flex-basis:28px;font-size:11px}
+}

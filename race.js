@@ -46,6 +46,10 @@ const attackPenalty=3, mudPenalty=2
 function honeyCount(puddles,x){return puddles.filter(n=>n===x).length}
 function turnDistance(d,p,slowed=p.slowed){return slowed?Math.max(1,d-slowed):d}
 const finishTile=19
+// Saved boards, movement and network positions stay zero-based.
+let numberedFromOne=false
+function enableTileNumbers(){numberedFromOne=true}
+function tileNumber(x,laps=false){return laps?(x||20):x+Number(numberedFromOne)}
 const track={2:2,5:-1,7:'mud',9:3,11:-3,14:1,16:'mud'}
 const itemMoves={'Boost':3,'Catch up':5,Feather:1,Backstep:-1}
 function itemDistance(p,item){
@@ -325,7 +329,7 @@ class Race{
     from=p.x;to=Math.max(0,Math.min(this.finish,from+direction*(remaining-1)))
    }
   }
-  yield this.emit(p.name+' '+(d>0?'+':'')+(to-from)+' → tile '+this.space(to),{kind:'land',id:p.id,from,to})
+  yield this.emit(p.name+' '+(d>0?'+':'')+(to-from)+' → tile '+(numberedFromOne?tileNumber(this.space(to),this.laps):this.space(to)),{kind:'land',id:p.id,from,to})
   if(p.place||this.over||p.x!==to)return
   yield* this.landSteps(p,seen,chain)
  }
@@ -369,7 +373,7 @@ class Race{
    const penalty=p.slowed+mudPenalty
    this.#creditSlowed(chain.owner,p,penalty)
    if(!p.bubble)p.muddy=true
-   yield* this.slowedSteps(p,'Tile '+space+' · Mud',undefined,penalty)
+   yield* this.slowedSteps(p,'Tile '+tileNumber(space,this.laps)+' · Mud',undefined,penalty)
   }
   if(typeof t==='number'){
    const delta=modifier(p,t)
@@ -468,7 +472,7 @@ class Race{
   owners.push(p)
   this.#puddleOwners.set(space,owners)
   const count=this.puddles.filter(x=>x===space).length
-  const msg=(count===1?'Honey':count+' Honey puddles')+' on '+(to===0?'Start':'tile '+(space||20))
+  const msg=(count===1?'Honey':count+' Honey puddles')+' on '+(to===0?'Start':'tile '+tileNumber(space,this.laps))
   yield this.emit(msg,{...info,kind:'puddle',from:origin,count})
  }
  botItem(p){
@@ -636,4 +640,4 @@ class Race{
   this.current.grounded=false
  }
 }
-if(typeof module!=='undefined')module.exports={Race,playableIds,removeGroupMoves,positionalItem,modifier,movementRoute,flippedRoll,racers,maxPlayers,itemRules,itemNames,Playback,stepDuration,points,track,cleanBoard,classicBoard,snakesBoard,lapSnakesBoard,makeRoster,escapeName}
+if(typeof module!=='undefined')module.exports={Race,enableTileNumbers,tileNumber,playableIds,removeGroupMoves,positionalItem,modifier,movementRoute,flippedRoll,racers,maxPlayers,itemRules,itemNames,Playback,stepDuration,points,track,cleanBoard,classicBoard,snakesBoard,lapSnakesBoard,makeRoster,escapeName}

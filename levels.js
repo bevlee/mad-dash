@@ -21,7 +21,7 @@ function loopCell(x){
  return {style:`style="grid-area:${row}/${col}"`,arrow:`<i aria-hidden="true" class="connector ${dir}"></i>`}
 }
 function positionLabel(p){
- return game.laps?'Lap '+Math.min(2,1+Math.floor(p.x/20))+' · '+(game.space(p.x)?'Tile '+game.space(p.x):'Line'):'Tile '+p.x
+ return game.laps?'Lap '+Math.min(2,1+Math.floor(p.x/20))+' · '+(game.space(p.x)?'Tile '+game.space(p.x):'Line'):'Tile '+tileNumber(p.x)
 }
 function cellNumber(i){
  const x=finishTile-i
@@ -57,7 +57,7 @@ function previewCells(circuit,cellInfo){
  return Array.from({length:circuit?20:finishTile+1},(_,i)=>{
   const x=circuit?i:cellNumber(i),cell=circuit?loopCell(x):null,line=circuit&&!x
   const {t,label,extra='',selected=false,disabled=false}=cellInfo(x)
-  return `<button type=button ${cell?.style||''} class="tile ${line?'flag':tileTone(x,t,circuit)} ${extra}" data-x="${x}" aria-pressed="${selected}" aria-label="Tile ${line?20:x}, ${label}" ${disabled?'disabled':''}>${cell?cell.arrow:connector(x)}<small>${line?20:x}</small><strong>${line?'':tileFace(x,t)}</strong></button>`
+  return `<button type=button ${cell?.style||''} class="tile ${line?'flag':tileTone(x,t,circuit)} ${extra}" data-x="${x}" aria-pressed="${selected}" aria-label="Tile ${tileNumber(x,circuit)}, ${label}" ${disabled?'disabled':''}>${cell?cell.arrow:connector(x)}<small>${tileNumber(x,circuit)}</small><strong>${line?'':tileFace(x,t)}</strong></button>`
  }).join('')
 }
 function openLevel(board,edit){
@@ -97,7 +97,7 @@ function openLevel(board,edit){
   })
   drawLinks(grid,draft)
   const tools=$('levelTools')
-  tools.innerHTML=`<b>Tile ${selected} · ${tileDetails(selected,t,draft,itemsOn)[0]}</b>`
+  tools.innerHTML=`<b>Tile ${tileNumber(selected,circuit)} · ${tileDetails(selected,t,draft,itemsOn)[0]}</b>`
   if(edit){
    const current=t?.to!==undefined?tileTone(selected,t,circuit):t??null
    effects.forEach(([label,value])=>{
@@ -122,7 +122,7 @@ function openLevel(board,edit){
    $('saveLevel').disabled=!!placing
   }
   if(!placing&&t==='mud')$('levelHint').innerHTML=effectText(mudHelp)
-  else $('levelHint').textContent=placing?`Pick a highlighted tile on a ${placing==='ladder'?'higher':'lower'} row or tap ${selected} to cancel.`:
+  else $('levelHint').textContent=placing?`Pick a highlighted tile on a ${placing==='ladder'?'higher':'lower'} row or tap ${tileNumber(selected,circuit)} to cancel.`:
    t==='box'&&!itemsOn?'Items are off.':tileDetails(selected,t,draft,itemsOn)[1]
  }
  grid.onclick=e=>{
@@ -210,7 +210,7 @@ new ResizeObserver(()=>{
 function rideLink(step,old){
  const {from,to,ids}=step,up=to>from
  const grid=$('track'),token=grid.querySelector('[data-id="'+ids[0]+'"]'),a=old.get(ids[0])
- announce(`<div class="boardCue ${up?'gain':'loss'}"><span><small>Tile effect</small>${up?'Ladder':'Snake'}</span><b>${up?'↑':'↓'}</b><span>Tile ${game.laps?game.space(to)||20:to}</span></div>`)
+ announce(`<div class="boardCue ${up?'gain':'loss'}"><span><small>Tile effect</small>${up?'Ladder':'Snake'}</span><b>${up?'↑':'↓'}</b><span>Tile ${tileNumber(game.space(to),game.laps)}</span></div>`)
  const link=grid.querySelector('[data-link="'+game.space(from)+'"]')
  link?.classList.add('riding')
  if(reducedMotion()||!a||!token)return

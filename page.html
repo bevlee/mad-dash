@@ -90,6 +90,12 @@
 </script><script>
 if(featureEnabled('remove-group-moves'))removeGroupMoves()
 const $=id=>document.getElementById(id)
+if(featureEnabled('one-based-tiles'))enableTileNumbers()
+if(featureEnabled('flat-item-tiles'))document.documentElement.classList.add('flatItems')
+const compactTurns=featureEnabled('compact-turns')
+if(compactTurns)document.documentElement.classList.add('compactTurns')
+const sideRoll=featureEnabled('side-roll')
+if(sideRoll)document.documentElement.classList.add('sideRoll')
 const playable=playableIds(featureEnabled)
 function demoIds(ids){return ids.map(id=>playable.includes(id)?id:id===0?7:8)}
 let who=playable[0],soloBots=1,game,me,started=false,left=10,choice=null,wait=0,events=[],frame=null,last=performance.now()
@@ -123,8 +129,8 @@ function choose(id){
  picked=id
 }
 const lapGoal='First to complete <b>2 laps</b> wins.'
-const raceGoal=`First to reach <b>tile ${finishTile}</b> wins.`
-const gauntletGoal=`Race to <b>tile ${finishTile}</b>. Earn the most points across <b>${ROUNDS} rounds</b>.`
+const raceGoal=`First to reach <b>tile ${tileNumber(finishTile)}</b> wins.`
+const gauntletGoal=`Race to <b>tile ${tileNumber(finishTile)}</b>. Earn the most points across <b>${ROUNDS} rounds</b>.`
 function setup(initial=false){
  if(online)return confirmLeave()
  popup(`<div class=bar><div class=brand><i></i>Mad Dash</div><div class=pickerHelp>${settingsButton()}<button class=plain id=itemGuideButton onclick="browseItems()">${giftIcon}Items</button><button class=plain onclick="rules()">How to play</button></div></div>
@@ -219,7 +225,9 @@ function refreshEffects(players){
    effects.push(`<div class=bonus>${itemIcon('Power up')}<div><b>Power up · ${duration}</b><p>${bonus}</p></div></div>`)
   }
  }
- const html=(effects.length?'<h3 class=effectHeading>Active effects</h3>'+effects.join(''):'')+
+ const inventory=compactTurns&&p.bag&&!p.place&&!game.over?
+  `<div class=heldItem>${giftIcon}${p.bag.length?'Holding an item':'No item'}</div>`:''
+ const html=inventory+(effects.length?'<h3 class=effectHeading>Active effects</h3>'+effects.join(''):'')+
   `<div class=standingTile><b>${positionLabel(p)} · ${effectText(tile[0])}</b><p>${effectText(tile[1])}</p></div>`
  if(panel.dataset.content!==html){
   panel.innerHTML=html
@@ -358,11 +366,11 @@ function start(roster=null,unique=false){
 }
 let selectedTile=null
 function tileDetails(x,t,board=game.board,itemsOn=game.itemPool.length){
+ const laps=board===game?.board?game.laps:(online?.format??selectedFormat)==='laps'
  if(t?.to!==undefined){
   const up=t.to>x
-  return [up?'Ladder':'Snake',`End a move here to ${up?'climb':'slide'} to tile ${t.to} and trigger its effect.`]
+  return [up?'Ladder':'Snake',`End a move here to ${up?'climb':'slide'} to tile ${tileNumber(t.to,laps)} and trigger its effect.`]
  }
- const laps=board===game?.board?game.laps:(online?.format??selectedFormat)==='laps'
  if(laps){
   if(x===0)return ['Lap line','Cross once to start lap 2. Cross again to finish. Moving back across the line takes you back a lap.']
   if(typeof t==='number')return ['Move '+(t>0?'forward ':'back ')+Math.abs(t),'Upon landing here, move '+Math.abs(t)+(Math.abs(t)===1?' tile ':' tiles ')+(t>0?'forward':'backward')+' along the loop.']
@@ -374,7 +382,7 @@ function tileDetails(x,t,board=game.board,itemsOn=game.itemPool.length){
  if(typeof t==='number'){
   const n=Math.abs(t),direction=t>0?'forward':'back'
   const box=itemsOn&&board[x+t]==='box'?' Collect an item there if your slot is empty.':''
-  return [`Move ${direction} ${n}`,`End a move here to reach tile ${Math.min(finishTile,Math.max(0,x+t))}.${box}`]
+  return [`Move ${direction} ${n}`,`End a move here to reach tile ${tileNumber(Math.min(finishTile,Math.max(0,x+t)))}.${box}`]
  }
  return ['Regular tile','No effect.']
 }
@@ -393,9 +401,9 @@ function showTileInfo(x){
  const honeyOnly=puddle&&!t&&x!==0
  const [title,help]=honeyOnly?[puddleLabel(puddle),honeyHelp(puddle)]:tileDetails(x,doubled?modifier(me,t):t)
  if(selectedTile!==x||info.dataset.puddle!==String(puddle)){
-  const symbol=honeyOnly?itemIcon('Honey'):t&&tileFace(x,t)||(game.laps&&!x?20:x)
+  const symbol=honeyOnly?itemIcon('Honey'):t&&tileFace(x,t)||tileNumber(x,game.laps)
   info.style.setProperty('--tileTone',getComputedStyle(tile).backgroundColor)
-  $('tileText').innerHTML=`<span class=tileBadge aria-hidden=true>${symbol}</span><div><b>Tile ${game.laps&&!x?20:x} · ${doubled?'Double Trouble · ':''}${effectText(title)}</b><p>${effectText(help)}</p>${puddle&&!honeyOnly?'<p><b>'+puddleLabel(puddle)+'</b> · '+(t==='mud'?'Move '+(mudPenalty+puddle)+' fewer tiles in total. Landing clears all Honey.':honeyHelp(puddle))+'</p>':''}</div>`
+  $('tileText').innerHTML=`<span class=tileBadge aria-hidden=true>${symbol}</span><div><b>Tile ${tileNumber(x,game.laps)} · ${doubled?'Double Trouble · ':''}${effectText(title)}</b><p>${effectText(help)}</p>${puddle&&!honeyOnly?'<p><b>'+puddleLabel(puddle)+'</b> · '+(t==='mud'?'Move '+(mudPenalty+puddle)+' fewer tiles in total. Landing clears all Honey.':honeyHelp(puddle))+'</p>':''}</div>`
   info.dataset.puddle=String(puddle)
  }
  const group=(frame?.players||game.players).filter(p=>game.space(p.x)===x)
@@ -432,7 +440,7 @@ function draw(){
  $('track').classList.toggle('circuit',g.laps)
  $('track').innerHTML=Array.from({length:g.laps?20:finishTile+1},(_,i)=>{
   const x=g.laps?i:cellNumber(i),t=g.tile(x),cell=g.laps?loopCell(x):null
-  const number=g.laps&&!x?20:x
+  const number=tileNumber(x,g.laps)
   // Match the seat order used to resolve Sting on every client.
   const group=ps.filter(q=>g.space(q.x)===x).sort((a,b)=>a.i-b.i)
   const protectedNames=group.filter(hasBubble).map(q=>q.name).join(', ')
@@ -449,7 +457,7 @@ function draw(){
  $('debugButton').hidden=!canDebug()
  $('debugButton').disabled=!!online&&!online.connected
  if($('modal').open&&$('debugTarget'))refreshDebug()
- renderTurnStrip(ps,p,user,done)
+ if(!compactTurns)renderTurnStrip(ps,p,user,done)
  renderScores(ps,p,done)
  const can=(!online||online.connected&&!online.busy)&&p===me&&!frame&&!events.length
  renderItemSlot(user)
@@ -470,7 +478,9 @@ function clock(){
  updateGuideClock()
  const timer=$('timer')
  if(!timer)return
- const value=Math.ceil(Math.max(0,left))+'s'
+ const seconds=Math.ceil(Math.max(0,left))
+ if(compactTurns)timer.parentElement.hidden=seconds>3
+ const value=seconds+'s'
  if(timer.textContent!==value)timer.textContent=value
 }
 function useSteady(steps){
