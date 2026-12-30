@@ -21,7 +21,7 @@
 - The multiplayer origin fix was deployed separately. The combined App Store release is pending.
 
 ### Removed
-- Bear and Fox now race without special abilities. Gravity and Move Back no longer move other racers.
+- Bear, Fox and Dragon are taking a break while we rework their abilities.
 
 ## 1.0.0
 

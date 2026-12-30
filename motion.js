@@ -770,7 +770,7 @@ function celebrate(q){
 function previewFinish(){
  who=5;start(null,true)
  demo='finish'
- const ids=[5,0,1,3,2,4]
+ const ids=demoIds([5,0,1,3,2,4])
  game=new Race(ids,Math.random,capture)
  series=new Series(ids,1)
  me=game.current

@@ -171,7 +171,7 @@ function allAwards(){
 function scoresDemo(awardsOnly=false){
  who=5;start(null,true)
  started=false;scoreDemo=true
- const ids=[5,3,4,0,2,1]
+ const ids=demoIds([5,3,4,0,2,1])
  series=new Series(ids,ROUNDS)
  let seed=54
  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)

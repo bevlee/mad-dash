@@ -43,3 +43,9 @@ for(const env of ['development','production']){
   assert.equal(rival.x,character===10?3:removed?5:4)
  }
 }
+
+const {playableIds,racers,maxPlayers}=require('./race')
+const available=env=>playableIds(name=>featureEnabled(name,env))
+assert.deepEqual(available('development'),[1,2,3,5,7,8,9,10,11,12,13,14,15,16])
+assert.ok(available('development').length>=maxPlayers)
+assert.deepEqual(available('production'),racers.map((_,id)=>id))

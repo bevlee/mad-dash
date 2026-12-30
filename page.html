@@ -90,7 +90,9 @@
 </script><script>
 if(featureEnabled('remove-group-moves'))removeGroupMoves()
 const $=id=>document.getElementById(id)
-let who=0,soloBots=1,game,me,started=false,left=10,choice=null,wait=0,events=[],frame=null,last=performance.now()
+const playable=playableIds(featureEnabled)
+function demoIds(ids){return ids.map(id=>playable.includes(id)?id:id===0?7:8)}
+let who=playable[0],soloBots=1,game,me,started=false,left=10,choice=null,wait=0,events=[],frame=null,last=performance.now()
 function player(id){return game.players.find(p=>p.id===id)}
 function face(p,board=false){
  const character=p.character??p.id
@@ -109,9 +111,10 @@ function popup(html,keepTile=false){
 /* SKILL_PREVIEW */
 function choose(id){
  const picks=$('modal').querySelectorAll('.pick')
- if(picks[id]?.disabled)return
+ const index=playable.indexOf(id)
+ if(index<0||picks[index]?.disabled)return
  $('pickNotice').textContent=''
- picks.forEach((el,i)=>el.setAttribute('aria-pressed',String(i===id)))
+ picks.forEach((el,i)=>el.setAttribute('aria-pressed',String(i===index)))
  const ability=$('ability')
  ability.style.setProperty('--tone',racers[id][1])
  ability.innerHTML=`${skillPreview(id)}<div class=skillCopy>
@@ -131,7 +134,7 @@ function setup(initial=false){
  <div class=identity><label>Nickname <span id=optional>(optional)</span><input id=nick autocomplete=nickname placeholder="Your name"></label>
  <label hidden>Room code<input id=code autocapitalize=characters autocomplete=off placeholder="BCDF"></label></div>
  <h2 tabindex="-1" autofocus>Pick your racer</h2>
- <div class=picks>${racers.map(([name,color],id)=>`<button class=pick style="--tone:${color}" onclick="choose(${id});tapFeedback();playEffect('select',.2)">${face({id})}<b>${name}</b><small>${abilities[id]}</small></button>`).join('')}</div>
+ <div class=picks>${playable.map(id=>`<button class=pick style="--tone:${racers[id][1]}" onclick="choose(${id});tapFeedback();playEffect('select',.2)">${face({id})}<b>${racers[id][0]}</b><small>${abilities[id]}</small></button>`).join('')}</div>
  <details id=options class=options><summary>Game settings <small id=optionInfo></small></summary>
  <div id=soloBotsRow>
  <button id=removeBot aria-label="Remove bot" onclick="changeBots(-1)">−</button>
@@ -344,7 +347,7 @@ function start(roster=null,unique=false){
  function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
  const fresh=!roster
  if(fresh){
-  const picks=unique?[0,1,2,3,4,5]:[who,...shuffle(racers.map((_,id)=>id).filter(id=>id!==who)).slice(0,soloBots)]
+  const picks=unique?demoIds([0,1,2,3,4,5]):[who,...shuffle(playable.filter(id=>id!==who)).slice(0,soloBots)]
   // Allocate colours before randomising seats so the picker's colour stays yours.
   roster=shuffle(makeRoster(picks))
   if(!unique&&nickname)roster.find(p=>p.id===who).name=escapeName(nickname)

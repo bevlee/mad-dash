@@ -27,7 +27,7 @@ async function shareRoom(button){
  }
 }
 const debugQuery=debugMode?'?debug':''
-let online=null,picked=0,modeId=0,nickname=''
+let online=null,picked=playable[0],modeId=0,nickname=''
 try{nickname=localStorage.getItem('nickname')||''}catch{}
 const inviteCode=()=>location.pathname.match(/^\/r\/([a-z]{4})\/?$/i)?.[1].toUpperCase()
 function changeBots(delta){
@@ -122,14 +122,15 @@ let pickSocket,pickRetry
 function markTaken(ids){
  const buttons=$('modal').querySelectorAll('.pick')
  if(!buttons.length)return
- buttons.forEach((button,i)=>{
+ buttons.forEach((button,index)=>{
+  const i=playable[index]
   button.disabled=ids.includes(i)
   button.title=button.disabled?'Taken':skillSummary(i)
   button.setAttribute('aria-label',racers[i][0]+(button.disabled?' · Taken':' · '+abilities[i]))
  })
- if(buttons[picked]?.disabled){
+ if(ids.includes(picked)){
   const previous=picked
-  choose([...buttons].findIndex(b=>!b.disabled))
+  choose(playable.find(id=>!ids.includes(id)))
   $('pickNotice').dataset.taken=previous
   $('pickNotice').textContent=racers[previous][0]+' is taken. '+racers[picked][0]+' selected.'
  }else if(!ids.includes(Number($('pickNotice').dataset.taken)))$('pickNotice').textContent=''
@@ -751,7 +752,7 @@ function editProfile(){
  const mine=member(online.id),lobby=online.roundId===undefined
  $('profile').innerHTML=`<form id=profileForm><h2>Edit player</h2>
  <label>Nickname<input required id=rename autocomplete=nickname value="${mine.name}"></label>
- ${lobby?`<label>Racer<select id=repick>${racers.map(([name],id)=>`<option value="${id}" ${mine.character===id?'selected':''}>${name} · ${abilities[id]}</option>`).join('')}</select></label>`:''}
+ ${lobby?`<label>Racer<select id=repick>${playable.map(id=>`<option value="${id}" ${mine.character===id?'selected':''}>${racers[id][0]} · ${abilities[id]}</option>`).join('')}</select></label>`:''}
  <small role=alert id=profileError></small>
  <div class=bar><button type=button class=plain onclick="$('profile').close()">Cancel</button><button class=primary>Save</button></div></form>`
  if(lobby)refreshRepick()

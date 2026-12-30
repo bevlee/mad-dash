@@ -26,7 +26,7 @@ async function check(){
  const rejected=new WebSocket(endpoint,{origin:ios+'.invalid',handshakeTimeout:7000})
  clients.push(rejected)
  await assert.rejects(once(rejected,'open'),/Unexpected server response: 401/)
- const host=await seat(base.origin,{type:'create',name:'Browser check',character:0})
+ const host=await seat(base.origin,{type:'create',name:'Browser check',character:2})
  assert.match(host.code,/^[A-Z]{4}$/)
  const guest=await seat(ios,{iosBuild:Number(process.env.BUILD_NUMBER||1),type:'join',code:host.code,name:'App check',character:1})
  assert.equal(guest.code,host.code)

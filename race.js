@@ -30,6 +30,11 @@ function removeGroupMoves(){
  items.Grounded='Block pushes from other players until your next turn starts. Tiles still work.'
 }
 function hasAbility(id){return !groupMovesRemoved||id!==0&&id!==4}
+// Keep character and seat IDs stable while racers sit out.
+function playableIds(featureEnabled){
+ const paused=featureEnabled('rest-fox-bear-dragon')?[0,4,6]:[]
+ return racers.map((_,id)=>id).filter(id=>!paused.includes(id))
+}
 const maxPlayers=10
 // Flip the raw die, then apply the same roll bonus to either face.
 function rollSides(p){return p.character===14?4:6}
@@ -631,4 +636,4 @@ class Race{
   this.current.grounded=false
  }
 }
-if(typeof module!=='undefined')module.exports={Race,removeGroupMoves,positionalItem,modifier,movementRoute,flippedRoll,racers,maxPlayers,itemRules,itemNames,Playback,stepDuration,points,track,cleanBoard,classicBoard,snakesBoard,lapSnakesBoard,makeRoster,escapeName}
+if(typeof module!=='undefined')module.exports={Race,playableIds,removeGroupMoves,positionalItem,modifier,movementRoute,flippedRoll,racers,maxPlayers,itemRules,itemNames,Playback,stepDuration,points,track,cleanBoard,classicBoard,snakesBoard,lapSnakesBoard,makeRoster,escapeName}

@@ -2,13 +2,14 @@ const {createServer}=require('node:http')
 const {readFileSync}=require('node:fs')
 const {randomInt,randomBytes}=require('node:crypto')
 const {WebSocketServer}=require('ws')
-const {Race,removeGroupMoves,positionalItem,modifier,flippedRoll,racers,maxPlayers,cleanBoard,itemRules,Playback,stepDuration,escapeName}=require('./race')
+const {Race,playableIds,removeGroupMoves,positionalItem,modifier,flippedRoll,racers,maxPlayers,cleanBoard,itemRules,Playback,stepDuration,escapeName}=require('./race')
 const {limits,identity,active,elect,presence,markAway,markHere}=require('./room-life')
 const {Series,ROUNDS}=require('./series')
 const lanHost=require('node:os').hostname().split('.')[0]+'.local'
 const environment=process.env.GAME_ENV||'production'
 const {client,enabled,effective,featureEnabled}=require('./protocol')
 if(featureEnabled('remove-group-moves',environment))removeGroupMoves()
+const playable=playableIds(featureEnabled)
 const template=readFileSync(__dirname+'/index.html','utf8')
 const newsEnabled=featureEnabled('whats-new',environment)
 const served=newsEnabled?template:template
@@ -313,7 +314,7 @@ function enter(ws,a){
  if(a.protocol!==client.protocol)return error(ws,ws.ios?'Update Mad Dash to play online. Solo is still available.':'Refresh this page to play the latest version.')
  if(shutdownAt&&a.type!=='resume')return ws.close(4010,'Server unavailable')
  const name=escapeName(a.name)
- if(a.type!=='resume'&&(!name||Array.from(a.name.trim()).length>24||!Number.isInteger(a.character)||a.character<0||a.character>=racers.length))return error(ws,'Enter your nickname and choose a racer.')
+ if(a.type!=='resume'&&(!name||Array.from(a.name.trim()).length>24||!playable.includes(a.character)))return error(ws,'Enter your nickname and choose a racer.')
  let r=rooms.get(a.code)
  if(a.type==='create'){
   if(rooms.size>=500)return error(ws,'Room limit reached. Try again later.')
@@ -396,9 +397,10 @@ function handle(ws,a){
  }
  if(a.type==='profile'){
   if(!escapeName(a.name)||Array.from(a.name.trim()).length>24)return error(ws,'Choose a name of 1–24 characters.')
+  if(!r.game&&a.character!==undefined&&!playable.includes(a.character))return error(ws,'Choose an available racer.')
   if(!r.game&&taken(ws,r,a.character,m))return
   m.name=escapeName(a.name)
-  if(!r.game&&Number.isInteger(a.character)&&a.character>=0&&a.character<racers.length)m.character=a.character
+  if(!r.game&&a.character!==undefined)m.character=a.character
   if(r.game){
    for(const list of [r.order,r.game.players,r.frame?.players,...r.series.rounds.map(round=>round.rows)]){
     const player=list?.find(p=>p.id===m.id)
@@ -420,7 +422,7 @@ function handle(ws,a){
    const id=freeSeat(r)
    if(id===undefined)return error(ws,'This room is full.')
    const name=seatIds.map(n=>'Bot '+(n+1)).find(name=>!r.members.some(m=>m.name===name))
-   const free=racers.map((_,i)=>i).filter(i=>!r.members.some(m=>m.character===i))
+   const free=playable.filter(i=>!r.members.some(m=>m.character===i))
    r.members.push({id,name,character:free[randomInt(free.length)],bot:true})
    lobby(r)
   }else if(a.type==='removeBot'){
