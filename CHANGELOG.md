@@ -3,12 +3,14 @@
 ## Unreleased
 
 ### Added
+- Open Advanced in Settings to check your game version, device type, connection details and active room items.
 - Find What’s New in Settings to catch up on recent changes.
 - Open Settings to adjust music, sound effects and motion separately. On iPhone, you can also turn off tap feedback.
 - Share a room from the iPhone share sheet or copy the invite link to send it yourself.
 - Check your game version and see which optional items are active in your room under Connection details.
 
 ### Changed
+- Tap anywhere on a Race mode row to select it. The menu highlights your choice and shows how many races or laps to play.
 - Tap the question mark on the main menu for How to Play and item details. Joining a room also shows less text.
 - Laps has a wider finish line with larger racers on a plain background below the chequered strip.
 - Tap racers in Turn order to check abilities, effects and items. The countdown appears only in the final three seconds.

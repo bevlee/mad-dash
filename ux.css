@@ -748,3 +748,42 @@ header>.bar{flex:none;margin-left:auto}
  .compactTurns .turnOrder .racerInfo svg{width:28px}
  .compactTurns .seatCue{flex-basis:28px;font-size:11px}
 }
+
+/* Keep connection diagnostics together without crowding the everyday controls. */
+#advancedSettings{border-top:1px solid #dce3db}
+#advancedSettings summary{
+ display:flex;align-items:center;justify-content:space-between;min-height:48px;
+ list-style:none;padding:0;color:var(--ink);font-size:16px;font-weight:650
+}
+#advancedSettings summary::-webkit-details-marker,.formatMenu summary::-webkit-details-marker{display:none}
+#advancedSettings summary:after{content:'›';font-size:26px;color:#10685a;transform:rotate(90deg)}
+#advancedSettings[open] summary:after{transform:rotate(-90deg)}
+.technicalInfo{background:#edf3e9;border-radius:14px;padding:12px 14px;color:#455d54;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+.technicalInfo>b:not(#gameVersion){display:block;color:var(--ink);font-size:14px}
+.technicalInfo>b:not(:first-child):not(#gameVersion){margin-top:10px}
+.technicalInfo #gameVersion{font-weight:500}
+#advancedSettings+.primary{margin:10px 0 0}
+
+.formatMenu{position:relative;min-width:0}
+.raceFormat>.formatMenu>summary{
+ display:flex;align-items:center;justify-content:space-between;gap:12px;
+ min-height:44px;background:#fffef8;color:var(--ink);border:2px solid var(--ink);
+ padding:8px 12px;border-radius:12px;font:inherit;list-style:none;text-decoration:none
+}
+.raceFormat>.formatMenu>summary:before{content:none}
+.formatMenu>summary:after{content:'';width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+.formatMenu[open]>summary:after{transform:translateY(2px) rotate(225deg)}
+.formatMenu[open]>summary{background:#ddf6ed}
+.formatChoices{
+ position:absolute;top:calc(100% + 5px);right:0;z-index:6;background:#fffef8;
+ padding:5px;width:220px;border:2px solid var(--ink);border-radius:16px;box-shadow:0 3px var(--ink)
+}
+.formatMenu.openAbove .formatChoices{top:auto;bottom:calc(100% + 5px)}
+/* Keep the entire row stationary while pressed, including its corners. */
+.formatChoices button{display:block;width:100%;padding:0;border:0;border-radius:0;text-align:left;font-size:15px}
+.formatChoices button:active{transform:none}
+.formatChoices button span{display:flex;align-items:center;justify-content:space-between;min-height:46px;padding:9px 11px;border-radius:10px;pointer-events:none}
+.formatChoices button:is(:hover,:focus-visible) span{background:#ddf6ed}
+.formatChoices button[aria-pressed=true] span{background:var(--ink);color:white}
+.formatChoices button[aria-pressed=true] span:after{content:'✓';color:var(--sun);font-weight:900}
+@media(max-width:380px){.raceFormat:has(.formatMenu){font-size:14px}}

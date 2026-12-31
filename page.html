@@ -328,7 +328,24 @@ function openNews(){
  $('newsPanel').showModal()
  $('newsPanel').scrollTop=0
 }
+if(featureEnabled('advanced-settings')){
+ const footer=$('preferences').querySelector('footer')
+ const advanced=footer.querySelector('details')
+ advanced.id='advancedSettings'
+ advanced.querySelector('summary').textContent='Advanced'
+ const info=document.createElement('div')
+ info.className='technicalInfo'
+ info.innerHTML='<b>Game version</b><b>Client</b><b>Connection details</b>'
+ const [version,client]=info.querySelectorAll('b')
+ version.after($('gameVersion'))
+ client.after($('platformInfo'))
+ info.append($('protocolInfo'),$('roomFeatures'))
+ advanced.append(info)
+ footer.replaceWith(advanced)
+ $('preferences').querySelector('.primary').before(advanced)
+}
 function openSettings(){
+ if($('advancedSettings'))$('advancedSettings').open=false
  if($('newsButton'))$('newsButton').hidden=!featureEnabled('whats-new')
  $('prefMusic').checked=musicOn
  $('prefSound').checked=soundOn

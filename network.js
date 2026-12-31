@@ -40,7 +40,63 @@ function changeBots(delta){
 let selectedFormat='single'
 const formatLabels={single:'Single Race',gauntlet:'Gauntlet · 3 races',laps:'Laps · 2 laps'}
 function modePicker(format){
+ if(featureEnabled('race-mode-menu')){
+  const choices=Object.entries(formatLabels).map(([key,label])=>
+   `<button type=button value="${key}" aria-pressed="${format===key}" onclick="chooseFormat(this)"><span>${label}</span></button>`).join('')
+  return `<div class=raceFormat><span id=formatTitle>Race mode</span>
+   <details class=formatMenu onkeydown="formatKeys(event,this)" ontoggle="positionFormats(this)">
+    <summary aria-labelledby="formatTitle formatValue"><span id=formatValue>${formatLabels[format]}</span></summary>
+    <div class=formatChoices role=group aria-labelledby=formatTitle>${choices}</div>
+   </details></div>`
+ }
  return `<label class=raceFormat>Race mode <select onchange="setRaceFormat(this.value)">${Object.entries(formatLabels).map(([key,label])=>`<option value=${key} ${format===key?'selected':''}>${label}</option>`).join('')}</select></label>`
+}
+function positionFormats(menu){
+ if(!menu.open)return
+ const bounds=$('modal').getBoundingClientRect()
+ const field=menu.getBoundingClientRect()
+ const footer=$('modal').querySelector('.launchBar')?.getBoundingClientRect()
+ const below=(footer?.top??bounds.bottom)-field.bottom
+ const above=field.top-bounds.top
+ menu.classList.toggle('openAbove',below<menu.querySelector('.formatChoices').offsetHeight+10&&above>below)
+}
+function chooseFormat(button){
+ const menu=button.closest('details')
+ const format=button.value
+ const changed=format!==(online?.format??selectedFormat)
+ if(changed){
+  setRaceFormat(format)
+  if(!online){
+   for(const option of menu.querySelectorAll('button'))option.setAttribute('aria-pressed',String(option.value===selectedFormat))
+   $('formatValue').textContent=formatLabels[selectedFormat]
+  }
+ }
+ menu.open=false
+ menu.querySelector('summary').focus({preventScroll:true})
+ if(changed)tapFeedback()
+}
+function formatKeys(event,menu){
+ if(event.key==='Escape'&&menu.open){
+  event.preventDefault()
+  menu.open=false
+  menu.querySelector('summary').focus()
+ }else if(['ArrowDown','ArrowUp','Home','End'].includes(event.key)){
+  event.preventDefault()
+  menu.open=true
+  const buttons=[...menu.querySelectorAll('button')]
+  const index=buttons.indexOf(event.target)
+  const next=event.key==='Home'?0:event.key==='End'?buttons.length-1:index<0?buttons.findIndex(b=>b.getAttribute('aria-pressed')==='true'):
+   (index+(event.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length
+  buttons[next].focus()
+ }
+}
+if(featureEnabled('race-mode-menu')){
+ function dismissFormat(event){
+  const menu=$('modal').querySelector('.formatMenu[open]')
+  if(menu&&!menu.contains(event.target))menu.open=false
+ }
+ document.addEventListener('pointerdown',dismissFormat,true)
+ document.addEventListener('focusin',dismissFormat)
 }
 function setRaceFormat(format){
  const current=online?.board||selectedBoard
