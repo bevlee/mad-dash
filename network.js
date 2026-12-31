@@ -532,7 +532,12 @@ function forgetRoom(code){
 function configurePicker(){
  const lastRoom=stored('lastRoom')
  if(!inviteCode()&&/^[BCDFGHJKLMNPQRSTVWXYZ]{4}$/.test(lastRoom)&&stored('seat-'+lastRoom)){
-  $('modes').insertAdjacentHTML('afterend',`<a class=plain href="/r/${lastRoom}${debugQuery}">Rejoin ${lastRoom}${actionArrow}</a>`)
+  const href=`/r/${lastRoom}${debugQuery}`
+  if(featureEnabled('rejoin-button')){
+   $('modes').insertAdjacentHTML('beforebegin',`<a class="rejoinGame" href="${href}">Rejoin game <span>${lastRoom}</span></a>`)
+  }else{
+   $('modes').insertAdjacentHTML('afterend',`<a class=plain href="${href}">Rejoin ${lastRoom}${actionArrow}</a>`)
+  }
  }
  $('modes').innerHTML=location.protocol==='file:'?'<a href="http://localhost:4173/">Open multiplayer</a>':['Solo','Create room','Join room'].map((label,i)=>`<button onclick="mode(${i})">${label}</button>`).join('')
  $('nick').value=nickname

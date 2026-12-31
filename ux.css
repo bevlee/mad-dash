@@ -1061,6 +1061,15 @@ html:has(#modal.scrollRacers[open]),body:has(#modal.scrollRacers[open]){overflow
 .botList{height:min(222px,95dvh - 150px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .botList:empty{display:grid;place-items:center;color:var(--muted)}
 .botList:empty:before{content:'No bots yet.'}
+.picker .rejoinGame{
+ display:flex;align-items:center;gap:9px;width:100%;
+ min-height:44px;margin:4px auto 8px;border:2px solid var(--ink);border-radius:14px;
+ padding:0 16px;background:#c2f2dc;color:var(--ink);font-weight:850;text-decoration:none
+}
+.rejoinGame span{margin-left:auto;font-size:13px}
+.rejoinGame:before{content:'';border:7px solid transparent;border-left:11px solid currentColor;border-right:0}
+.rejoinGame:hover{filter:brightness(.95)}
+.rejoinGame:active{transform:translateY(2px)}
 
 .alignedMenus .pickerFields :is(.modes,.identity){max-width:none}
 .alignedMenus .pickerFields .gameSettingsButton:not([hidden]){

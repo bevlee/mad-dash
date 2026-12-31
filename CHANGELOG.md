@@ -11,6 +11,7 @@
 - Open Advanced in Settings to check your game version, device type, connection details and active room items.
 
 ### Changed
+- Rejoin game shows your code.
 - Menu and Settings labels line up and use one font.
 - Ability previews show the roll bonus and final move, Penguin and Raccoon’s choices, and each tile of a leap or push.
 - The Bots badge shows the count. Add multiple bots without reopening the list.
