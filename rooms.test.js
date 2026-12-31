@@ -62,7 +62,7 @@ async function test(){
    inbox.push(msg)
   })
   const send=data=>{
-   const packet={requestId:++requestId,roundId,...require('./protocol').client,...data}
+   const packet={simpleSlow:address!=='127.0.0.1:'+port,requestId:++requestId,roundId,...require('./protocol').client,...data}
    ws.send(JSON.stringify(packet))
    return packet
   }
@@ -98,6 +98,9 @@ async function test(){
   const owner=await connect({...pick,type:'create',characterGrid:true})
   const {code}=await owner.read('seat')
   assert.equal((await owner.read('lobby')).characterGrid,true)
+  const incompatible=await connect({type:'join',code,name:'Old',character:3,simpleSlow:false})
+  assert.match((await incompatible.read('error')).message,/race rules/)
+  incompatible.ws.close()
   const visitor=await connect({type:'join',code,name:'Guest',character:3,characterGrid:true})
   await owner.read('lobby')
   owner.send({type:'addBot'})
@@ -120,6 +123,7 @@ async function test(){
   owner.send({...change,character:bot.character})
   owner.send({type:'start'})
   const started=await owner.read('state')
+  assert.equal(started.game.simpleSlow,true)
   assert.equal(started.game.players.find(p=>p.id===bot.id).character,change.character)
   for(const client of [legacy,visitor,owner])client.ws.close()
  }finally{

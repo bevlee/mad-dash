@@ -88,7 +88,7 @@ function finishTally(){
  $('results').querySelector('h2').textContent='Round complete'
  const leaders=results.filter(p=>p.rank===1)
  $('credit').textContent=series.complete?'':(leaders.length===1?leaders[0].name+' leads overall':'Tied for first')+' · '+fmt(results[0].total)+' pts'
- $('results').querySelector('.actions').innerHTML=(scoreDemo?'<button onclick="tally()">Replay count</button>':'')+(series.complete?'<button class=primary onclick="finalScores()">Final standings →</button>':online?'':'<button class=primary onclick="nextRound()">Round '+(series.rounds.length+1)+' →</button>')
+ $('results').querySelector('.actions').innerHTML=(scoreDemo?'<button onclick="tally()">Replay count</button>':'')+(series.complete?'<button class=primary onclick="finalScores()">Final standings'+actionArrow+'</button>':online?'':'<button class=primary onclick="nextRound()">Round '+(series.rounds.length+1)+''+actionArrow+'</button>')
  if(series.complete&&!scoreDemo){
   scoreTimer=setTimeout(function showFinal(){
    if(document.hidden||$('modal').open)scoreTimer=setTimeout(showFinal,400)
@@ -108,7 +108,7 @@ function finalScores(revisit=false){
  const title=first.length>1?'A shared victory!':first[0].id===me.id?'You win the series!':first[0].name+' wins the series!'
  const raceTable=series.limit===1?`<section class=finalTable>${results.map(q=>`<div class="roundBreak ${q.rank===1?'top':''}"><span>#${q.rank} ${face(q)}${q.name}${q.id===me.id?' (you)':''}</span><b>${player(q.id).place?'Finished':positionLabel(player(q.id))}</b></div>`).join('')}</section>`:null
  screen('Final standings',series.limit===1?title.replace('the series','the race'):title,raceTable??`<section class=finalTable><div class=roundBreak><span>${characterCopy('Racer')}</span>${series.rounds.map((r,i)=>'<b>R'+(i+1)+'</b>').join('')}<strong>Total</strong></div>${results.map(q=>`<div class="roundBreak ${q.rank===1?'top':''}"><span>#${q.rank} ${face(q)}${q.name}${q.id===me.id?' (you)':''}</span>${q.scores.map(n=>'<b>'+fmt(n)+'</b>').join('')}<strong>${fmt(q.total)}</strong></div>`).join('')}</section>`,
- revisit?'<button class=primary onclick="allAwards()">Back to highlights</button>':'<button class=primary onclick="awardsScreen()">Show highlights →</button><button onclick="allAwards()">Skip to summary</button>')
+ revisit?'<button class=primary onclick="allAwards()">Back to highlights</button>':'<button class=primary onclick="awardsScreen()">Show highlights'+actionArrow+'</button><button onclick="allAwards()">Skip to summary</button>')
  if(!revisit){
   const winner=results[0]
   if(first.length===1)celebrate(winner)
@@ -122,7 +122,7 @@ function awardsScreen(){
  const stars=highlights(series.results()).sort((a,b)=>series.ids.indexOf(a.id)-series.ids.indexOf(b.id))
  screen('Game highlights','',
   '<div id="spotlight" aria-live="polite" aria-atomic="true"></div><div id="lineup"></div>',
-  '<button onclick="allAwards()">Skip to summary</button><button id="nextAward" class=primary>Next highlight →</button>')
+  '<button onclick="allAwards()">Skip to summary</button><button id="nextAward" class=primary>Next highlight'+actionArrow+'</button>')
  let index=0
  function reveal(){
   clearTimeout(scoreTimer)
@@ -147,7 +147,7 @@ function awardsScreen(){
   ]
   if(!reducedMotion())$('spotlight').querySelector('svg').animate(['none',...poses[p.character%poses.length],'none'].map(transform=>({transform})),{duration:1050,easing:'ease-in-out'})
   index++
-  $('nextAward').textContent=index===stars.length?'All highlights →':'Next highlight →'
+  $('nextAward').textContent=(index===stars.length?'All highlights':'Next highlight')+actionArrow
   scoreTimer=setTimeout(()=>{if($('modal').open||document.hidden)scoreTimer=setTimeout(waitForReturn,300);else reveal()},3200)
  }
  function waitForReturn(){

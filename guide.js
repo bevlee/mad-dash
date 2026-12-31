@@ -16,7 +16,7 @@ function browseItems(){
   : 'Pass or land on a gift in either direction to collect one item. Use it on any turn.'
  function description(name){
   if(concise&&name==='Grounded')return characterCopy('Other racers can’t move you until your next turn.')
-  if(concise&&name==='Honey')return 'Drop Honey 1 tile behind you. Whoever lands there moves 1 fewer tile next turn. Honey stacks.'
+  if(concise&&!simpleSlow&&name==='Honey')return 'Drop Honey 1 tile behind you. Whoever lands there moves 1 fewer tile next turn. Honey stacks.'
   return itemDescription(name,selected,modeId===2?{}:selectedBoard)
  }
  const disabled=n=>modeId!==2&&(!createItems.enabled||!createItems.selected.includes(n))
@@ -54,6 +54,13 @@ function explainRaceModes(){
  $('guideTitle').focus({preventScroll:true})
  guide.scrollTop=0
 }
+$('guide').addEventListener('cancel',e=>{
+ const skip=$('tourSkip')
+ if(skip?.hasAttribute('data-from-help')){
+  e.preventDefault()
+  skip.click()
+ }
+})
 function rules(tour=false,fromHelp=false){
  const tutorialLabel=featureEnabled('tutorial-label')?'Tutorial':'Quick tour'
  const guide=$('guide')
@@ -126,9 +133,10 @@ function rules(tour=false,fromHelp=false){
     <button class=plain id=tourSkip>Skip</button></div>
     ${steps[i]}
     <div class=tourActions>${i?'<button id=tourBack>Back</button>':''}
-    <button class=primary id=tourNext>${last?'Got it':'Next →'}</button></div></div>`
+    <button class=primary id=tourNext>${last?'Got it':'Next'+actionArrow}</button></div></div>`
    if(i)$('tourBack').onclick=()=>showStep(i-1)
    $('tourSkip').onclick=finishTutorial
+   if(fromHelp&&returnToParent)$('tourSkip').dataset.fromHelp=''
    $('tourNext').onclick=last?finishTutorial:()=>showStep(i+1)
    if(!guide.open)guide.showModal()
    $('guideTitle').focus({preventScroll:true})
@@ -148,7 +156,7 @@ function rules(tour=false,fromHelp=false){
  ${!unknown&&Object.values(board).includes('mud')?guideRow(tile('mud',mudIcon),'Mud',effectText(mudHelp)):''}`
  const otherAbilities=playable.filter(id=>id!==character).map(hero).join('')
  guide.innerHTML=`<div class=guideHead><div class=bar><h2 id=guideTitle tabindex=-1>How to play</h2><button class=plain aria-label="Close how to play" onclick="$('guide').close()">Close</button></div><div id=guideClock role=status></div></div>
- <button class=quickTour onclick="rules(true,true)">${tutorialLabel} →</button>
+ <button class=quickTour onclick="rules(true,true)">${tutorialLabel}${actionArrow}</button>
  ${topic(numberedFromOne?finishIcon:tile('check',laps?20:finishTile),'Win the game',laps?'Cross the line twice to win. Tile 20 leads to tile 1. Moving back across the line can cost you a lap.':unknown&&!singleOnly?'The host chooses Single Race, Gauntlet or Laps.':!gauntlet?'First to reach the finish wins.':'Finish higher to earn more points. Whoever has the most points after 3 rounds wins.')}
  ${topic(face(racer),alignedGuide||accordions?'On your turn':racers[character][0]+' · Your turn',action+(helpLayout?'':' If you wait 10 seconds, the game rolls for you.')+(character===3?' You have 10 seconds to decide. If you don’t choose, you keep the roll.':''))}
  ${accordions?section('When you land',landing):'<h3>When you land</h3>'+landing}

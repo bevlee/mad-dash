@@ -256,7 +256,8 @@ class Race{
   this.#affected(actor,target,true)
   actor.stats.hits++
  }
- constructor(ids,random=Math.random,emit=()=>{},rules,board,laps=false){
+ constructor(ids,random=Math.random,emit=()=>{},rules,board,laps=false,simpleSlow=false){
+  this.simpleSlow=simpleSlow
   this.laps=laps===true
   this.finish=this.laps?40:finishTile
   this.board=cleanBoard(board,this.laps)
@@ -343,7 +344,7 @@ class Race{
    this.#trigger(chain)
    const owners=new Set(this.#puddleOwners.get(space))
    this.#puddleOwners.delete(space)
-   const penalty=p.slowed+honey
+   const penalty=this.simpleSlow?mudPenalty:p.slowed+honey
    for(const owner of owners)this.#creditSlowed(owner,p,penalty)
    const source=owners.size===1?[...owners][0].id:undefined
    yield* this.slowedSteps(p,honey===1?'Honey':'Honey ×'+honey,source,penalty)
@@ -368,9 +369,9 @@ class Race{
    return
   }
   if(t==='mud'||t<0)p.stats.badTiles++
-  if(t==='mud'&&!p.muddy){
+  if(t==='mud'&&!p.muddy&&!(this.simpleSlow&&honey)){
    this.#trigger(chain)
-   const penalty=p.slowed+mudPenalty
+   const penalty=this.simpleSlow?mudPenalty:p.slowed+mudPenalty
    this.#creditSlowed(chain.owner,p,penalty)
    if(!p.bubble)p.muddy=true
    yield* this.slowedSteps(p,'Tile '+tileNumber(space,this.laps)+' · Mud',undefined,penalty)
@@ -432,11 +433,13 @@ class Race{
   }
  }
  applySlowed(p,amount=attackPenalty){
+  if(this.simpleSlow)amount=mudPenalty
   if(p.slowed<amount)p.stats.dizzyHits++
   p.slowed=Math.max(p.slowed,amount)
  }
  slowed(p,source){return finishSteps(this.slowedSteps(p,source,undefined,source==='Honey'?p.slowed+1:attackPenalty))}
  *slowedSteps(p,source,sourceId,amount=attackPenalty){
+  if(this.simpleSlow&&p.slowed)return
   if(p.bubble)return yield* this.popSteps(p)
   this.applySlowed(p,amount)
   yield this.emit(p.name+' is slowed',{kind:'slowed',source,sourceId,targets:[p.id]})
@@ -467,6 +470,10 @@ class Race{
   yield this.emit(p.name+' drops Honey',{...info,kind:'honey'})
   if(this.over)return
   const space=this.space(to)
+  if(this.simpleSlow&&this.puddles.includes(space)){
+   yield this.emit('Honey is already here.',{...info,kind:'puddle',from:origin,count:1})
+   return
+  }
   this.puddles.push(space)
   const owners=this.#puddleOwners.get(space)??[]
   owners.push(p)
@@ -546,7 +553,10 @@ class Race{
   while(x>0&&x<this.finish&&!seen.has(x)){
    seen.add(x)
    const t=this.tile(x)
-   slowed+=honeyCount(this.puddles,this.space(x))+(t==='mud'?mudPenalty:0)
+   const honey=honeyCount(this.puddles,this.space(x))
+   if(this.simpleSlow){
+    if(honey||t==='mud')slowed=mudPenalty
+   }else slowed+=honey+(t==='mud'?mudPenalty:0)
    if(t?.to!==undefined)x+=t.to-this.space(x)
    else if(typeof t==='number')x=Math.max(0,Math.min(this.finish,x+t))
    else break
@@ -603,7 +613,8 @@ class Race{
   if(p.place||this.over)return
   yield* this.moveSteps(p,d)
   if(!p.place&&!this.over){
-   if(p.character===12){
+   const sting=this.simpleSlow&&p.character===12
+   if(p.character===12&&!sting){
     const rivals=this.active().filter(q=>q!==p&&this.space(q.x)===this.space(p.x)&&q.slowed<attackPenalty)
     if(rivals.length)yield this.emit('Others on your tile move 3 fewer tiles next turn.',{kind:'skill',id:p.id,title:abilities[p.character],targets:rivals.map(q=>q.id)})
     for(const q of rivals){
@@ -612,11 +623,11 @@ class Race{
      yield* this.slowedSteps(q,'Sting',p.id)
     }
    }
-   if((p.character===0&&hasAbility(0))||p.character===10){
-    const stampede=p.character===10,distance=stampede?2:1
-    const canPush=q=>q!==p&&!q.place&&q.x>0&&(!stampede||(q.x>p.x&&q.x<=p.x+2))
+   if((p.character===0&&hasAbility(0))||p.character===10||sting){
+    const stampede=p.character===10,distance=stampede||sting?2:1
+    const canPush=q=>q!==p&&!q.place&&q.x>0&&(sting?this.space(q.x)===this.space(p.x):!stampede||(q.x>p.x&&q.x<=p.x+2))
     const rivals=this.players.filter(canPush)
-    if(rivals.length)yield this.emit(stampede?'Push players 1–2 tiles ahead of you back 2 tiles.':'Push other players back 1 tile.',{kind:'skill',id:p.id,title:abilities[p.character],targets:rivals.map(q=>q.id)})
+    if(rivals.length)yield this.emit(sting?'Push everyone else on your tile back 2 tiles.':stampede?'Push players 1–2 tiles ahead of you back 2 tiles.':'Push other players back 1 tile.',{kind:'skill',id:p.id,title:abilities[p.character],targets:rivals.map(q=>q.id)})
     for(const q of rivals){
      if(this.over||!canPush(q))continue
      if(!q.grounded)yield this.emit('',{kind:'push',distance,targets:[q.id]})

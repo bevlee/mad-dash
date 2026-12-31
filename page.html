@@ -54,7 +54,7 @@
  <label>Music<input type=checkbox class=switch role=switch id=prefMusic onchange="toggleMusic()"></label>
  <label>Sound effects<input type=checkbox class=switch role=switch id=prefSound onchange="toggleChime()"></label>
  <label id=hapticRow hidden>Haptic feedback<input type=checkbox class=switch role=switch id=prefHaptic onchange="remember('haptics',this.checked?'on':'off');tapFeedback()"></label>
- <label>Reduce motion<input type=checkbox class=switch role=switch id=prefMotion onchange="remember('reduceMotion',this.checked?'on':'off');applyMotion()"></label>
+ <label>Reduce motion<input type=checkbox class=switch role=switch id=prefMotion onchange="remember('reduceMotion',this.checked?'on':'off');applyMotion(this.checked)"></label>
  <small id=systemMotion hidden>Reduced motion is on in your device settings.</small>
  <!-- NEWS_START --><button id=newsButton hidden class=plain onclick="openNews()" aria-haspopup="dialog">What’s New <span aria-hidden="true">›</span></button><!-- NEWS_END -->
  <button id=leaveGame hidden class=plain aria-haspopup=dialog onclick="confirmLeave(true)">Leave game</button>
@@ -99,6 +99,7 @@ const sideRoll=featureEnabled('side-roll')
 if(sideRoll)document.documentElement.classList.add('sideRoll')
 const playable=playableIds(featureEnabled)
 const characterGrid=featureEnabled('character-grid')
+if(featureEnabled('single-line-characters'))document.documentElement.classList.add('fitCharacters')
 function characterCopy(text){
  return characterGrid?text.replace(/\bracer(s?)\b/gi,(word,suffix)=>(word[0]==='R'?'Character':'character')+suffix):text
 }
@@ -127,7 +128,7 @@ function popup(html,keepTile=false){
 function choose(id){
  const picks=$('modal').querySelectorAll('.pick')
  const index=playable.indexOf(id)
- if(index<0||picks[index]?.disabled)return
+ if(index<0||picks[index]?.disabled||lockOccupied&&modeId===0&&soloCharacters.includes(id))return
  $('pickNotice').textContent=''
  picks.forEach((el,i)=>el.setAttribute('aria-pressed',String(i===index)))
  const ability=$('ability')
@@ -135,8 +136,9 @@ function choose(id){
  ability.innerHTML=`${skillPreview(id)}<div class=skillCopy>
   <div><b>${abilities[id]}</b> ${timingKeyword(id)}</div>
   <span>${effectText(racers[id][2])}</span></div>`
+ animateAbility(ability)
  picked=id
- if(characterGrid&&modeId===0&&soloCharacters.includes(id)){
+ if(!lockOccupied&&characterGrid&&modeId===0&&soloCharacters.includes(id)){
   soloCharacters[soloCharacters.indexOf(id)]=playable.find(i=>i!==id&&!soloCharacters.includes(i))
  }
  refreshOwners()
@@ -144,8 +146,22 @@ function choose(id){
 const lapGoal='First to complete <b>2 laps</b> wins.'
 const raceGoal=`First to reach <b>tile ${tileNumber(finishTile)}</b> wins.`
 const gauntletGoal=`Race to <b>tile ${tileNumber(finishTile)}</b>. Earn the most points across <b>${ROUNDS} rounds</b>.`
+if(featureEnabled('menu-alignment'))document.documentElement.classList.add('alignedMenus')
 if(featureEnabled('no-underlines'))document.documentElement.classList.add('noUnderlines')
+const simpleActions=featureEnabled('simple-actions')
+const actionArrow=simpleActions?'':' →'
+if(simpleActions)document.documentElement.classList.add('simpleActions')
 const iconMenu=featureEnabled('icon-menu')
+if(featureEnabled('touch-controls')){
+ const root=document.documentElement
+ root.classList.add('touchControls')
+ // Dialogs often focus a button programmatically after a tap.
+ root.classList.toggle('touchFocus',matchMedia('(pointer: coarse)').matches)
+ document.addEventListener('pointerdown',e=>root.classList.toggle('touchFocus',e.pointerType!=='mouse'),true)
+ document.addEventListener('keydown',e=>{
+  if(e.key==='Tab'||e.key.startsWith('Arrow'))root.classList.remove('touchFocus')
+ },true)
+}
 const alignedGuide=featureEnabled('aligned-guide')
 if(alignedGuide)document.documentElement.classList.add('alignedGuide')
 function helpButton(label,action){
@@ -195,18 +211,28 @@ function slowKeyword(label){
  return `<strong class="slowedTerm" tabindex="0" role="button" aria-label="${label}" aria-controls="effectHelp" aria-expanded="false">${label}</strong>`
 }
 const slowedTerm=slowKeyword('Slowed')
-const mudHelp='Move 2 fewer tiles next turn. Mud stays here.'
-function honeyHelp(n){return 'Move '+n+' fewer '+(n===1?'tile':'tiles')+' next turn. Landing clears all Honey here.'}
-function slowedHelp(){return 'Move fewer tiles on your next turn, after bonuses. You always move at least 1 tile.'}
+const simpleSlow=featureEnabled('simple-slow')
+const slowDescription='Slowed · −'+mudPenalty+' tiles next turn.'
+if(simpleSlow){
+ items.Honey='Drop Honey 1 tile behind you. The next player to land there is Slowed (−2 tiles next turn). One puddle per tile.'
+ racers[12][2]='Push everyone else on your tile back 2 tiles.'
+}
+const mudHelp=simpleSlow?slowDescription+' Mud stays here.':'Move 2 fewer tiles next turn. Mud stays here.'
+function honeyHelp(n){return simpleSlow?slowDescription+' Landing clears the Honey.':'Move '+n+' fewer '+(n===1?'tile':'tiles')+' next turn. Landing clears all Honey here.'}
+function slowedHelp(){return simpleSlow?'Move 2 fewer tiles next turn, but always at least 1. Mud and Honey don’t stack.':'Move fewer tiles on your next turn, after bonuses. You always move at least 1 tile.'}
 function effectText(text){return text.replaceAll('Slowed',slowedTerm)}
 /* GUIDE */
+function characterName(p){
+ const character=racers[p.character][0]
+ return `<h2>${p.name}</h2>${p.name===character?'':'<small>'+character+'</small>'}`
+}
 function inspect(id,fromTile=false){
  const action=!online?'':id===me.id?'<button class=plain onclick="editProfile()">Edit name</button>':
   online.host===online.id&&!member(id)?.bot?`<button class=plain onclick="removePlayer(${id})">Give seat to bot</button>`:''
  const p=player(id)
- const [character,,description]=racers[p.character]
+ const description=racers[p.character][2]
  popup(`<button class="plain closeRacer" aria-label="${characterCopy('Close racer details')}" onclick="closeDialog()">×</button>
- <div id=inspectClock role=status></div><div class=racerHeading>${face(p)}<div><h2>${p.name}</h2>${p.name===character?'':'<small>'+character+'</small>'}</div></div>
+ <div id=inspectClock role=status></div><div class=racerHeading>${face(p)}<div>${characterName(p)}</div></div>
  <h3 class=effectHeading>Ability</h3>
  <b class=skillTitle>${abilities[p.character]}</b> ${timingKeyword(p.character)}
  <p class=skillDescription>${effectText(description)}</p>
@@ -314,17 +340,20 @@ function applyDebug(command,item){
 /* NETWORK */
 /* LEVELS */
 /* ITEMS */
-const systemMotion=matchMedia('(prefers-reduced-motion: reduce)')
+const systemMotion=featureEnabled('independent-motion')?null:matchMedia('(prefers-reduced-motion: reduce)')
 function reducedMotion(){return document.documentElement.classList.contains('reduceMotion')}
-function applyMotion(){
- const reduce=systemMotion.matches||stored('reduceMotion')==='on'
+function applyMotion(preference=stored('reduceMotion')==='on'){
+ const forced=systemMotion?.matches??false
+ const reduce=forced||preference
  document.documentElement.classList.toggle('reduceMotion',reduce)
+ const ability=$('ability')
+ if(ability?.querySelector('.abilityDemo'))animateAbility(ability)
  $('prefMotion').checked=reduce
- $('prefMotion').disabled=systemMotion.matches
- $('systemMotion').hidden=!systemMotion.matches
+ $('prefMotion').disabled=forced
+ $('systemMotion').hidden=!forced
 }
 applyMotion()
-systemMotion.addEventListener('change',applyMotion)
+systemMotion?.addEventListener('change',()=>applyMotion())
 function settingsButton(){
  const button=$('settingsButton').cloneNode(true)
  button.removeAttribute('id')
@@ -411,7 +440,7 @@ function start(roster=null,unique=false){
   roster=shuffle(makeRoster(picks))
   if(!unique&&nickname)roster.find(p=>p.id===who).name=escapeName(nickname)
  }
- game=new Race(roster,Math.random,capture,unique?undefined:createItems,unique?undefined:selectedBoard,!unique&&selectedFormat==='laps')
+ game=new Race(roster,Math.random,capture,unique?undefined:createItems,unique?undefined:selectedBoard,!unique&&selectedFormat==='laps',simpleSlow)
  if(fresh)series=new Series(game.players.map(p=>p.id),!unique&&selectedFormat==='gauntlet'?ROUNDS:1)
  me=game.players.find(p=>p.id===who);left=10;wait=1;choice=null;events=[];frame=null;started=true;closeDialog();draw()
 }
@@ -450,11 +479,12 @@ function showTileInfo(x){
  const doubled=typeof t==='number'&&me.character===6
  const puddle=(frame?.puddles||game.puddles).filter(n=>n===x).length
  const honeyOnly=puddle&&!t&&x!==0
- const [title,help]=honeyOnly?[puddleLabel(puddle),honeyHelp(puddle)]:tileDetails(x,doubled?modifier(me,t):t)
+ const muddyHoney=simpleSlow&&t==='mud'&&puddle
+ const [title,help]=muddyHoney?['Mud + '+puddleLabel(puddle),slowDescription+' Honey clears. Mud stays.']:honeyOnly?[puddleLabel(puddle),honeyHelp(puddle)]:tileDetails(x,doubled?modifier(me,t):t)
  if(selectedTile!==x||info.dataset.puddle!==String(puddle)){
   const symbol=honeyOnly?itemIcon('Honey'):t&&tileFace(x,t)||tileNumber(x,game.laps)
   info.style.setProperty('--tileTone',getComputedStyle(tile).backgroundColor)
-  $('tileText').innerHTML=`<span class=tileBadge aria-hidden=true>${symbol}</span><div><b>Tile ${tileNumber(x,game.laps)} · ${doubled?'Double Trouble · ':''}${effectText(title)}</b><p>${effectText(help)}</p>${puddle&&!honeyOnly?'<p><b>'+puddleLabel(puddle)+'</b> · '+(t==='mud'?'Move '+(mudPenalty+puddle)+' fewer tiles in total. Landing clears all Honey.':honeyHelp(puddle))+'</p>':''}</div>`
+  $('tileText').innerHTML=`<span class=tileBadge aria-hidden=true>${symbol}</span><div><b>Tile ${tileNumber(x,game.laps)} · ${doubled?'Double Trouble · ':''}${effectText(title)}</b><p>${effectText(help)}</p>${puddle&&!honeyOnly&&!muddyHoney?'<p><b>'+puddleLabel(puddle)+'</b> · '+(t==='mud'?'Move '+(mudPenalty+puddle)+' fewer tiles in total. Landing clears all Honey.':honeyHelp(puddle))+'</p>':''}</div>`
   info.dataset.puddle=String(puddle)
  }
  const group=(frame?.players||game.players).filter(p=>game.space(p.x)===x)
@@ -512,7 +542,7 @@ function draw(){
  renderScores(ps,p,done)
  const can=(!online||online.connected&&!online.busy)&&p===me&&!frame&&!events.length
  renderItemSlot(user)
- const controls=done?'<button class=primary onclick="showTally()">'+(series.limit===1?'Standings':'See scores')+' →</button>'+(demo==='finish'?'<button onclick="previewFinish()">Replay finish</button>':''):demo==='finish'?'<button class=primary onclick="previewFinish()">Replay finish</button><button onclick="setup()">Play</button>':
+ const controls=done?'<button class=primary onclick="showTally()">'+(series.limit===1?'Standings':'See scores') +actionArrow+'</button>'+(demo==='finish'?'<button onclick="previewFinish()">Replay finish</button>':''):demo==='finish'?'<button class=primary onclick="previewFinish()">Replay finish</button><button onclick="setup()">Play</button>':
   demo?'<button class=primary onclick="previewRace(true)">Replay Gravity</button><button onclick="previewRace()">Full turn</button><button onclick="setup()">Play</button>':
   user.place||!can?'':turnControlsHTML(user)
  // Preserve pointer and keyboard focus when only the board changes.
@@ -551,6 +581,21 @@ function requestItem(i,button){
  if(online)return onlineItem(i,button)
  useItem(i)
 }
+// Racers can slide under the finger when the roll controls disappear.
+let lastRollTap
+$('turnControls').addEventListener('click',event=>{
+ if(event.detail&&event.target.closest('.rollAction')){
+  lastRollTap={time:performance.now(),x:event.clientX,y:event.clientY}
+ }
+},true)
+$('list').addEventListener('click',event=>{
+ if(!lastRollTap||!event.detail||!event.target.closest('.racerInfo'))return
+ const {time,x,y}=lastRollTap
+ lastRollTap=null
+ if(performance.now()-time<400&&Math.hypot(event.clientX-x,event.clientY-y)<32){
+  event.stopPropagation()
+ }
+},true)
 function roll(retry=false,manual=true){
  if(retry&&(choice===null||!me.retryChoice))return
  if(manual&&(choice===null||retry))tapFeedback()

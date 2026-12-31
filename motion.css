@@ -20,12 +20,10 @@
  64%{transform:translateY(100%)}
  84%,100%{transform:translateY(0)}
 }
-@media(prefers-reduced-motion:no-preference){
- .pipCycle>g{animation:changePips .85s steps(1,end) both}
- .skillScene .pipCycle>g{animation:changePips 1s steps(1,end) both}
- .sampleMath:has(.pipCycle)>:is(i,b){animation:showTotal 1s steps(1,end) both}
- @keyframes showTotal{0%{opacity:0}84%,100%{opacity:1}}
-}
+:where(html:not(.reduceMotion)) .pipCycle>g{animation:changePips .85s steps(1,end) both}
+:where(html:not(.reduceMotion)) .skillScene .pipCycle>g{animation:changePips 1s steps(1,end) both}
+:where(html:not(.reduceMotion)) .sampleMath:has(.pipCycle)>:is(i,b){animation:showTotal 1s steps(1,end) both}
+@keyframes showTotal{0%{opacity:0}84%,100%{opacity:1}}
 #cue .badge{background:#193932;color:#fff;border-radius:15px;display:flex;align-items:center;gap:10px;padding:7px 16px;font-size:15px;min-height:44px}
 #cue .badge svg{width:38px;flex:none}
 #cue .badge small{color:#ffe36b}
@@ -39,12 +37,10 @@
 @media(max-height:670px) and (max-width:790px){
  #cue>.die{width:50px;height:50px}
 }
-@media(prefers-reduced-motion:no-preference){
- #cue .die.revealed{animation:dieReveal .2s ease-out}
- @keyframes dieReveal{from{transform:scale(.65)}to{transform:scale(1)}}
- .skillScene .pipCycle{animation:previewDieSize 1s ease-out}
- @keyframes previewDieSize{0%,84%{transform:scale(.72)}100%{transform:scale(1)}}
-}
+:where(html:not(.reduceMotion)) #cue .die.revealed{animation:dieReveal .2s ease-out}
+@keyframes dieReveal{from{transform:scale(.65)}to{transform:scale(1)}}
+:where(html:not(.reduceMotion)) .skillScene .pipCycle{animation:previewDieSize 1s ease-out}
+@keyframes previewDieSize{0%,84%{transform:scale(.72)}100%{transform:scale(1)}}
 
 /* The cyan ring identifies the player. Gold brackets identify a target. */
 #focus{display:flex;align-items:center;gap:9px;min-height:46px;margin-top:9px;padding:5px 11px;background:#113b36;border-radius:12px;font-size:14px;font-weight:700}
@@ -131,9 +127,7 @@
 .pack:has(.slowedHalo):has(>:nth-child(4)){row-gap:16px}
 .tile:has(.slowedHalo) strong{font-size:14px;line-height:1}
 @media(max-width:790px){.slowedSymbol{width:19px}.piece:only-child .slowedHalo{width:26px}}
-@media(prefers-reduced-motion:no-preference){
- @keyframes slowedSpin{0%{transform:rotate(-360deg) scale(1.45)}100%{transform:rotate(0) scale(1)}}
-}
+@keyframes slowedSpin{0%{transform:rotate(-360deg) scale(1.45)}100%{transform:rotate(0) scale(1)}}
  @keyframes wobble{25%{transform:rotate(-9deg)}75%{transform:rotate(9deg)}}
 .track:has(.vortex){clip-path:inset(-12px)}
 .vortex i{top:21%;background:linear-gradient(transparent 0%,#fff09d 20%,#fff 100%);box-shadow:0 0 3px #982473}
@@ -218,14 +212,12 @@ button.doubleBadge:hover,button.doubleBadge[aria-expanded=true]{outline:2px soli
  transform:translateX(-50%);border:7px solid transparent;border-top:9px solid #542483;
  filter:drop-shadow(0 2px #36134e)
 }
-@media(prefers-reduced-motion:no-preference){
- .abilityCallout{animation:abilityRise .48s ease-out both}
- @keyframes abilityRise{
-  0%{transform:translateY(var(--rise)) scale(.25);opacity:0}
-  26%{opacity:1}
-  72%{transform:translateY(-2px) scale(1.07)}
-  100%{transform:none}
- }
+:where(html:not(.reduceMotion)) .abilityCallout{animation:abilityRise .48s ease-out both}
+@keyframes abilityRise{
+ 0%{transform:translateY(var(--rise)) scale(.25);opacity:0}
+ 26%{opacity:1}
+ 72%{transform:translateY(-2px) scale(1.07)}
+ 100%{transform:none}
 }
 @media(max-width:520px){
  #track .tile:has(.piece:nth-child(3)) .pack{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:0}

@@ -126,7 +126,7 @@ body:has(#modal:is(.picker,.lobby)[open]) main{visibility:hidden}
  .picker .launchBar{padding:4px 0 9px}
  .picker #launch{padding:9px}
  .picker .pick svg{width:34px}
- .signal{height:58px}
+ .signal{height:auto;min-height:74px}
  .tile{height:78px}
  .controls .steadyMoves button{min-height:44px;padding:3px}
  .controls .steadyMoves small{font-size:11px}
@@ -345,14 +345,12 @@ button.skillWhen:is(:hover,:focus-visible,[aria-expanded=true]){background:#cff1
  100%{left:var(--to);opacity:0}
 }
 @keyframes previewSting{0%,55%,100%{opacity:0}62%,94%{opacity:1}}
-@media(prefers-reduced-motion:no-preference){
- .miniToken.travelling{animation:previewHop 3s ease-in-out infinite}
- .miniSting{animation:previewSting 3s linear infinite}
- .miniSting svg{animation:miniSwirl 3s ease-out infinite}
- .miniRoad.sting>div:nth-child(2){animation:miniDazed 3s linear infinite}
- .miniTrail{animation:miniTrail 3s linear infinite}
- .miniRoad.pull .travelling{animation-name:miniPull}
-}
+:where(html:not(.reduceMotion)) .miniToken.travelling{animation:previewHop 3s ease-in-out infinite}
+:where(html:not(.reduceMotion)) .miniSting{animation:previewSting 3s linear infinite}
+:where(html:not(.reduceMotion)) .miniSting svg{animation:miniSwirl 3s ease-out infinite}
+:where(html:not(.reduceMotion)) .miniRoad.sting>div:nth-child(2){animation:miniDazed 3s linear infinite}
+:where(html:not(.reduceMotion)) .miniTrail{animation:miniTrail 3s linear infinite}
+:where(html:not(.reduceMotion)) .miniRoad.pull .travelling{animation-name:miniPull}
 @media(max-width:480px){
  .picker #ability{font-size:13px;gap:8px}
  .skillScene{width:106px}
@@ -820,7 +818,7 @@ header>.bar{flex:none;margin-left:auto}
 .trackHeading{margin:7px 0 3px}
 .trackHeading h3,.itemToggle{font-size:18px;font-weight:750;margin:0}
 #editTrack{display:flex;align-items:center;gap:6px;color:#10685a;padding:8px 0 8px 8px;min-height:44px}
-#editTrack span,#chooseItems span:last-child{font-size:23px;line-height:1}
+#editTrack span,#chooseItems span[aria-hidden]{font-size:23px;line-height:1}
 #trackChoices{display:grid;gap:8px}
 #trackChoices label:not([hidden]),#chooseItems,.itemToggle{display:flex;align-items:center;gap:11px;cursor:pointer}
 #trackChoices label,#chooseItems{border:2px solid #d6dfd6;border-radius:15px;background:#fffef8;padding:11px;text-align:left;font-size:15px}
@@ -949,4 +947,141 @@ html:has(#modal.scrollRacers[open]),body:has(#modal.scrollRacers[open]){overflow
 @media(max-width:370px){
  .characterHeading .botCountButton{font-size:12px;padding:8px}
  .ownerBadge{font-size:10px}
+}
+
+/* Reserve the roll strip above the track, including the Details touch target. */
+.clearRoll .signal{height:auto;min-height:64px;padding-block:4px;grid-template-columns:minmax(0,1fr)}
+.clearRoll #cue{min-height:0}
+.clearRoll .rollReadout{gap:clamp(6px,2vw,16px)}
+.clearRoll button.rollPlayer{padding:2px 5px;gap:0}
+.clearRoll .rollPlayer svg{width:28px}
+.clearRoll .rollPlayer span{padding:0}
+.clearRoll button.rollTotal{display:flex;align-items:center;gap:9px;min-height:44px;border:1px solid #82a99b;border-radius:13px;padding:2px 9px 4px}
+.clearRoll .rollTotal .moveValue{font-size:32px}
+.clearRoll .rollLabel{display:grid;justify-items:center;gap:3px;line-height:1.1}
+.clearRoll .rollBonus{display:inline-block;border-radius:8px;background:#efe4ff;color:#572884;padding:3px 6px;font:800 13px/1.1 Rubik,system-ui;white-space:nowrap;letter-spacing:0}
+.clearRoll #cue>.rollBonus{position:absolute;left:calc(50% + 43px)}
+.clearRoll .rollAction:has(.rollLabel){gap:4px;padding:4px}
+@container(max-width:380px){
+ .clearRoll .rollReadout{gap:5px}
+ .clearRoll .rollReadout .rollBonus{padding-inline:4px}
+ .clearRoll button.rollTotal{padding-inline:6px;gap:6px}
+ .clearRoll .rollTotal .moveValue{font-size:27px}
+ .clearRoll .rollAction .rollBonus{padding-inline:4px;font-size:12px}
+}
+.clearRoll .rollAction:has(.rollLabel .turnTimer:not([hidden])) .randomDie{display:none}
+.clearRoll .sideAction .rollAction:has(.turnTimer:not([hidden])) .rollLabel{display:grid;grid-template-columns:auto auto;align-items:center;column-gap:5px}
+.clearRoll .sideAction .rollAction:has(.turnTimer:not([hidden])) .rollLabel small:first-of-type{display:block}
+.clearRoll .rollLabel .turnTimer{font-size:0}
+.clearRoll .rollLabel #timer{font-size:13px}
+.clearRoll .rollLabel .rollBonus{grid-column:1/-1}
+@media(min-width:791px){
+ .clearRoll .signal{min-height:70px}
+}
+
+.simpleActions button.rollTotal{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:4px 6px;border:0;box-shadow:none}
+.simpleActions .rollTotal svg{flex:none;color:#38685e}
+.simpleActions button.rollPlayer{display:flex;align-items:center;gap:5px;min-height:44px;max-width:34%;padding:4px 6px;background:transparent;border:0;box-shadow:none}
+.simpleActions .rollPlayer svg{flex:none}
+.simpleActions .rollPlayer span{min-width:0}
+.simpleActions .rollReadout button:is(:hover,:focus-visible){background:#dcf2e8}
+.simpleActions #editTrack{background:#e1eade;border-radius:11px;padding-inline:12px}
+
+/* Give the 14 available characters two equal rows on wide pickers. */
+@media(min-width:791px) and (min-height:541px){
+ .fitCharacters .picker>.picks{grid-template-columns:repeat(7,minmax(0,1fr))}
+ .fitCharacters .picker>.picks>.pick{grid-column:auto}
+}
+.fitCharacters .picks>.pick{container-type:inline-size}
+.fitCharacters .pick>b{white-space:nowrap;font-family:Rubik,system-ui;font-weight:750;font-size:min(1em,21cqw)}
+
+.botCountButton:not([hidden]):has(.botCountBadge){
+ display:inline-flex;align-items:center;gap:7px;min-height:40px;
+ padding:6px 8px 6px 12px;font:700 14px/1.1 Rubik,system-ui
+}
+.botCountBadge{
+ display:grid;place-items:center;width:23px;height:23px;border-radius:50%;
+ background:#183a34;color:white;font-weight:750;font-variant-numeric:tabular-nums
+}
+
+/* Use the game's pressed and selected states instead of the browser tap flash. */
+.touchControls{-webkit-tap-highlight-color:transparent}
+.touchControls :is(button,summary,[role=button],label:has(.switch,input[type=radio])){
+ -webkit-user-select:none;user-select:none;-webkit-touch-callout:none
+}
+.touchControls a:where(:not(.plain,.primary)){color:#10685a;font-weight:700}
+.touchControls :is(input,select){caret-color:var(--ink);accent-color:#146451}
+.touchControls :is(input:not([type=checkbox],[type=radio]),select):focus{border-color:#146451;box-shadow:0 0 0 1px #146451}
+:where(.touchControls) :focus-visible{outline-color:#10685a}
+:where(.touchFocus) :focus-visible{outline:none}
+@media(hover:none){
+ .touchControls :is(button,summary):hover:not(:active){filter:none}
+}
+
+/* A selected character plays one example, then holds the result. */
+.abilityDemo{font:700 12px/1.2 Rubik,system-ui}
+.abilityDemo small{font-weight:750}
+.abilityDemo :is(.demoRoll,.demoFlip,.demoPick,.demoResult){
+ display:flex;align-items:center;justify-content:center;gap:3px
+}
+.abilityDemo>div{height:42px;margin-top:3px}
+.abilityDemo .dieFace{display:block;width:26px;height:26px;background:var(--sun);border:2px solid var(--ink);border-radius:7px;box-shadow:0 2px var(--ink);flex:none}
+.abilityDemo .demoPick .dieFace{background:white;width:20px;height:20px;border-radius:5px}
+.abilityDemo .demoPick .dieFace:nth-child(3){background:var(--sun)}
+.abilityDemo .demoFlip,.abilityDemo .demoFlip .demoResult{gap:7px}
+.abilityDemo .demoFlip .demoResult .dieFace{background:white}
+#ability .abilityDemo .rollBonus{font:800 12px/1.2 Rubik,system-ui;padding:3px;border-radius:6px}
+.abilityDemo .rollArrow{font-size:13px;color:var(--ink)}
+.abilityDemo .moveValue{font-size:19px}
+.abilityDemo .demoTrack{display:grid;grid-auto-columns:1fr;gap:3px}
+.demoSpace,.demoPiece{grid-row:1}
+.demoSpace{background:#fffdf4;box-shadow:0 2px var(--ink);border-radius:6px}
+.demoPiece{width:19px;justify-self:center;align-self:end;margin-bottom:2px}
+.demoPiece.caster{align-self:start;margin:1px 0 0}
+.demoPiece svg{width:100%;display:block}
+:where(html:not(.reduceMotion)) .abilityDemo .pipCycle>g{animation-duration:var(--spin)}
+:where(html:not(.reduceMotion)) .abilityDemo .pipCycle{animation:dieReveal .2s var(--spin) ease-out backwards}
+:where(html:not(.reduceMotion)) .abilityDemo .demoResult{animation:demoReveal .16s var(--spin) ease-out backwards}
+:where(html:not(.reduceMotion)) .demoPick .dieFace:nth-child(3){animation:demoChoice .65s ease-out}
+@keyframes demoReveal{from{opacity:0;transform:translateX(-3px)}}
+@keyframes demoChoice{0%,45%{background:white}70%{transform:translateY(-3px)}}
+.abilityDemo .wideTotal,.abilityDemo .wideTotal .demoResult{gap:2px}
+.abilityDemo .wideTotal .moveValue{font-size:16px}
+.abilityDemo .wideTotal .dieFace{width:23px;height:23px}
+.demoTrack{position:relative}
+.demoDirection{position:absolute;top:1px;left:50%;transform:translateX(-50%);font:900 16px/1 system-ui;color:#24594a}
+.demoTrack[data-steps="1"] .demoDirection{left:75%}
+
+.lockOccupied .picks .pick:disabled:has(.ownerBadge){opacity:1;cursor:default;background:#e2e6df}
+.lockOccupied .pick:disabled:has(.ownerBadge)>svg{filter:grayscale(.65);opacity:.7}
+.lockOccupied .pick:disabled:has(.ownerBadge)>:is(b,small){color:#475850}
+#lobbyPlayers summary{color:var(--ink);font-weight:750;padding:10px}
+#lobbyPlayers .seats{margin:0}
+
+.botList{height:min(222px,95dvh - 150px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.botList:empty{display:grid;place-items:center;color:var(--muted)}
+.botList:empty:before{content:'No bots yet.'}
+
+.alignedMenus .pickerFields :is(.modes,.identity){max-width:none}
+.alignedMenus .pickerFields .gameSettingsButton:not([hidden]){
+ width:100%;padding-inline-start:0;background:transparent;border:0;border-radius:0;
+ border-bottom:1px solid #cad6cb;box-shadow:none
+}
+.alignedMenus .pickerFields .gameSettingsButton:after{color:#10685a}
+.alignedMenus .pickerFields .gameSettingsButton:hover{background:#e7e8dc}
+.alignedMenus .pickerFields :is(.gameSettingsButton,.identity label),.alignedMenus .characterHeading h2{
+ font:700 16px/1.25 Rubik,system-ui;letter-spacing:0
+}
+.alignedMenus #preferences :is(h2,button,summary){font-family:inherit;letter-spacing:0}
+.alignedMenus #preferences :is(label,#newsButton,#leaveGame,#advancedSettings summary):not([hidden]){
+ display:flex;align-items:center;justify-content:space-between;width:100%;min-height:52px;
+ padding:0;margin:0;font:600 16px/1.25 Rubik,system-ui;text-align:left
+}
+.alignedMenus #preferences .switch{margin:0}
+.alignedMenus #preferences h2{font-weight:700}
+.alignedMenus #preferences #newsButton span,.alignedMenus #preferences #advancedSettings summary:after{
+ width:44px;text-align:center;font:600 26px/1 Rubik,system-ui
+}
+@media(max-width:360px),(max-height:540px){
+ .alignedMenus .pickerFields :is(.gameSettingsButton,.identity label),.alignedMenus .characterHeading h2{font-size:14px}
 }

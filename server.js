@@ -14,6 +14,7 @@ const playable=playableIds(featureEnabled)
 const template=readFileSync(__dirname+'/index.html','utf8')
 const characterGrid=featureEnabled('character-grid',environment)
 const supportsBotSelection=r=>characterGrid&&r.members.every(m=>m.bot||m.characterGrid)
+const simpleSlow=featureEnabled('simple-slow',environment)
 const singleOnly=featureEnabled('single-race-only',environment)
 const newsEnabled=featureEnabled('whats-new',environment)
 const served=newsEnabled?template:template
@@ -186,7 +187,7 @@ function begin(r){
  }else r.order.push(r.order.shift())
  r.game=new Race(r.order,Math.random,(msg,info={})=>{
   r.frames.push({msg,actor:r.game.current.id,puddles:[...r.game.puddles],players:structuredClone(r.game.standings()),...info})
- },roomItems(r),r.board,r.format==='laps')
+ },roomItems(r),r.board,r.format==='laps',r.simpleSlow)
  publishPicks(r)
  r.frames=[];r.itemBatch=null;r.playback=new Playback();r.choice=null;r.busy=false;r.seq++
  r.roundId=r.seq;r.nextRoundAt=0
@@ -320,10 +321,11 @@ function enter(ws,a){
  const name=escapeName(a.name)
  if(a.type!=='resume'&&(!name||Array.from(a.name.trim()).length>24||!playable.includes(a.character)))return error(ws,(characterGrid?'Enter your nickname and choose a character.':'Enter your nickname and choose a racer.'))
  let r=rooms.get(a.code)
+ if((a.simpleSlow===true)!==(r?.simpleSlow??simpleSlow))return error(ws,'Refresh Mad Dash to use the same race rules as this room.')
  if(a.type==='create'){
   if(rooms.size>=500)return error(ws,'Room limit reached. Try again later.')
   const format=singleOnly?'single':['laps','gauntlet'].includes(a.format)?a.format:a.laps===true?'laps':'single'
-  r={code:newCode(),members:[],seq:0,format,
+  r={code:newCode(),members:[],seq:0,format,simpleSlow,
    get limit(){return this.format==='gauntlet'?ROUNDS:1},board:cleanBoard(a.board,format==='laps'),items:itemRules(a.items)}
   rooms.set(r.code,r)
  }

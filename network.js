@@ -36,7 +36,7 @@ function soloMembers(){
  return [{character:picked,name:'You'},...soloCharacters.map((character,id)=>({id,character,name:'Bot '+(id+1),bot:true}))]
 }
 function characterCard(id,action){
- return `<button type=button class=pick style="--tone:${racers[id][1]}" data-character="${id}" onclick="${action}">${face({id})}<b>${racers[id][0]}</b><small>${abilities[id]}</small></button>`
+ return `<button type=button class=pick ${lockOccupied?'aria-description="'+skillSummary(id)+'"':''} style="--tone:${racers[id][1]}" data-character="${id}" onclick="${action}">${face({id})}<b>${racers[id][0]}</b><small>${abilities[id]}</small></button>`
 }
 function ownerBadge(button,label,kind){
  button.querySelector('.ownerBadge')?.remove()
@@ -46,29 +46,39 @@ function ownerBadge(button,label,kind){
  badge.textContent=label
  button.append(badge)
 }
+function botCountLabel(count){
+ if(featureEnabled('bot-count-badge'))return `Bots <span class=botCountBadge>${count}</span>`
+ return 'Bots · '+count+(simpleActions?'':' ›')
+}
+const lockOccupied=characterGrid&&featureEnabled('lock-occupied-characters')
+if(lockOccupied)document.documentElement.classList.add('lockOccupied')
 function refreshOwners(){
  if(!characterGrid||!$('botCountButton'))return
  const solo=modeId===0
  $('botCountButton').hidden=!solo
- $('botCountButton').textContent='Bots · '+soloCharacters.length+' ›'
+ $('botCountButton').innerHTML=botCountLabel(soloCharacters.length)
  const members=solo?soloMembers():[{character:picked,name:'You'}]
  for(const button of $('modal').querySelectorAll('.picks .pick')){
   const id=+button.dataset.character,m=members.find(q=>q.character===id)
   ownerBadge(button,m?.name,m?.bot?'bot':'mine')
-  const status=button.disabled?'Taken':m?.bot?m.name+' · Change character':m?.name
+  if(lockOccupied&&solo)button.disabled=!!m?.bot
+  const status=lockOccupied&&m?.bot?m.name:button.disabled?'Taken':m?.bot?m.name+' · Change character':m?.name
   button.setAttribute('aria-label',[racers[id][0],abilities[id],status].filter(Boolean).join(' · '))
  }
 }
 function selectCharacter(id){
  const bot=soloCharacters.indexOf(id)
- if(characterGrid&&modeId===0&&bot!==-1)return openBots(bot)
+ if(characterGrid&&modeId===0&&bot!==-1){
+  if(!lockOccupied)openBots(bot)
+  return
+ }
  choose(id)
  tapFeedback()
  playEffect('select',.2)
 }
 function lobbyCharacters(members,mine){
  const bots=members.filter(m=>m.bot)
- const header=`<div class=characterHeading><h2>Pick your character</h2>${mine?`<button class=botCountButton onclick="openBots()">Bots · ${bots.length} ›</button>`:''}</div>`
+ const header=`<div class=characterHeading><h2>Pick your character</h2>${mine?`<button class=botCountButton onclick="openBots()">${botCountLabel(bots.length)}</button>`:''}</div>`
  return header+'<div class="seats picks lobbyCharacters">'+playable.map(id=>characterCard(id,`pickLobbyCharacter(${id})`)).join('')+'</div>'
 }
 function markLobbyCharacters(){
@@ -85,28 +95,44 @@ function markLobbyCharacters(){
   const status=m.bot?'Bot':!m.online?'Away':m.id===online.host?'Host':''
   if(status&&!m.bot)button.querySelector('.ownerBadge').textContent=label+' · '+status
   button.title=[label,status,racers[m.character][0]].filter(Boolean).join(' · ')
-  button.disabled=!self&&online.host!==online.id
+  button.disabled=!self&&(lockOccupied||online.host!==online.id)
  }
 }
 function pickLobbyCharacter(id){
  if(!online?.characterGrid||online.roundId!==undefined)return
  const m=online.members.find(q=>q.character===id)
  if(m&&m.id!==online.id){
-  if(online.host!==online.id)return
+  if(lockOccupied||online.host!==online.id)return
   return m.bot?openBots(m.id):removePlayer(m.id)
  }
  editProfile()
  $('repick').value=id
 }
-function openBots(botId){
+const returnToParent=featureEnabled('return-to-parent')
+function finishBotEditor(){
+ const panel=$('profile')
+ if(panel.querySelector('.botEditor[data-from-list]'))openBots()
+ else panel.close()
+}
+const keepBotList=featureEnabled('keep-bot-list')
+function openBots(botId,fromList=false){
  if(!characterGrid||(online?(!online.characterGrid||online.host!==online.id||online.roundId!==undefined):modeId!==0))return
  const members=online?online.members:soloMembers()
  const bots=members.filter(m=>m.bot)
  const current=bots.find(m=>m.id===botId)
  const panel=$('profile')
- panel.innerHTML=`<div class=botEditor><div class=bar><h2>${current?'Choose for '+current.name:'Bots'}</h2><button class=plain onclick="$('profile').close()">Done</button></div>
+ const rows=current?'':bots.map(m=>`<button class=botRow onclick="openBots(${m.id},true)">${face({id:m.character})}<b>${m.name}<small>${racers[m.character][0]}</small></b>›</button>`).join('')
+ function updateList(list){
+  const added=bots.length>list.childElementCount
+  list.innerHTML=rows
+  panel.querySelector('.primary').disabled=members.length>=maxPlayers
+  if(added)list.scrollTop=list.scrollHeight
+ }
+ const list=panel.querySelector('.botList')
+ if(!current&&panel.open&&list)return updateList(list)
+ panel.innerHTML=`<div class=botEditor ${current&&fromList&&returnToParent?'data-from-list':''}><div class=bar><h2>${current?'Choose for '+current.name:'Bots'}</h2><button class=plain onclick="finishBotEditor()">Done</button></div>
  ${current?'<div class="picks botChoices">'+playable.map(id=>characterCard(id,`setBotCharacter(${current.id},${id})`)).join('')+'</div>':
- bots.map(m=>`<button class=botRow onclick="openBots(${m.id})">${face({id:m.character})}<b>${m.name}<small>${racers[m.character][0]}</small></b>›</button>`).join('')}
+ keepBotList?'<div class=botList></div>':rows}
  ${current?`<button class="plain removeOpponent" onclick="removeOpponent(${current.id})" ${!online&&bots.length===1?'disabled':''}>Remove ${current.name}</button>`:
  `<button class=primary onclick="addOpponent()" ${members.length>=maxPlayers?'disabled':''}>+ Add bot</button>`}
  </div>`
@@ -120,8 +146,13 @@ function openBots(botId){
   }
  }
  panel.setAttribute('aria-label',current?'Choose a character for '+current.name:'Bots')
+ panel.oncancel=panel.querySelector('.botEditor[data-from-list]')?e=>{
+  e.preventDefault()
+  finishBotEditor()
+ }:null
  panel.onclose=()=>panel.removeAttribute('aria-label')
  if(!panel.open)panel.showModal()
+ if(keepBotList&&!current)updateList(panel.querySelector('.botList'))
  panel.scrollTop=0
  panel.querySelector('.plain').focus({preventScroll:true})
 }
@@ -143,7 +174,12 @@ function changeOpponent(action,id,character){
   refreshOwners()
   updateOptions()
  }
- $('profile').close()
+ if(keepBotList&&action==='addBot'){
+  // Online lists refresh when the host receives the updated lobby.
+  if(!online)openBots()
+  return
+ }
+ finishBotEditor()
 }
 function addOpponent(){changeOpponent('addBot')}
 function removeOpponent(id){changeOpponent('removeBot',id)}
@@ -277,7 +313,7 @@ function saveItems(rules){
  }
 }
 function itemChoices(rules){
- const effects={...itemEffects,Bubble:bubbleDescription(online?.board??selectedBoard),'Catch up':'+5 tiles for the bottom three','Honey':items.Honey,'Cleanse':'Only drawn while Slowed'}
+ const effects={...itemEffects,Bubble:bubbleDescription(online?.board??selectedBoard),'Catch up':shortCatchUp?itemEffects['Catch up']:'+5 tiles for the bottom three','Honey':items.Honey,'Cleanse':'Only drawn while Slowed'}
  return `<div class=bar><small id=enabledCount aria-live=polite></small><button class=plain id=selectAll>Select all</button></div>
  <div class=itemOptions>${itemNames.map(name=>`<label>${itemIcon(name)}<span><b>${effectText(name)}</b><small>${effectText(effects[name])}</small></span><input type=checkbox role=switch class=switch value="${name}" ${rules.enabled&&rules.selected.includes(name)?'checked':''}></label>`).join('')}</div>`
 }
@@ -327,18 +363,21 @@ function openGameSettings(){
  <div id=trackPanel data-format="${online?.format??selectedFormat}">
  ${!characterGrid&&!online&&modeId===0?botControls:''}
  ${online||topSettings?modePicker(online?.format??selectedFormat):''}
- <div class="bar trackHeading"><h3 id=trackHeading>Track</h3><button class=plain id=editTrack>Edit track <span aria-hidden=true>›</span></button></div>
+ <div class="bar trackHeading"><h3 id=trackHeading>Track</h3><button class=plain id=editTrack>Edit track${simpleActions?'':' <span aria-hidden=true>›</span>'}</button></div>
  <div id=trackChoices role=radiogroup aria-labelledby=trackHeading>
  ${choice('Classic','+2','Move ahead, slide back and dodge mud.')}
  ${choice('Snakes &amp; Ladders',ladder,'Climb ladders and slide down snakes.')}
  ${choice('Custom','✎','Play on your saved track.')}
  </div>
  <label class=itemToggle><span>Items<small id=itemHint></small></span><input class=switch id=enableItems type=checkbox role=switch aria-label="Enable items" aria-describedby=itemHint></label>
- <button id=chooseItems>Choose items <span id=itemCount></span><span aria-hidden=true>›</span></button></div>
+ <button id=chooseItems>Choose items <span id=itemCount></span>${simpleActions?'':'<span aria-hidden=true>›</span>'}</button></div>
  <div id=itemsPanel hidden>${itemChoices(rules)}</div>`
  if(!characterGrid&&!online&&modeId===0)changeBots(0)
  panel.onclose=()=>{if(!panel.open)panel.replaceChildren()}
- $('doneSettings').onclick=()=>panel.close()
+ $('doneSettings').onclick=()=>{
+  if(returnToParent&&!$('itemsPanel').hidden)showItemList(false)
+  else panel.close()
+ }
  $('backSettings').onclick=()=>showItemList(false)
  $('chooseItems').onclick=()=>showItemList(true)
  panel.oncancel=e=>{
@@ -454,8 +493,10 @@ function refreshPicks(reset=false){
 $('modal').addEventListener('close',()=>{if(!$('modal').open)stopPicks()})
 function mode(id){
  modeId=id
- if(characterGrid&&id===0&&soloCharacters.includes(picked))choose(picked)
  refreshPicks(true)
+ if(characterGrid&&id===0&&soloCharacters.includes(picked)){
+  choose(lockOccupied?playable.find(i=>!soloCharacters.includes(i)):picked)
+ }
  document.querySelectorAll('.modes button').forEach((b,i)=>b.setAttribute('aria-pressed',i===id))
  $('code').parentElement.hidden=id!==2
  $('optional').hidden=id!==0
@@ -470,7 +511,7 @@ function mode(id){
   if(id!==2)renderItemOptions($('createRules'),createItems)
   changeBots(0)
  }
- $('launch').textContent=['Start race →','Create room →','Join room →'][id]
+ $('launch').textContent=['Start race','Create room','Join room'][id]+actionArrow
  $('problem').textContent=''
 }
 function stored(key){
@@ -491,7 +532,7 @@ function forgetRoom(code){
 function configurePicker(){
  const lastRoom=stored('lastRoom')
  if(!inviteCode()&&/^[BCDFGHJKLMNPQRSTVWXYZ]{4}$/.test(lastRoom)&&stored('seat-'+lastRoom)){
-  $('modes').insertAdjacentHTML('afterend',`<a class=plain href="/r/${lastRoom}${debugQuery}">Rejoin ${lastRoom} →</a>`)
+  $('modes').insertAdjacentHTML('afterend',`<a class=plain href="/r/${lastRoom}${debugQuery}">Rejoin ${lastRoom}${actionArrow}</a>`)
  }
  $('modes').innerHTML=location.protocol==='file:'?'<a href="http://localhost:4173/">Open multiplayer</a>':['Solo','Create room','Join room'].map((label,i)=>`<button onclick="mode(${i})">${label}</button>`).join('')
  $('nick').value=nickname
@@ -503,7 +544,7 @@ function configurePicker(){
  }
  for(const input of [$('nick'),$('code')])input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('launch').click()}
  mode(inviteCode()?2:0)
- choose(who)
+ choose(lockOccupied&&modeId===0&&soloCharacters.includes(who)?picked:who)
  $('launch').onclick=()=>{
   const name=$('nick').value.trim(),code=$('code').value
   if(modeId&&!name){$('problem').textContent='Enter a nickname.';$('nick').focus();return}
@@ -679,7 +720,7 @@ function connect(request){
  const timeout=setTimeout(()=>{if(!room.connected)socket.close()},7000)
  socket.onopen=async()=>{
   const build=bundledIOS?await iosBuild:undefined
-  if(online?.socket===socket)transmit({...request,...clientProtocol,characterGrid,key:stored('playerKey'),iosBuild:build})
+  if(online?.socket===socket)transmit({...request,...clientProtocol,characterGrid,simpleSlow,key:stored('playerKey'),iosBuild:build})
  }
  function closed(unavailable){
   stopOutageNotice(room)
@@ -902,8 +943,9 @@ function showLobby({members,host,format,items:rules,board,seq,characterGrid:supp
  const editor=$('profile').querySelector('.botEditor')
  if(editor&&$('profile').open){
   if(!mine||!online.characterGrid)$('profile').close()
-  else openBots(Number(editor.dataset.bot))
+  else openBots(Number(editor.dataset.bot),editor.hasAttribute('data-from-list'))
  }
+ const playersOpen=$('lobbyPlayers')?.open
  const expanded=$('options')?.open&&$('modal').classList.contains('lobby')
  const scroll=$('modal').classList.contains('lobby')?$('modal').scrollTop:0
  const previous={
@@ -919,7 +961,8 @@ function showLobby({members,host,format,items:rules,board,seq,characterGrid:supp
   const action=m.id===online.id?'<button class=plain onclick="editProfile()">Edit</button>':mine?`<button class=plain onclick="removePlayer(${m.id})">Remove</button>`:''
   return `<small>${status}</small>${action}`
  }
- popup(`<div class=bar><div class=brand><i></i>Mad Dash</div><div class=pickerHelp>${settingsButton()}<button class=plain onclick="confirmLeave()">Leave</button></div></div>
+ const guests=lockOccupied&&online.characterGrid&&mine?members.filter(m=>!m.bot&&m.id!==online.id):[]
+ popup(`<div class=bar><div class=brand><i></i>Mad Dash</div><div class=pickerHelp>${settingsButton()}${simpleActions?helpButton('How to play','rules'):''}<button class=plain onclick="confirmLeave()">Leave</button></div></div>
  <div class=roomSummary>
   <div><small>Room code</small><h2>${online.code}</h2></div>
   <div class=roomCount><b>${members.length}/${maxPlayers} ${characterCopy('racers')}</b><small>${formatLabels[format]}</small></div>
@@ -929,6 +972,9 @@ function showLobby({members,host,format,items:rules,board,seq,characterGrid:supp
  <div class=roomLayout><div class=roomRoster>
  ${online.characterGrid?lobbyCharacters(members,mine):`<div class=seats>${members.map(m=>`<div>${face(m)}<b>${m.name}${m.id===online.id?' · You':''}<small>${racers[m.character][0]} · ${abilities[m.character]}</small></b>${seatAction(m)}</div>`).join('')}</div>`}
  ${mine?`<div class=roomTools>
+  ${guests.length?`<details id=lobbyPlayers ${playersOpen?'open':''}><summary>Players</summary>
+   <div class=seats>${guests.map(m=>`<div>${face(m)}<b>${m.name}<small>${racers[m.character][0]}</small></b>${seatAction(m)}</div>`).join('')}</div>
+  </details>`:''}
   ${!online.characterGrid&&members.length<maxPlayers?'<button id=addRoomBot>+ Add bot</button>':''}
   ${settingsPopup?gameSettingsButton(true):`<details class=options id=options><summary>Game settings</summary>
    ${modePicker(format)}<div id=lobbyBoard></div><div id=lobbyRules></div>
@@ -943,8 +989,8 @@ function showLobby({members,host,format,items:rules,board,seq,characterGrid:supp
   <div id=roomItems hidden></div>
   <div id=roomHint role=status></div>
  </section></div>
- <button class=plain onclick="rules()">How to play</button>
- ${mine?(enough?'<div class=launchBar><button class=primary id=startRoom>Start race →</button></div>':'<p class=waiting>Invite a friend or add a bot to start.</p>'):''}`)
+ ${simpleActions?'':'<button class=plain onclick="rules()">How to play</button>'}
+ ${mine?(enough?'<div class=launchBar><button class=primary id=startRoom>Start race'+actionArrow+'</button></div>':'<p class=waiting>Invite a friend or add a bot to start.</p>'):''}`)
  $('modal').className='lobby'
  if(online.characterGrid)markLobbyCharacters()
  if(!mine){$('levelEditor').close();$('itemSettings').close()}
@@ -1058,6 +1104,7 @@ function removePlayer(id){
  }
 }
 function editProfile(){
+ $('profile').oncancel=null
  const mine=member(online.id),lobby=online.roundId===undefined
  $('profile').innerHTML=`<form id=profileForm><h2>Edit player</h2>
  <label>Nickname<input required id=rename autocomplete=nickname value="${mine.name}"></label>
@@ -1073,7 +1120,7 @@ function editProfile(){
   transmit({type:'profile',name,character:lobby?+$('repick').value:undefined})
   nickname=name;remember('nickname',name)
   $('profile').close()
-  if(!lobby)closeDialog()
+  if(!lobby&&!returnToParent)closeDialog()
  }
  $('profile').showModal()
 }
@@ -1083,6 +1130,10 @@ function presenceChanged(data){
  if(online.roundId===undefined)return
  for(const list of [game.players,frame?.players,...series.rounds.map(r=>r.rows)]){
   for(const p of list||[])p.name=member(p.id)?.name??p.name
+ }
+ if(returnToParent&&$('modal').open&&$('modal').classList.contains('racerDetails')){
+  const p=player(Number($('playerEffects').dataset.racer))
+  if(p)$('modal').querySelector('.racerHeading>div').innerHTML=characterName(p)
  }
  if(oldHost!==data.host){
   $('debugButton').hidden=!canDebug()

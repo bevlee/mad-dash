@@ -55,12 +55,10 @@
  64%{transform:translateY(100%)}
  84%,100%{transform:translateY(0)}
 }
-@media(prefers-reduced-motion:no-preference){
- .pipCycle>g{animation:changePips .85s steps(1,end) both}
- .skillScene .pipCycle>g{animation:changePips 1s steps(1,end) both}
- .sampleMath:has(.pipCycle)>:is(i,b){animation:showTotal 1s steps(1,end) both}
- @keyframes showTotal{0%{opacity:0}84%,100%{opacity:1}}
-}
+:where(html:not(.reduceMotion)) .pipCycle>g{animation:changePips .85s steps(1,end) both}
+:where(html:not(.reduceMotion)) .skillScene .pipCycle>g{animation:changePips 1s steps(1,end) both}
+:where(html:not(.reduceMotion)) .sampleMath:has(.pipCycle)>:is(i,b){animation:showTotal 1s steps(1,end) both}
+@keyframes showTotal{0%{opacity:0}84%,100%{opacity:1}}
 #cue .badge{background:#193932;color:#fff;border-radius:15px;display:flex;align-items:center;gap:10px;padding:7px 16px;font-size:15px;min-height:44px}
 #cue .badge svg{width:38px;flex:none}
 #cue .badge small{color:#ffe36b}
@@ -74,12 +72,10 @@
 @media(max-height:670px) and (max-width:790px){
  #cue>.die{width:50px;height:50px}
 }
-@media(prefers-reduced-motion:no-preference){
- #cue .die.revealed{animation:dieReveal .2s ease-out}
- @keyframes dieReveal{from{transform:scale(.65)}to{transform:scale(1)}}
- .skillScene .pipCycle{animation:previewDieSize 1s ease-out}
- @keyframes previewDieSize{0%,84%{transform:scale(.72)}100%{transform:scale(1)}}
-}
+:where(html:not(.reduceMotion)) #cue .die.revealed{animation:dieReveal .2s ease-out}
+@keyframes dieReveal{from{transform:scale(.65)}to{transform:scale(1)}}
+:where(html:not(.reduceMotion)) .skillScene .pipCycle{animation:previewDieSize 1s ease-out}
+@keyframes previewDieSize{0%,84%{transform:scale(.72)}100%{transform:scale(1)}}
 
 /* The cyan ring identifies the player. Gold brackets identify a target. */
 #focus{display:flex;align-items:center;gap:9px;min-height:46px;margin-top:9px;padding:5px 11px;background:#113b36;border-radius:12px;font-size:14px;font-weight:700}
@@ -166,9 +162,7 @@
 .pack:has(.slowedHalo):has(>:nth-child(4)){row-gap:16px}
 .tile:has(.slowedHalo) strong{font-size:14px;line-height:1}
 @media(max-width:790px){.slowedSymbol{width:19px}.piece:only-child .slowedHalo{width:26px}}
-@media(prefers-reduced-motion:no-preference){
- @keyframes slowedSpin{0%{transform:rotate(-360deg) scale(1.45)}100%{transform:rotate(0) scale(1)}}
-}
+@keyframes slowedSpin{0%{transform:rotate(-360deg) scale(1.45)}100%{transform:rotate(0) scale(1)}}
  @keyframes wobble{25%{transform:rotate(-9deg)}75%{transform:rotate(9deg)}}
 .track:has(.vortex){clip-path:inset(-12px)}
 .vortex i{top:21%;background:linear-gradient(transparent 0%,#fff09d 20%,#fff 100%);box-shadow:0 0 3px #982473}
@@ -253,14 +247,12 @@ button.doubleBadge:hover,button.doubleBadge[aria-expanded=true]{outline:2px soli
  transform:translateX(-50%);border:7px solid transparent;border-top:9px solid #542483;
  filter:drop-shadow(0 2px #36134e)
 }
-@media(prefers-reduced-motion:no-preference){
- .abilityCallout{animation:abilityRise .48s ease-out both}
- @keyframes abilityRise{
-  0%{transform:translateY(var(--rise)) scale(.25);opacity:0}
-  26%{opacity:1}
-  72%{transform:translateY(-2px) scale(1.07)}
-  100%{transform:none}
- }
+:where(html:not(.reduceMotion)) .abilityCallout{animation:abilityRise .48s ease-out both}
+@keyframes abilityRise{
+ 0%{transform:translateY(var(--rise)) scale(.25);opacity:0}
+ 26%{opacity:1}
+ 72%{transform:translateY(-2px) scale(1.07)}
+ 100%{transform:none}
 }
 @media(max-width:520px){
  #track .tile:has(.piece:nth-child(3)) .pack{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:0}
@@ -1075,7 +1067,7 @@ body:has(#modal:is(.picker,.lobby)[open]) main{visibility:hidden}
  .picker .launchBar{padding:4px 0 9px}
  .picker #launch{padding:9px}
  .picker .pick svg{width:34px}
- .signal{height:58px}
+ .signal{height:auto;min-height:74px}
  .tile{height:78px}
  .controls .steadyMoves button{min-height:44px;padding:3px}
  .controls .steadyMoves small{font-size:11px}
@@ -1294,14 +1286,12 @@ button.skillWhen:is(:hover,:focus-visible,[aria-expanded=true]){background:#cff1
  100%{left:var(--to);opacity:0}
 }
 @keyframes previewSting{0%,55%,100%{opacity:0}62%,94%{opacity:1}}
-@media(prefers-reduced-motion:no-preference){
- .miniToken.travelling{animation:previewHop 3s ease-in-out infinite}
- .miniSting{animation:previewSting 3s linear infinite}
- .miniSting svg{animation:miniSwirl 3s ease-out infinite}
- .miniRoad.sting>div:nth-child(2){animation:miniDazed 3s linear infinite}
- .miniTrail{animation:miniTrail 3s linear infinite}
- .miniRoad.pull .travelling{animation-name:miniPull}
-}
+:where(html:not(.reduceMotion)) .miniToken.travelling{animation:previewHop 3s ease-in-out infinite}
+:where(html:not(.reduceMotion)) .miniSting{animation:previewSting 3s linear infinite}
+:where(html:not(.reduceMotion)) .miniSting svg{animation:miniSwirl 3s ease-out infinite}
+:where(html:not(.reduceMotion)) .miniRoad.sting>div:nth-child(2){animation:miniDazed 3s linear infinite}
+:where(html:not(.reduceMotion)) .miniTrail{animation:miniTrail 3s linear infinite}
+:where(html:not(.reduceMotion)) .miniRoad.pull .travelling{animation-name:miniPull}
 @media(max-width:480px){
  .picker #ability{font-size:13px;gap:8px}
  .skillScene{width:106px}
@@ -1769,7 +1759,7 @@ header>.bar{flex:none;margin-left:auto}
 .trackHeading{margin:7px 0 3px}
 .trackHeading h3,.itemToggle{font-size:18px;font-weight:750;margin:0}
 #editTrack{display:flex;align-items:center;gap:6px;color:#10685a;padding:8px 0 8px 8px;min-height:44px}
-#editTrack span,#chooseItems span:last-child{font-size:23px;line-height:1}
+#editTrack span,#chooseItems span[aria-hidden]{font-size:23px;line-height:1}
 #trackChoices{display:grid;gap:8px}
 #trackChoices label:not([hidden]),#chooseItems,.itemToggle{display:flex;align-items:center;gap:11px;cursor:pointer}
 #trackChoices label,#chooseItems{border:2px solid #d6dfd6;border-radius:15px;background:#fffef8;padding:11px;text-align:left;font-size:15px}
@@ -1900,6 +1890,143 @@ html:has(#modal.scrollRacers[open]),body:has(#modal.scrollRacers[open]){overflow
  .ownerBadge{font-size:10px}
 }
 
+/* Reserve the roll strip above the track, including the Details touch target. */
+.clearRoll .signal{height:auto;min-height:64px;padding-block:4px;grid-template-columns:minmax(0,1fr)}
+.clearRoll #cue{min-height:0}
+.clearRoll .rollReadout{gap:clamp(6px,2vw,16px)}
+.clearRoll button.rollPlayer{padding:2px 5px;gap:0}
+.clearRoll .rollPlayer svg{width:28px}
+.clearRoll .rollPlayer span{padding:0}
+.clearRoll button.rollTotal{display:flex;align-items:center;gap:9px;min-height:44px;border:1px solid #82a99b;border-radius:13px;padding:2px 9px 4px}
+.clearRoll .rollTotal .moveValue{font-size:32px}
+.clearRoll .rollLabel{display:grid;justify-items:center;gap:3px;line-height:1.1}
+.clearRoll .rollBonus{display:inline-block;border-radius:8px;background:#efe4ff;color:#572884;padding:3px 6px;font:800 13px/1.1 Rubik,system-ui;white-space:nowrap;letter-spacing:0}
+.clearRoll #cue>.rollBonus{position:absolute;left:calc(50% + 43px)}
+.clearRoll .rollAction:has(.rollLabel){gap:4px;padding:4px}
+@container(max-width:380px){
+ .clearRoll .rollReadout{gap:5px}
+ .clearRoll .rollReadout .rollBonus{padding-inline:4px}
+ .clearRoll button.rollTotal{padding-inline:6px;gap:6px}
+ .clearRoll .rollTotal .moveValue{font-size:27px}
+ .clearRoll .rollAction .rollBonus{padding-inline:4px;font-size:12px}
+}
+.clearRoll .rollAction:has(.rollLabel .turnTimer:not([hidden])) .randomDie{display:none}
+.clearRoll .sideAction .rollAction:has(.turnTimer:not([hidden])) .rollLabel{display:grid;grid-template-columns:auto auto;align-items:center;column-gap:5px}
+.clearRoll .sideAction .rollAction:has(.turnTimer:not([hidden])) .rollLabel small:first-of-type{display:block}
+.clearRoll .rollLabel .turnTimer{font-size:0}
+.clearRoll .rollLabel #timer{font-size:13px}
+.clearRoll .rollLabel .rollBonus{grid-column:1/-1}
+@media(min-width:791px){
+ .clearRoll .signal{min-height:70px}
+}
+
+.simpleActions button.rollTotal{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:4px 6px;border:0;box-shadow:none}
+.simpleActions .rollTotal svg{flex:none;color:#38685e}
+.simpleActions button.rollPlayer{display:flex;align-items:center;gap:5px;min-height:44px;max-width:34%;padding:4px 6px;background:transparent;border:0;box-shadow:none}
+.simpleActions .rollPlayer svg{flex:none}
+.simpleActions .rollPlayer span{min-width:0}
+.simpleActions .rollReadout button:is(:hover,:focus-visible){background:#dcf2e8}
+.simpleActions #editTrack{background:#e1eade;border-radius:11px;padding-inline:12px}
+
+/* Give the 14 available characters two equal rows on wide pickers. */
+@media(min-width:791px) and (min-height:541px){
+ .fitCharacters .picker>.picks{grid-template-columns:repeat(7,minmax(0,1fr))}
+ .fitCharacters .picker>.picks>.pick{grid-column:auto}
+}
+.fitCharacters .picks>.pick{container-type:inline-size}
+.fitCharacters .pick>b{white-space:nowrap;font-family:Rubik,system-ui;font-weight:750;font-size:min(1em,21cqw)}
+
+.botCountButton:not([hidden]):has(.botCountBadge){
+ display:inline-flex;align-items:center;gap:7px;min-height:40px;
+ padding:6px 8px 6px 12px;font:700 14px/1.1 Rubik,system-ui
+}
+.botCountBadge{
+ display:grid;place-items:center;width:23px;height:23px;border-radius:50%;
+ background:#183a34;color:white;font-weight:750;font-variant-numeric:tabular-nums
+}
+
+/* Use the game's pressed and selected states instead of the browser tap flash. */
+.touchControls{-webkit-tap-highlight-color:transparent}
+.touchControls :is(button,summary,[role=button],label:has(.switch,input[type=radio])){
+ -webkit-user-select:none;user-select:none;-webkit-touch-callout:none
+}
+.touchControls a:where(:not(.plain,.primary)){color:#10685a;font-weight:700}
+.touchControls :is(input,select){caret-color:var(--ink);accent-color:#146451}
+.touchControls :is(input:not([type=checkbox],[type=radio]),select):focus{border-color:#146451;box-shadow:0 0 0 1px #146451}
+:where(.touchControls) :focus-visible{outline-color:#10685a}
+:where(.touchFocus) :focus-visible{outline:none}
+@media(hover:none){
+ .touchControls :is(button,summary):hover:not(:active){filter:none}
+}
+
+/* A selected character plays one example, then holds the result. */
+.abilityDemo{font:700 12px/1.2 Rubik,system-ui}
+.abilityDemo small{font-weight:750}
+.abilityDemo :is(.demoRoll,.demoFlip,.demoPick,.demoResult){
+ display:flex;align-items:center;justify-content:center;gap:3px
+}
+.abilityDemo>div{height:42px;margin-top:3px}
+.abilityDemo .dieFace{display:block;width:26px;height:26px;background:var(--sun);border:2px solid var(--ink);border-radius:7px;box-shadow:0 2px var(--ink);flex:none}
+.abilityDemo .demoPick .dieFace{background:white;width:20px;height:20px;border-radius:5px}
+.abilityDemo .demoPick .dieFace:nth-child(3){background:var(--sun)}
+.abilityDemo .demoFlip,.abilityDemo .demoFlip .demoResult{gap:7px}
+.abilityDemo .demoFlip .demoResult .dieFace{background:white}
+#ability .abilityDemo .rollBonus{font:800 12px/1.2 Rubik,system-ui;padding:3px;border-radius:6px}
+.abilityDemo .rollArrow{font-size:13px;color:var(--ink)}
+.abilityDemo .moveValue{font-size:19px}
+.abilityDemo .demoTrack{display:grid;grid-auto-columns:1fr;gap:3px}
+.demoSpace,.demoPiece{grid-row:1}
+.demoSpace{background:#fffdf4;box-shadow:0 2px var(--ink);border-radius:6px}
+.demoPiece{width:19px;justify-self:center;align-self:end;margin-bottom:2px}
+.demoPiece.caster{align-self:start;margin:1px 0 0}
+.demoPiece svg{width:100%;display:block}
+:where(html:not(.reduceMotion)) .abilityDemo .pipCycle>g{animation-duration:var(--spin)}
+:where(html:not(.reduceMotion)) .abilityDemo .pipCycle{animation:dieReveal .2s var(--spin) ease-out backwards}
+:where(html:not(.reduceMotion)) .abilityDemo .demoResult{animation:demoReveal .16s var(--spin) ease-out backwards}
+:where(html:not(.reduceMotion)) .demoPick .dieFace:nth-child(3){animation:demoChoice .65s ease-out}
+@keyframes demoReveal{from{opacity:0;transform:translateX(-3px)}}
+@keyframes demoChoice{0%,45%{background:white}70%{transform:translateY(-3px)}}
+.abilityDemo .wideTotal,.abilityDemo .wideTotal .demoResult{gap:2px}
+.abilityDemo .wideTotal .moveValue{font-size:16px}
+.abilityDemo .wideTotal .dieFace{width:23px;height:23px}
+.demoTrack{position:relative}
+.demoDirection{position:absolute;top:1px;left:50%;transform:translateX(-50%);font:900 16px/1 system-ui;color:#24594a}
+.demoTrack[data-steps="1"] .demoDirection{left:75%}
+
+.lockOccupied .picks .pick:disabled:has(.ownerBadge){opacity:1;cursor:default;background:#e2e6df}
+.lockOccupied .pick:disabled:has(.ownerBadge)>svg{filter:grayscale(.65);opacity:.7}
+.lockOccupied .pick:disabled:has(.ownerBadge)>:is(b,small){color:#475850}
+#lobbyPlayers summary{color:var(--ink);font-weight:750;padding:10px}
+#lobbyPlayers .seats{margin:0}
+
+.botList{height:min(222px,95dvh - 150px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.botList:empty{display:grid;place-items:center;color:var(--muted)}
+.botList:empty:before{content:'No bots yet.'}
+
+.alignedMenus .pickerFields :is(.modes,.identity){max-width:none}
+.alignedMenus .pickerFields .gameSettingsButton:not([hidden]){
+ width:100%;padding-inline-start:0;background:transparent;border:0;border-radius:0;
+ border-bottom:1px solid #cad6cb;box-shadow:none
+}
+.alignedMenus .pickerFields .gameSettingsButton:after{color:#10685a}
+.alignedMenus .pickerFields .gameSettingsButton:hover{background:#e7e8dc}
+.alignedMenus .pickerFields :is(.gameSettingsButton,.identity label),.alignedMenus .characterHeading h2{
+ font:700 16px/1.25 Rubik,system-ui;letter-spacing:0
+}
+.alignedMenus #preferences :is(h2,button,summary){font-family:inherit;letter-spacing:0}
+.alignedMenus #preferences :is(label,#newsButton,#leaveGame,#advancedSettings summary):not([hidden]){
+ display:flex;align-items:center;justify-content:space-between;width:100%;min-height:52px;
+ padding:0;margin:0;font:600 16px/1.25 Rubik,system-ui;text-align:left
+}
+.alignedMenus #preferences .switch{margin:0}
+.alignedMenus #preferences h2{font-weight:700}
+.alignedMenus #preferences #newsButton span,.alignedMenus #preferences #advancedSettings summary:after{
+ width:44px;text-align:center;font:600 26px/1 Rubik,system-ui
+}
+@media(max-width:360px),(max-height:540px){
+ .alignedMenus .pickerFields :is(.gameSettingsButton,.identity label),.alignedMenus .characterHeading h2{font-size:14px}
+}
+
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <radialGradient id="bubbleGlass" cx="45%" cy="40%" r="60%">
@@ -1948,12 +2075,12 @@ html:has(#modal.scrollRacers[open]),body:has(#modal.scrollRacers[open]){overflow
  <label>Music<input type=checkbox class=switch role=switch id=prefMusic onchange="toggleMusic()"></label>
  <label>Sound effects<input type=checkbox class=switch role=switch id=prefSound onchange="toggleChime()"></label>
  <label id=hapticRow hidden>Haptic feedback<input type=checkbox class=switch role=switch id=prefHaptic onchange="remember('haptics',this.checked?'on':'off');tapFeedback()"></label>
- <label>Reduce motion<input type=checkbox class=switch role=switch id=prefMotion onchange="remember('reduceMotion',this.checked?'on':'off');applyMotion()"></label>
+ <label>Reduce motion<input type=checkbox class=switch role=switch id=prefMotion onchange="remember('reduceMotion',this.checked?'on':'off');applyMotion(this.checked)"></label>
  <small id=systemMotion hidden>Reduced motion is on in your device settings.</small>
  <!-- NEWS_START --><button id=newsButton hidden class=plain onclick="openNews()" aria-haspopup="dialog">What’s New <span aria-hidden="true">›</span></button><!-- NEWS_END -->
  <button id=leaveGame hidden class=plain aria-haspopup=dialog onclick="confirmLeave(true)">Leave game</button>
  <button class=primary onclick="$('preferences').close()">Done</button>
- <footer><b id=gameVersion>v1.1.0-dev · Honey & Slow · e2056315</b><span id=platformInfo></span>
+ <footer><b id=gameVersion>v1.1.0-dev · Honey & Slow · 60407dd7</b><span id=platformInfo></span>
  <details><summary>Connection details</summary><div id=protocolInfo></div><div id=roomFeatures></div></details></footer>
 </dialog>
 <!-- NEWS_START -->
@@ -2238,7 +2365,8 @@ class Race{
   this.#affected(actor,target,true)
   actor.stats.hits++
  }
- constructor(ids,random=Math.random,emit=()=>{},rules,board,laps=false){
+ constructor(ids,random=Math.random,emit=()=>{},rules,board,laps=false,simpleSlow=false){
+  this.simpleSlow=simpleSlow
   this.laps=laps===true
   this.finish=this.laps?40:finishTile
   this.board=cleanBoard(board,this.laps)
@@ -2325,7 +2453,7 @@ class Race{
    this.#trigger(chain)
    const owners=new Set(this.#puddleOwners.get(space))
    this.#puddleOwners.delete(space)
-   const penalty=p.slowed+honey
+   const penalty=this.simpleSlow?mudPenalty:p.slowed+honey
    for(const owner of owners)this.#creditSlowed(owner,p,penalty)
    const source=owners.size===1?[...owners][0].id:undefined
    yield* this.slowedSteps(p,honey===1?'Honey':'Honey ×'+honey,source,penalty)
@@ -2350,9 +2478,9 @@ class Race{
    return
   }
   if(t==='mud'||t<0)p.stats.badTiles++
-  if(t==='mud'&&!p.muddy){
+  if(t==='mud'&&!p.muddy&&!(this.simpleSlow&&honey)){
    this.#trigger(chain)
-   const penalty=p.slowed+mudPenalty
+   const penalty=this.simpleSlow?mudPenalty:p.slowed+mudPenalty
    this.#creditSlowed(chain.owner,p,penalty)
    if(!p.bubble)p.muddy=true
    yield* this.slowedSteps(p,'Tile '+tileNumber(space,this.laps)+' · Mud',undefined,penalty)
@@ -2414,11 +2542,13 @@ class Race{
   }
  }
  applySlowed(p,amount=attackPenalty){
+  if(this.simpleSlow)amount=mudPenalty
   if(p.slowed<amount)p.stats.dizzyHits++
   p.slowed=Math.max(p.slowed,amount)
  }
  slowed(p,source){return finishSteps(this.slowedSteps(p,source,undefined,source==='Honey'?p.slowed+1:attackPenalty))}
  *slowedSteps(p,source,sourceId,amount=attackPenalty){
+  if(this.simpleSlow&&p.slowed)return
   if(p.bubble)return yield* this.popSteps(p)
   this.applySlowed(p,amount)
   yield this.emit(p.name+' is slowed',{kind:'slowed',source,sourceId,targets:[p.id]})
@@ -2449,6 +2579,10 @@ class Race{
   yield this.emit(p.name+' drops Honey',{...info,kind:'honey'})
   if(this.over)return
   const space=this.space(to)
+  if(this.simpleSlow&&this.puddles.includes(space)){
+   yield this.emit('Honey is already here.',{...info,kind:'puddle',from:origin,count:1})
+   return
+  }
   this.puddles.push(space)
   const owners=this.#puddleOwners.get(space)??[]
   owners.push(p)
@@ -2528,7 +2662,10 @@ class Race{
   while(x>0&&x<this.finish&&!seen.has(x)){
    seen.add(x)
    const t=this.tile(x)
-   slowed+=honeyCount(this.puddles,this.space(x))+(t==='mud'?mudPenalty:0)
+   const honey=honeyCount(this.puddles,this.space(x))
+   if(this.simpleSlow){
+    if(honey||t==='mud')slowed=mudPenalty
+   }else slowed+=honey+(t==='mud'?mudPenalty:0)
    if(t?.to!==undefined)x+=t.to-this.space(x)
    else if(typeof t==='number')x=Math.max(0,Math.min(this.finish,x+t))
    else break
@@ -2585,7 +2722,8 @@ class Race{
   if(p.place||this.over)return
   yield* this.moveSteps(p,d)
   if(!p.place&&!this.over){
-   if(p.character===12){
+   const sting=this.simpleSlow&&p.character===12
+   if(p.character===12&&!sting){
     const rivals=this.active().filter(q=>q!==p&&this.space(q.x)===this.space(p.x)&&q.slowed<attackPenalty)
     if(rivals.length)yield this.emit('Others on your tile move 3 fewer tiles next turn.',{kind:'skill',id:p.id,title:abilities[p.character],targets:rivals.map(q=>q.id)})
     for(const q of rivals){
@@ -2594,11 +2732,11 @@ class Race{
      yield* this.slowedSteps(q,'Sting',p.id)
     }
    }
-   if((p.character===0&&hasAbility(0))||p.character===10){
-    const stampede=p.character===10,distance=stampede?2:1
-    const canPush=q=>q!==p&&!q.place&&q.x>0&&(!stampede||(q.x>p.x&&q.x<=p.x+2))
+   if((p.character===0&&hasAbility(0))||p.character===10||sting){
+    const stampede=p.character===10,distance=stampede||sting?2:1
+    const canPush=q=>q!==p&&!q.place&&q.x>0&&(sting?this.space(q.x)===this.space(p.x):!stampede||(q.x>p.x&&q.x<=p.x+2))
     const rivals=this.players.filter(canPush)
-    if(rivals.length)yield this.emit(stampede?'Push players 1–2 tiles ahead of you back 2 tiles.':'Push other players back 1 tile.',{kind:'skill',id:p.id,title:abilities[p.character],targets:rivals.map(q=>q.id)})
+    if(rivals.length)yield this.emit(sting?'Push everyone else on your tile back 2 tiles.':stampede?'Push players 1–2 tiles ahead of you back 2 tiles.':'Push other players back 1 tile.',{kind:'skill',id:p.id,title:abilities[p.character],targets:rivals.map(q=>q.id)})
     for(const q of rivals){
      if(this.over||!canPush(q))continue
      if(!q.grounded)yield this.emit('',{kind:'push',distance,targets:[q.id]})
@@ -2804,6 +2942,7 @@ const sideRoll=featureEnabled('side-roll')
 if(sideRoll)document.documentElement.classList.add('sideRoll')
 const playable=playableIds(featureEnabled)
 const characterGrid=featureEnabled('character-grid')
+if(featureEnabled('single-line-characters'))document.documentElement.classList.add('fitCharacters')
 function characterCopy(text){
  return characterGrid?text.replace(/\bracer(s?)\b/gi,(word,suffix)=>(word[0]==='R'?'Character':'character')+suffix):text
 }
@@ -2858,14 +2997,18 @@ function skillSummary(id){
 }
 // Each vignette shows a single legal example, independent of race state.
 function skillPreview(id){
+ if(featureEnabled('live-ability-previews')){
+  const demo=abilityExample(id)
+  if(demo)return `<div class="skillScene abilityDemo" style="--spin:${stepDuration({kind:'spin'})}ms" aria-hidden=true>${demo}</div>`
+ }
  const example=(label,before,after)=>`<div class=sampleMath><small>${label}</small><div>${before}<i>→</i><b>${after}</b></div></div>`
  const die=(n,total,label='Roll')=>example(label,rollingDie(n,id===14?4:6),movementNumber(total))
  // Show only the first interaction. Each tile has two reserved portrait positions.
  const lane=(label,layout)=>{
   const token=(who,from,to,marker='')=>`<div class="miniToken ${from===to?'':'travelling'}" style="--from:${from}%;--to:${to}%">${from===to?'':`<i class="miniTrail ${to<from?'leftward':''}"></i>`}${face({id:who})}${marker}</div>`
   const leap=layout==='leap',sting=layout==='sting'
-  const actor=leap?token(id,36,75):sting?token(id,25,64):token(id,14,14)
-  const other=leap?token(1,14,14):sting?token(1,86,86,'<i class=miniSting>'+slowedHalo()+'</i>'):token(1,75,36)
+  const actor=layout==='knockback'?token(id,86,86):leap?token(id,36,75):sting?token(id,25,64):token(id,14,14)
+  const other=layout==='knockback'?token(1,64,25):leap?token(1,14,14):sting?token(1,86,86,'<i class=miniSting>'+slowedHalo()+'</i>'):token(1,75,36)
   return `<div class=miniLane><small>${label}</small><div class="miniRoad ${layout}"><div></div><div></div>${other}${actor}</div></div>`
  }
  let scene
@@ -2883,7 +3026,7 @@ function skillPreview(id){
   case 9: scene=die(2,5,'Low roll');break
   case 10: scene=lane('Push back','push');break
   case 11: scene=die(3,5,'3 tiles behind');break
-  case 12: scene=lane('Slowed −3','sting');break
+  case 12: scene=simpleSlow?lane('Push back 2','knockback'):lane('Slowed −3','sting');break
   case 13: scene=die(6,10,'First roll · +4');break
   case 14: scene=die(2,4,'Turn 3 · +2');break
   case 15: scene=die(5,8,'High roll');break
@@ -2892,10 +3035,66 @@ function skillPreview(id){
  return `<div class="skillScene" aria-hidden=true>${scene}</div>`
 }
 
+// Use a private example turn so the preview follows the same bonus rules as a race.
+function rollExample(id,n,label){
+ const sides=rollSides({character:id})
+ const example=new Race([id,5],()=>(n-.5)/sides)
+ example.players[1].x=3
+ if(id===14)example.current.turnMoves=2
+ const total=example.roll()
+ return `<small>${label}</small><div class="demoRoll${total>=10?' wideTotal':''}">${rollingDie(n,sides)}<div class=demoResult>
+  ${rollBadge(signedMove(example.current.rollSkill))}<i class=rollArrow>→</i>${movementNumber(total)}</div></div>`
+}
+function movementExample(id){
+ const leap=id===5,steps=leap?1:2
+ // Elephant pushes a target from two spaces ahead onto its own tile. Sting starts on a shared tile.
+ const actorTile=id===12?2:0
+ const portrait=(who,tile,moving)=>`<div class="demoPiece ${moving?'mover':'caster'}" style="grid-column:${tile+1}">${face({id:who})}</div>`
+ return `<small>${leap?'Leap 1 tile':'Push back 2'}</small>
+  <div class=demoTrack data-steps="${steps}">
+   <i class=demoDirection>${leap?'→':'←'}</i>
+   ${Array.from({length:steps+1},(_,i)=>`<div class=demoSpace style="grid-column:${i+1}"></div>`).join('')}
+   ${portrait(leap?1:id,actorTile,false)}${portrait(leap?id:1,leap?1:0,true)}
+  </div>`
+}
+function abilityExample(id){
+ if(id===5||id===10||id===12&&simpleSlow)return movementExample(id)
+ if(id===2)return `<small>Pick a move</small><div class=demoPick>${[1,2,3,4].map(dieFace).join('')}</div>`
+ if(id===3)return `<small>Keep or flip</small><div class=demoFlip>${rollingDie(2)}<div class=demoResult>or ${dieFace(5)}</div></div>`
+ const rolls={
+  1:[3,'Roll'],7:[4,'Even roll'],8:[3,'Alone'],9:[2,'Low roll'],11:[3,'3 tiles behind'],
+  13:[6,'First roll'],14:[2,'Turn 3'],15:[5,'High roll'],16:[3,'Odd roll']
+ }
+ return rolls[id]?rollExample(id,...rolls[id]):''
+}
+function animateAbility(ability){
+ const track=ability.querySelector('.demoTrack')
+ if(!track)return
+ const mover=track.querySelector('.mover svg')
+ for(const animation of track.getAnimations({subtree:true}))animation.cancel()
+ if(reducedMotion())return
+ const steps=Number(track.dataset.steps)
+ const spaces=track.querySelectorAll('.demoSpace')
+ const stride=spaces[1].getBoundingClientRect().left-spaces[0].getBoundingClientRect().left
+ const beat=stepDuration({kind:'hop',end:false})
+ const duration=beat*(steps-1)+hopDuration
+ const frames=[],dx=steps===1?-stride:stride,delay=450
+ for(let i=0;i<steps;i++){
+  const destination=spaces[steps===1?1:steps-1-i]
+  destination.animate([{outline:'0px solid transparent'},{outline:'2px solid #ffe662',offset:.8},{outline:'1px solid #ffe662'}],
+   {delay:delay+i*beat,duration:hopDuration})
+  for(const frame of hopFrames(dx,0,13,1,.45)){
+   frames.push({offset:(i*beat+frame.offset*hopDuration)/duration,
+    transform:`translateX(${dx*(steps-1-i)}px) ${frame.transform}`})
+  }
+ }
+ mover.animate(frames,{duration,delay,fill:'backwards'})
+}
+
 function choose(id){
  const picks=$('modal').querySelectorAll('.pick')
  const index=playable.indexOf(id)
- if(index<0||picks[index]?.disabled)return
+ if(index<0||picks[index]?.disabled||lockOccupied&&modeId===0&&soloCharacters.includes(id))return
  $('pickNotice').textContent=''
  picks.forEach((el,i)=>el.setAttribute('aria-pressed',String(i===index)))
  const ability=$('ability')
@@ -2903,8 +3102,9 @@ function choose(id){
  ability.innerHTML=`${skillPreview(id)}<div class=skillCopy>
   <div><b>${abilities[id]}</b> ${timingKeyword(id)}</div>
   <span>${effectText(racers[id][2])}</span></div>`
+ animateAbility(ability)
  picked=id
- if(characterGrid&&modeId===0&&soloCharacters.includes(id)){
+ if(!lockOccupied&&characterGrid&&modeId===0&&soloCharacters.includes(id)){
   soloCharacters[soloCharacters.indexOf(id)]=playable.find(i=>i!==id&&!soloCharacters.includes(i))
  }
  refreshOwners()
@@ -2912,8 +3112,22 @@ function choose(id){
 const lapGoal='First to complete <b>2 laps</b> wins.'
 const raceGoal=`First to reach <b>tile ${tileNumber(finishTile)}</b> wins.`
 const gauntletGoal=`Race to <b>tile ${tileNumber(finishTile)}</b>. Earn the most points across <b>${ROUNDS} rounds</b>.`
+if(featureEnabled('menu-alignment'))document.documentElement.classList.add('alignedMenus')
 if(featureEnabled('no-underlines'))document.documentElement.classList.add('noUnderlines')
+const simpleActions=featureEnabled('simple-actions')
+const actionArrow=simpleActions?'':' →'
+if(simpleActions)document.documentElement.classList.add('simpleActions')
 const iconMenu=featureEnabled('icon-menu')
+if(featureEnabled('touch-controls')){
+ const root=document.documentElement
+ root.classList.add('touchControls')
+ // Dialogs often focus a button programmatically after a tap.
+ root.classList.toggle('touchFocus',matchMedia('(pointer: coarse)').matches)
+ document.addEventListener('pointerdown',e=>root.classList.toggle('touchFocus',e.pointerType!=='mouse'),true)
+ document.addEventListener('keydown',e=>{
+  if(e.key==='Tab'||e.key.startsWith('Arrow'))root.classList.remove('touchFocus')
+ },true)
+}
 const alignedGuide=featureEnabled('aligned-guide')
 if(alignedGuide)document.documentElement.classList.add('alignedGuide')
 function helpButton(label,action){
@@ -2963,9 +3177,15 @@ function slowKeyword(label){
  return `<strong class="slowedTerm" tabindex="0" role="button" aria-label="${label}" aria-controls="effectHelp" aria-expanded="false">${label}</strong>`
 }
 const slowedTerm=slowKeyword('Slowed')
-const mudHelp='Move 2 fewer tiles next turn. Mud stays here.'
-function honeyHelp(n){return 'Move '+n+' fewer '+(n===1?'tile':'tiles')+' next turn. Landing clears all Honey here.'}
-function slowedHelp(){return 'Move fewer tiles on your next turn, after bonuses. You always move at least 1 tile.'}
+const simpleSlow=featureEnabled('simple-slow')
+const slowDescription='Slowed · −'+mudPenalty+' tiles next turn.'
+if(simpleSlow){
+ items.Honey='Drop Honey 1 tile behind you. The next player to land there is Slowed (−2 tiles next turn). One puddle per tile.'
+ racers[12][2]='Push everyone else on your tile back 2 tiles.'
+}
+const mudHelp=simpleSlow?slowDescription+' Mud stays here.':'Move 2 fewer tiles next turn. Mud stays here.'
+function honeyHelp(n){return simpleSlow?slowDescription+' Landing clears the Honey.':'Move '+n+' fewer '+(n===1?'tile':'tiles')+' next turn. Landing clears all Honey here.'}
+function slowedHelp(){return simpleSlow?'Move 2 fewer tiles next turn, but always at least 1. Mud and Honey don’t stack.':'Move fewer tiles on your next turn, after bonuses. You always move at least 1 tile.'}
 function effectText(text){return text.replaceAll('Slowed',slowedTerm)}
 function guideRow(icon,title,copy){
  return `<div class=guideRow>${icon}<div>${title?`<b>${title}</b>`:''}<p>${copy}</p></div></div>`
@@ -2985,7 +3205,7 @@ function browseItems(){
   : 'Pass or land on a gift in either direction to collect one item. Use it on any turn.'
  function description(name){
   if(concise&&name==='Grounded')return characterCopy('Other racers can’t move you until your next turn.')
-  if(concise&&name==='Honey')return 'Drop Honey 1 tile behind you. Whoever lands there moves 1 fewer tile next turn. Honey stacks.'
+  if(concise&&!simpleSlow&&name==='Honey')return 'Drop Honey 1 tile behind you. Whoever lands there moves 1 fewer tile next turn. Honey stacks.'
   return itemDescription(name,selected,modeId===2?{}:selectedBoard)
  }
  const disabled=n=>modeId!==2&&(!createItems.enabled||!createItems.selected.includes(n))
@@ -3023,6 +3243,13 @@ function explainRaceModes(){
  $('guideTitle').focus({preventScroll:true})
  guide.scrollTop=0
 }
+$('guide').addEventListener('cancel',e=>{
+ const skip=$('tourSkip')
+ if(skip?.hasAttribute('data-from-help')){
+  e.preventDefault()
+  skip.click()
+ }
+})
 function rules(tour=false,fromHelp=false){
  const tutorialLabel=featureEnabled('tutorial-label')?'Tutorial':'Quick tour'
  const guide=$('guide')
@@ -3095,9 +3322,10 @@ function rules(tour=false,fromHelp=false){
     <button class=plain id=tourSkip>Skip</button></div>
     ${steps[i]}
     <div class=tourActions>${i?'<button id=tourBack>Back</button>':''}
-    <button class=primary id=tourNext>${last?'Got it':'Next →'}</button></div></div>`
+    <button class=primary id=tourNext>${last?'Got it':'Next'+actionArrow}</button></div></div>`
    if(i)$('tourBack').onclick=()=>showStep(i-1)
    $('tourSkip').onclick=finishTutorial
+   if(fromHelp&&returnToParent)$('tourSkip').dataset.fromHelp=''
    $('tourNext').onclick=last?finishTutorial:()=>showStep(i+1)
    if(!guide.open)guide.showModal()
    $('guideTitle').focus({preventScroll:true})
@@ -3117,7 +3345,7 @@ function rules(tour=false,fromHelp=false){
  ${!unknown&&Object.values(board).includes('mud')?guideRow(tile('mud',mudIcon),'Mud',effectText(mudHelp)):''}`
  const otherAbilities=playable.filter(id=>id!==character).map(hero).join('')
  guide.innerHTML=`<div class=guideHead><div class=bar><h2 id=guideTitle tabindex=-1>How to play</h2><button class=plain aria-label="Close how to play" onclick="$('guide').close()">Close</button></div><div id=guideClock role=status></div></div>
- <button class=quickTour onclick="rules(true,true)">${tutorialLabel} →</button>
+ <button class=quickTour onclick="rules(true,true)">${tutorialLabel}${actionArrow}</button>
  ${topic(numberedFromOne?finishIcon:tile('check',laps?20:finishTile),'Win the game',laps?'Cross the line twice to win. Tile 20 leads to tile 1. Moving back across the line can cost you a lap.':unknown&&!singleOnly?'The host chooses Single Race, Gauntlet or Laps.':!gauntlet?'First to reach the finish wins.':'Finish higher to earn more points. Whoever has the most points after 3 rounds wins.')}
  ${topic(face(racer),alignedGuide||accordions?'On your turn':racers[character][0]+' · Your turn',action+(helpLayout?'':' If you wait 10 seconds, the game rolls for you.')+(character===3?' You have 10 seconds to decide. If you don’t choose, you keep the roll.':''))}
  ${accordions?section('When you land',landing):'<h3>When you land</h3>'+landing}
@@ -3162,13 +3390,17 @@ function updateGuideClock(){
  if(clock&&clock.textContent!==text)clock.textContent=text
 }
 
+function characterName(p){
+ const character=racers[p.character][0]
+ return `<h2>${p.name}</h2>${p.name===character?'':'<small>'+character+'</small>'}`
+}
 function inspect(id,fromTile=false){
  const action=!online?'':id===me.id?'<button class=plain onclick="editProfile()">Edit name</button>':
   online.host===online.id&&!member(id)?.bot?`<button class=plain onclick="removePlayer(${id})">Give seat to bot</button>`:''
  const p=player(id)
- const [character,,description]=racers[p.character]
+ const description=racers[p.character][2]
  popup(`<button class="plain closeRacer" aria-label="${characterCopy('Close racer details')}" onclick="closeDialog()">×</button>
- <div id=inspectClock role=status></div><div class=racerHeading>${face(p)}<div><h2>${p.name}</h2>${p.name===character?'':'<small>'+character+'</small>'}</div></div>
+ <div id=inspectClock role=status></div><div class=racerHeading>${face(p)}<div>${characterName(p)}</div></div>
  <h3 class=effectHeading>Ability</h3>
  <b class=skillTitle>${abilities[p.character]}</b> ${timingKeyword(p.character)}
  <p class=skillDescription>${effectText(description)}</p>
@@ -3275,7 +3507,7 @@ function applyDebug(command,item){
 }
 // The bundled iOS page has a local custom origin. Web and LAN games stay same-host.
 const bundledIOS=location.protocol==='capacitor:'
-const clientProtocol={"protocol":"1-54ecc675d177ad38","features":["Honey","Reroll"]}
+const clientProtocol={"protocol":"1-c44e312ae77ce757","features":["Honey","Reroll"]}
 const raceHost=location.hostname==='dev.maddash.bevsoft.com'?'dev.race.bevsoft.com':'race.bevsoft.com'
 const socketOrigin=bundledIOS?'wss://'+raceHost:(location.protocol==='https:'?'wss://':'ws://')+location.host
 const inviteOrigin=bundledIOS?'https://'+raceHost:location.origin
@@ -3311,7 +3543,7 @@ function soloMembers(){
  return [{character:picked,name:'You'},...soloCharacters.map((character,id)=>({id,character,name:'Bot '+(id+1),bot:true}))]
 }
 function characterCard(id,action){
- return `<button type=button class=pick style="--tone:${racers[id][1]}" data-character="${id}" onclick="${action}">${face({id})}<b>${racers[id][0]}</b><small>${abilities[id]}</small></button>`
+ return `<button type=button class=pick ${lockOccupied?'aria-description="'+skillSummary(id)+'"':''} style="--tone:${racers[id][1]}" data-character="${id}" onclick="${action}">${face({id})}<b>${racers[id][0]}</b><small>${abilities[id]}</small></button>`
 }
 function ownerBadge(button,label,kind){
  button.querySelector('.ownerBadge')?.remove()
@@ -3321,29 +3553,39 @@ function ownerBadge(button,label,kind){
  badge.textContent=label
  button.append(badge)
 }
+function botCountLabel(count){
+ if(featureEnabled('bot-count-badge'))return `Bots <span class=botCountBadge>${count}</span>`
+ return 'Bots · '+count+(simpleActions?'':' ›')
+}
+const lockOccupied=characterGrid&&featureEnabled('lock-occupied-characters')
+if(lockOccupied)document.documentElement.classList.add('lockOccupied')
 function refreshOwners(){
  if(!characterGrid||!$('botCountButton'))return
  const solo=modeId===0
  $('botCountButton').hidden=!solo
- $('botCountButton').textContent='Bots · '+soloCharacters.length+' ›'
+ $('botCountButton').innerHTML=botCountLabel(soloCharacters.length)
  const members=solo?soloMembers():[{character:picked,name:'You'}]
  for(const button of $('modal').querySelectorAll('.picks .pick')){
   const id=+button.dataset.character,m=members.find(q=>q.character===id)
   ownerBadge(button,m?.name,m?.bot?'bot':'mine')
-  const status=button.disabled?'Taken':m?.bot?m.name+' · Change character':m?.name
+  if(lockOccupied&&solo)button.disabled=!!m?.bot
+  const status=lockOccupied&&m?.bot?m.name:button.disabled?'Taken':m?.bot?m.name+' · Change character':m?.name
   button.setAttribute('aria-label',[racers[id][0],abilities[id],status].filter(Boolean).join(' · '))
  }
 }
 function selectCharacter(id){
  const bot=soloCharacters.indexOf(id)
- if(characterGrid&&modeId===0&&bot!==-1)return openBots(bot)
+ if(characterGrid&&modeId===0&&bot!==-1){
+  if(!lockOccupied)openBots(bot)
+  return
+ }
  choose(id)
  tapFeedback()
  playEffect('select',.2)
 }
 function lobbyCharacters(members,mine){
  const bots=members.filter(m=>m.bot)
- const header=`<div class=characterHeading><h2>Pick your character</h2>${mine?`<button class=botCountButton onclick="openBots()">Bots · ${bots.length} ›</button>`:''}</div>`
+ const header=`<div class=characterHeading><h2>Pick your character</h2>${mine?`<button class=botCountButton onclick="openBots()">${botCountLabel(bots.length)}</button>`:''}</div>`
  return header+'<div class="seats picks lobbyCharacters">'+playable.map(id=>characterCard(id,`pickLobbyCharacter(${id})`)).join('')+'</div>'
 }
 function markLobbyCharacters(){
@@ -3360,28 +3602,44 @@ function markLobbyCharacters(){
   const status=m.bot?'Bot':!m.online?'Away':m.id===online.host?'Host':''
   if(status&&!m.bot)button.querySelector('.ownerBadge').textContent=label+' · '+status
   button.title=[label,status,racers[m.character][0]].filter(Boolean).join(' · ')
-  button.disabled=!self&&online.host!==online.id
+  button.disabled=!self&&(lockOccupied||online.host!==online.id)
  }
 }
 function pickLobbyCharacter(id){
  if(!online?.characterGrid||online.roundId!==undefined)return
  const m=online.members.find(q=>q.character===id)
  if(m&&m.id!==online.id){
-  if(online.host!==online.id)return
+  if(lockOccupied||online.host!==online.id)return
   return m.bot?openBots(m.id):removePlayer(m.id)
  }
  editProfile()
  $('repick').value=id
 }
-function openBots(botId){
+const returnToParent=featureEnabled('return-to-parent')
+function finishBotEditor(){
+ const panel=$('profile')
+ if(panel.querySelector('.botEditor[data-from-list]'))openBots()
+ else panel.close()
+}
+const keepBotList=featureEnabled('keep-bot-list')
+function openBots(botId,fromList=false){
  if(!characterGrid||(online?(!online.characterGrid||online.host!==online.id||online.roundId!==undefined):modeId!==0))return
  const members=online?online.members:soloMembers()
  const bots=members.filter(m=>m.bot)
  const current=bots.find(m=>m.id===botId)
  const panel=$('profile')
- panel.innerHTML=`<div class=botEditor><div class=bar><h2>${current?'Choose for '+current.name:'Bots'}</h2><button class=plain onclick="$('profile').close()">Done</button></div>
+ const rows=current?'':bots.map(m=>`<button class=botRow onclick="openBots(${m.id},true)">${face({id:m.character})}<b>${m.name}<small>${racers[m.character][0]}</small></b>›</button>`).join('')
+ function updateList(list){
+  const added=bots.length>list.childElementCount
+  list.innerHTML=rows
+  panel.querySelector('.primary').disabled=members.length>=maxPlayers
+  if(added)list.scrollTop=list.scrollHeight
+ }
+ const list=panel.querySelector('.botList')
+ if(!current&&panel.open&&list)return updateList(list)
+ panel.innerHTML=`<div class=botEditor ${current&&fromList&&returnToParent?'data-from-list':''}><div class=bar><h2>${current?'Choose for '+current.name:'Bots'}</h2><button class=plain onclick="finishBotEditor()">Done</button></div>
  ${current?'<div class="picks botChoices">'+playable.map(id=>characterCard(id,`setBotCharacter(${current.id},${id})`)).join('')+'</div>':
- bots.map(m=>`<button class=botRow onclick="openBots(${m.id})">${face({id:m.character})}<b>${m.name}<small>${racers[m.character][0]}</small></b>›</button>`).join('')}
+ keepBotList?'<div class=botList></div>':rows}
  ${current?`<button class="plain removeOpponent" onclick="removeOpponent(${current.id})" ${!online&&bots.length===1?'disabled':''}>Remove ${current.name}</button>`:
  `<button class=primary onclick="addOpponent()" ${members.length>=maxPlayers?'disabled':''}>+ Add bot</button>`}
  </div>`
@@ -3395,8 +3653,13 @@ function openBots(botId){
   }
  }
  panel.setAttribute('aria-label',current?'Choose a character for '+current.name:'Bots')
+ panel.oncancel=panel.querySelector('.botEditor[data-from-list]')?e=>{
+  e.preventDefault()
+  finishBotEditor()
+ }:null
  panel.onclose=()=>panel.removeAttribute('aria-label')
  if(!panel.open)panel.showModal()
+ if(keepBotList&&!current)updateList(panel.querySelector('.botList'))
  panel.scrollTop=0
  panel.querySelector('.plain').focus({preventScroll:true})
 }
@@ -3418,7 +3681,12 @@ function changeOpponent(action,id,character){
   refreshOwners()
   updateOptions()
  }
- $('profile').close()
+ if(keepBotList&&action==='addBot'){
+  // Online lists refresh when the host receives the updated lobby.
+  if(!online)openBots()
+  return
+ }
+ finishBotEditor()
 }
 function addOpponent(){changeOpponent('addBot')}
 function removeOpponent(id){changeOpponent('removeBot',id)}
@@ -3552,7 +3820,7 @@ function saveItems(rules){
  }
 }
 function itemChoices(rules){
- const effects={...itemEffects,Bubble:bubbleDescription(online?.board??selectedBoard),'Catch up':'+5 tiles for the bottom three','Honey':items.Honey,'Cleanse':'Only drawn while Slowed'}
+ const effects={...itemEffects,Bubble:bubbleDescription(online?.board??selectedBoard),'Catch up':shortCatchUp?itemEffects['Catch up']:'+5 tiles for the bottom three','Honey':items.Honey,'Cleanse':'Only drawn while Slowed'}
  return `<div class=bar><small id=enabledCount aria-live=polite></small><button class=plain id=selectAll>Select all</button></div>
  <div class=itemOptions>${itemNames.map(name=>`<label>${itemIcon(name)}<span><b>${effectText(name)}</b><small>${effectText(effects[name])}</small></span><input type=checkbox role=switch class=switch value="${name}" ${rules.enabled&&rules.selected.includes(name)?'checked':''}></label>`).join('')}</div>`
 }
@@ -3602,18 +3870,21 @@ function openGameSettings(){
  <div id=trackPanel data-format="${online?.format??selectedFormat}">
  ${!characterGrid&&!online&&modeId===0?botControls:''}
  ${online||topSettings?modePicker(online?.format??selectedFormat):''}
- <div class="bar trackHeading"><h3 id=trackHeading>Track</h3><button class=plain id=editTrack>Edit track <span aria-hidden=true>›</span></button></div>
+ <div class="bar trackHeading"><h3 id=trackHeading>Track</h3><button class=plain id=editTrack>Edit track${simpleActions?'':' <span aria-hidden=true>›</span>'}</button></div>
  <div id=trackChoices role=radiogroup aria-labelledby=trackHeading>
  ${choice('Classic','+2','Move ahead, slide back and dodge mud.')}
  ${choice('Snakes &amp; Ladders',ladder,'Climb ladders and slide down snakes.')}
  ${choice('Custom','✎','Play on your saved track.')}
  </div>
  <label class=itemToggle><span>Items<small id=itemHint></small></span><input class=switch id=enableItems type=checkbox role=switch aria-label="Enable items" aria-describedby=itemHint></label>
- <button id=chooseItems>Choose items <span id=itemCount></span><span aria-hidden=true>›</span></button></div>
+ <button id=chooseItems>Choose items <span id=itemCount></span>${simpleActions?'':'<span aria-hidden=true>›</span>'}</button></div>
  <div id=itemsPanel hidden>${itemChoices(rules)}</div>`
  if(!characterGrid&&!online&&modeId===0)changeBots(0)
  panel.onclose=()=>{if(!panel.open)panel.replaceChildren()}
- $('doneSettings').onclick=()=>panel.close()
+ $('doneSettings').onclick=()=>{
+  if(returnToParent&&!$('itemsPanel').hidden)showItemList(false)
+  else panel.close()
+ }
  $('backSettings').onclick=()=>showItemList(false)
  $('chooseItems').onclick=()=>showItemList(true)
  panel.oncancel=e=>{
@@ -3729,8 +4000,10 @@ function refreshPicks(reset=false){
 $('modal').addEventListener('close',()=>{if(!$('modal').open)stopPicks()})
 function mode(id){
  modeId=id
- if(characterGrid&&id===0&&soloCharacters.includes(picked))choose(picked)
  refreshPicks(true)
+ if(characterGrid&&id===0&&soloCharacters.includes(picked)){
+  choose(lockOccupied?playable.find(i=>!soloCharacters.includes(i)):picked)
+ }
  document.querySelectorAll('.modes button').forEach((b,i)=>b.setAttribute('aria-pressed',i===id))
  $('code').parentElement.hidden=id!==2
  $('optional').hidden=id!==0
@@ -3745,7 +4018,7 @@ function mode(id){
   if(id!==2)renderItemOptions($('createRules'),createItems)
   changeBots(0)
  }
- $('launch').textContent=['Start race →','Create room →','Join room →'][id]
+ $('launch').textContent=['Start race','Create room','Join room'][id]+actionArrow
  $('problem').textContent=''
 }
 function stored(key){
@@ -3766,7 +4039,7 @@ function forgetRoom(code){
 function configurePicker(){
  const lastRoom=stored('lastRoom')
  if(!inviteCode()&&/^[BCDFGHJKLMNPQRSTVWXYZ]{4}$/.test(lastRoom)&&stored('seat-'+lastRoom)){
-  $('modes').insertAdjacentHTML('afterend',`<a class=plain href="/r/${lastRoom}${debugQuery}">Rejoin ${lastRoom} →</a>`)
+  $('modes').insertAdjacentHTML('afterend',`<a class=plain href="/r/${lastRoom}${debugQuery}">Rejoin ${lastRoom}${actionArrow}</a>`)
  }
  $('modes').innerHTML=location.protocol==='file:'?'<a href="http://localhost:4173/">Open multiplayer</a>':['Solo','Create room','Join room'].map((label,i)=>`<button onclick="mode(${i})">${label}</button>`).join('')
  $('nick').value=nickname
@@ -3778,7 +4051,7 @@ function configurePicker(){
  }
  for(const input of [$('nick'),$('code')])input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('launch').click()}
  mode(inviteCode()?2:0)
- choose(who)
+ choose(lockOccupied&&modeId===0&&soloCharacters.includes(who)?picked:who)
  $('launch').onclick=()=>{
   const name=$('nick').value.trim(),code=$('code').value
   if(modeId&&!name){$('problem').textContent='Enter a nickname.';$('nick').focus();return}
@@ -3954,7 +4227,7 @@ function connect(request){
  const timeout=setTimeout(()=>{if(!room.connected)socket.close()},7000)
  socket.onopen=async()=>{
   const build=bundledIOS?await iosBuild:undefined
-  if(online?.socket===socket)transmit({...request,...clientProtocol,characterGrid,key:stored('playerKey'),iosBuild:build})
+  if(online?.socket===socket)transmit({...request,...clientProtocol,characterGrid,simpleSlow,key:stored('playerKey'),iosBuild:build})
  }
  function closed(unavailable){
   stopOutageNotice(room)
@@ -4177,8 +4450,9 @@ function showLobby({members,host,format,items:rules,board,seq,characterGrid:supp
  const editor=$('profile').querySelector('.botEditor')
  if(editor&&$('profile').open){
   if(!mine||!online.characterGrid)$('profile').close()
-  else openBots(Number(editor.dataset.bot))
+  else openBots(Number(editor.dataset.bot),editor.hasAttribute('data-from-list'))
  }
+ const playersOpen=$('lobbyPlayers')?.open
  const expanded=$('options')?.open&&$('modal').classList.contains('lobby')
  const scroll=$('modal').classList.contains('lobby')?$('modal').scrollTop:0
  const previous={
@@ -4194,7 +4468,8 @@ function showLobby({members,host,format,items:rules,board,seq,characterGrid:supp
   const action=m.id===online.id?'<button class=plain onclick="editProfile()">Edit</button>':mine?`<button class=plain onclick="removePlayer(${m.id})">Remove</button>`:''
   return `<small>${status}</small>${action}`
  }
- popup(`<div class=bar><div class=brand><i></i>Mad Dash</div><div class=pickerHelp>${settingsButton()}<button class=plain onclick="confirmLeave()">Leave</button></div></div>
+ const guests=lockOccupied&&online.characterGrid&&mine?members.filter(m=>!m.bot&&m.id!==online.id):[]
+ popup(`<div class=bar><div class=brand><i></i>Mad Dash</div><div class=pickerHelp>${settingsButton()}${simpleActions?helpButton('How to play','rules'):''}<button class=plain onclick="confirmLeave()">Leave</button></div></div>
  <div class=roomSummary>
   <div><small>Room code</small><h2>${online.code}</h2></div>
   <div class=roomCount><b>${members.length}/${maxPlayers} ${characterCopy('racers')}</b><small>${formatLabels[format]}</small></div>
@@ -4204,6 +4479,9 @@ function showLobby({members,host,format,items:rules,board,seq,characterGrid:supp
  <div class=roomLayout><div class=roomRoster>
  ${online.characterGrid?lobbyCharacters(members,mine):`<div class=seats>${members.map(m=>`<div>${face(m)}<b>${m.name}${m.id===online.id?' · You':''}<small>${racers[m.character][0]} · ${abilities[m.character]}</small></b>${seatAction(m)}</div>`).join('')}</div>`}
  ${mine?`<div class=roomTools>
+  ${guests.length?`<details id=lobbyPlayers ${playersOpen?'open':''}><summary>Players</summary>
+   <div class=seats>${guests.map(m=>`<div>${face(m)}<b>${m.name}<small>${racers[m.character][0]}</small></b>${seatAction(m)}</div>`).join('')}</div>
+  </details>`:''}
   ${!online.characterGrid&&members.length<maxPlayers?'<button id=addRoomBot>+ Add bot</button>':''}
   ${settingsPopup?gameSettingsButton(true):`<details class=options id=options><summary>Game settings</summary>
    ${modePicker(format)}<div id=lobbyBoard></div><div id=lobbyRules></div>
@@ -4218,8 +4496,8 @@ function showLobby({members,host,format,items:rules,board,seq,characterGrid:supp
   <div id=roomItems hidden></div>
   <div id=roomHint role=status></div>
  </section></div>
- <button class=plain onclick="rules()">How to play</button>
- ${mine?(enough?'<div class=launchBar><button class=primary id=startRoom>Start race →</button></div>':'<p class=waiting>Invite a friend or add a bot to start.</p>'):''}`)
+ ${simpleActions?'':'<button class=plain onclick="rules()">How to play</button>'}
+ ${mine?(enough?'<div class=launchBar><button class=primary id=startRoom>Start race'+actionArrow+'</button></div>':'<p class=waiting>Invite a friend or add a bot to start.</p>'):''}`)
  $('modal').className='lobby'
  if(online.characterGrid)markLobbyCharacters()
  if(!mine){$('levelEditor').close();$('itemSettings').close()}
@@ -4333,6 +4611,7 @@ function removePlayer(id){
  }
 }
 function editProfile(){
+ $('profile').oncancel=null
  const mine=member(online.id),lobby=online.roundId===undefined
  $('profile').innerHTML=`<form id=profileForm><h2>Edit player</h2>
  <label>Nickname<input required id=rename autocomplete=nickname value="${mine.name}"></label>
@@ -4348,7 +4627,7 @@ function editProfile(){
   transmit({type:'profile',name,character:lobby?+$('repick').value:undefined})
   nickname=name;remember('nickname',name)
   $('profile').close()
-  if(!lobby)closeDialog()
+  if(!lobby&&!returnToParent)closeDialog()
  }
  $('profile').showModal()
 }
@@ -4358,6 +4637,10 @@ function presenceChanged(data){
  if(online.roundId===undefined)return
  for(const list of [game.players,frame?.players,...series.rounds.map(r=>r.rows)]){
   for(const p of list||[])p.name=member(p.id)?.name??p.name
+ }
+ if(returnToParent&&$('modal').open&&$('modal').classList.contains('racerDetails')){
+  const p=player(Number($('playerEffects').dataset.racer))
+  if(p)$('modal').querySelector('.racerHeading>div').innerHTML=characterName(p)
  }
  if(oldHost!==data.host){
   $('debugButton').hidden=!canDebug()
@@ -4638,7 +4921,8 @@ function rideLink(step,old){
  token.animate(keys,{duration:1240,delay:120,fill:'backwards'})
 }
 
-const itemEffects={Feather:'+1 tile',Backstep:'−1 tile',Reroll:items.Reroll,'Grounded':groupMovesRemoved?'Block pushes until your next turn':'Block pushes and pulls until your next turn','Boost':'+3 tiles','Power up':'+1 movement on your next 3 turns','Honey':'Drop Honey one tile behind you','Cleanse':'Clear Slowed','Catch up':'+5 tiles'}
+const shortCatchUp=featureEnabled('short-catch-up')
+const itemEffects={Feather:'+1 tile',Backstep:'−1 tile',Reroll:items.Reroll,'Grounded':groupMovesRemoved?'Block pushes until your next turn':'Block pushes and pulls until your next turn','Boost':'+3 tiles','Power up':'+1 movement on your next 3 turns','Honey':'Drop Honey one tile behind you','Cleanse':'Clear Slowed','Catch up':shortCatchUp?'+5 movement':'+5 tiles'}
 const signedMove=v=>(v>0?'+':'−')+Math.abs(v)
 function movementNumber(n){
  return `<i class="moveValue ${n<0?'backward':'forward'}">${signedMove(n)}</i>`
@@ -4658,6 +4942,7 @@ function bubbleDescription(board){
  return snake?'Block one Slowed hit or forced backward move, including a backward tile or snake.':items.Bubble
 }
 function itemSummary(item,p,format=changeText){
+ if(shortCatchUp&&item==='Catch up')return itemEffects[item]
  if(item==='Bubble')return bubbleDescription(game.board)
  if(itemMoves[item]){
   const distance=itemDistance(p,item)
@@ -4667,6 +4952,7 @@ function itemSummary(item,p,format=changeText){
  return itemEffects[item]
 }
 function itemDescription(item,p,board){
+ if(shortCatchUp&&item==='Catch up')return itemEffects[item]
  if(item==='Bubble')return bubbleDescription(board??game.board)
  if(item==='Power up')return itemSummary(item,p)+'.'
  if(itemMoves[item])return itemSummary(item,p)+'.'+(item==='Catch up'?' Only drawn in the bottom three.':'')
@@ -4702,23 +4988,26 @@ function revealItem(stage,chain){
  </div>`
 }
 
-const systemMotion=matchMedia('(prefers-reduced-motion: reduce)')
+const systemMotion=featureEnabled('independent-motion')?null:matchMedia('(prefers-reduced-motion: reduce)')
 function reducedMotion(){return document.documentElement.classList.contains('reduceMotion')}
-function applyMotion(){
- const reduce=systemMotion.matches||stored('reduceMotion')==='on'
+function applyMotion(preference=stored('reduceMotion')==='on'){
+ const forced=systemMotion?.matches??false
+ const reduce=forced||preference
  document.documentElement.classList.toggle('reduceMotion',reduce)
+ const ability=$('ability')
+ if(ability?.querySelector('.abilityDemo'))animateAbility(ability)
  $('prefMotion').checked=reduce
- $('prefMotion').disabled=systemMotion.matches
- $('systemMotion').hidden=!systemMotion.matches
+ $('prefMotion').disabled=forced
+ $('systemMotion').hidden=!forced
 }
 applyMotion()
-systemMotion.addEventListener('change',applyMotion)
+systemMotion?.addEventListener('change',()=>applyMotion())
 function settingsButton(){
  const button=$('settingsButton').cloneNode(true)
  button.removeAttribute('id')
  return button.outerHTML
 }
-const releaseEntries=/* NEWS_DATA */ [{"version":"Unreleased","groups":[{"title":"Added","items":["See who picked each character. Tap a bot to change its character in Solo or as the room host.","Choose Leave game in Settings to return to the main menu after confirming.","Find What’s New in Settings to catch up on recent changes.","Open Settings to adjust music, sound effects and motion separately. On iPhone, you can also turn off tap feedback.","Share a room from the iPhone share sheet or copy the invite link to send it yourself.","Open Advanced in Settings to check your game version, device type, connection details and active room items."]},{"title":"Changed","items":["Scroll through characters while the controls and ability preview stay visible, even on small phones. Buttons and links no longer show underlines.","Pick a track and turn items on or off in one screen. Use Edit track to change tiles or Choose items to pick what appears in gift boxes.","How to Play opens the first three sections and keeps Tutorial beside Close. Turn instructions are shorter and movement tiles explain which way to move and how far.","How to Play lists character abilities together and marks the first character as “Your character”.","Find the Tutorial in How to Play. Each step now uses the same title.","Tap the question mark on the main menu for How to Play and item details. Joining a room also shows less text.","Tap characters in Turn order to check abilities, effects and items. The countdown appears only in the final three seconds.","Roll sits beside your item when you have a single roll action. Item icons have more space around them.","Item icons, gift tiles and tile examples now have a flat look without shadows.","Single Race tiles now run from 1 to 20. How to Play shows the chequered finish tile once.","Tap gift tile in All Items to see what it looks like. Grounded and Honey have shorter descriptions.","Honey replaces Banana. Land on a stack of puddles and they all count toward your next move.","Slow replaces Dizzy. Mud and Honey can slow you down together, but you always move at least one tile."]},{"title":"Fixed","items":["The track editor remembers when items are off and disables Item box. Tap Save to keep track changes.","Skipping or finishing a Tutorial opened from How to Play takes you back to How to Play.","How to Play lines up the icons and text and labels your move “On your turn”.","Penguin’s move choices show the same tile numbers as the board.","Fixed an issue that stopped iPhone app players from joining browser rooms."]},{"title":"Removed","items":["Gauntlet and Laps are taking a break. All new games use Single Race.","Bear, Fox and Dragon are taking a break while we rework their abilities."]}]},{"version":"1.0.0","groups":[{"title":"Added","items":["Play Solo against bots or invite up to nine friends with a room code.","Choose Single Race, Gauntlet or Laps and race on a board you design."]}]}] /* END_NEWS_DATA */
+const releaseEntries=/* NEWS_DATA */ [{"version":"Unreleased","groups":[{"title":"Added","items":["Taken characters are locked. Change bots under Bots and remove guests under Players.","Choose Leave game in Settings to return to the main menu after confirming.","Find What’s New in Settings to catch up on recent changes.","Open Settings to adjust music, sound effects and motion separately. On iPhone, you can also turn off tap feedback.","Share a room from the iPhone share sheet or copy the invite link to send it yourself.","Open Advanced in Settings to check your game version, device type, connection details and active room items."]},{"title":"Changed","items":["Menu and Settings labels line up and use one font.","Ability previews show the roll bonus and final move, Penguin and Raccoon’s choices, and each tile of a leap or push.","The Bots badge shows the count. Add multiple bots without reopening the list.","Tap the move total or info icon for roll details. Action buttons have shorter labels, and lobby help sits beside Settings.","See Turtle’s current bonus and other roll abilities on the Roll button. The roll result shows the bonus you earned.","Scorpion’s Sting pushes everyone else on the same tile back 2 tiles at the end of the turn.","Scroll through characters while the controls and ability preview stay visible, even on small phones. Buttons and links no longer show underlines.","Pick a track and turn items on or off in one screen. Use Edit track to change tiles or Choose items to pick what appears in gift boxes.","How to Play opens three sections, puts Tutorial beside Close and explains each move in fewer words.","How to Play lists character abilities together and marks the first character as “Your character”.","Find the Tutorial in How to Play. Each step now uses the same title.","Tap the question mark on the main menu for How to Play and item details. Joining a room also shows less text.","Tap characters in Turn order to check abilities, effects and items. The countdown appears only in the final three seconds.","Roll sits beside your item when you have a single roll action. Item icons have more space around them.","Item icons, gift tiles and tile examples now have a flat look without shadows.","Single Race tiles now run from 1 to 20. How to Play shows the chequered finish tile once.","Tap a gift tile to preview it. Grounded, Honey and Catch up have shorter descriptions.","Honey replaces Banana. Each tile holds one puddle. Dropping more Honey there wastes the item.","Slow replaces Dizzy. Mud and Honey each cost 2 tiles on your next turn. They don’t stack, and you always move at least 1 tile."]},{"title":"Fixed","items":["Tapping controls on a phone no longer leaves a blue outline or selects button text. Keyboard navigation still shows focus.","Character names stay on one line in the picker, lobby and bot editor. The desktop picker fits seven characters per row.","Reduce motion starts off and remembers your choice in Mad Dash, even when your device uses a different setting.","Done returns to the previous screen in Choose items and bot character selection. Saving a nickname keeps the character card open, and dismissing the Tutorial returns to How to Play.","The track editor remembers when items are off and disables Item box. Tap Save to keep track changes.","Skipping or finishing a Tutorial opened from How to Play takes you back to How to Play.","How to Play lines up the icons and text and labels your move “On your turn”.","Penguin’s move choices show the same tile numbers as the board.","Roll details stay above the board on desktop and mobile.","Double-tapping Roll no longer opens a character card when the standings move up.","Fixed an issue that stopped iPhone app players from joining browser rooms."]},{"title":"Removed","items":["Gauntlet and Laps are taking a break. All new games use Single Race.","Bear, Fox and Dragon are taking a break while we rework their abilities."]}]},{"version":"1.0.0","groups":[{"title":"Added","items":["Play Solo against bots or invite up to nine friends with a room code.","Choose Single Race, Gauntlet or Laps and race on a board you design."]}]}] /* END_NEWS_DATA */
 function openNews(){
  if(!featureEnabled('whats-new')||!$('newsPanel'))return
  const list=$('newsList')
@@ -4915,8 +5204,17 @@ let playback=new Playback(),demo=false
 function capture(msg,info={}){
  events.push({msg,actor:game.current.id,puddles:[...game.puddles],players:game.standings().map(p=>({...p,bag:p.bag?.slice()})),...info})
 }
+const clearRoll=featureEnabled('clear-roll')
+if(clearRoll)document.documentElement.classList.add('clearRoll')
 function announce(html){
  $('cue').innerHTML=html
+}
+const hopDuration=670
+function hopFrames(dx,dy,height,scale=1,unit=1){
+ const pose=(t,lift,sx,sy)=>({offset:t,transform:`translate(${dx*(1-t)}px,${dy*(1-t)-lift}px) scale(${sx},${sy})`})
+ return [pose(0,0,scale,scale),pose(.1,-4*unit,scale*1.28,scale*.68),pose(.26,height*.74,1.04,1.38),
+  pose(.46,height,1.32,1.32),pose(.58,height*.95,1.28,1.28),pose(.77,height*.32,.94,1.38),
+  pose(.84,-4*unit,1.37,.68),pose(.93,4*unit,.94,1.11),pose(1,0,1,1)]
 }
 function hop(ids,old){
  if(reducedMotion())return
@@ -4926,13 +5224,8 @@ function hop(ids,old){
   const b=token.getBoundingClientRect(),dx=a.left+a.width/2-b.left-b.width/2,dy=a.top+a.height/2-b.top-b.height/2
   const tile=token.closest('.tile')
   tile.style.zIndex=5
-  const duration=670
-  const h=Math.min(69,tile.clientHeight*.54)
-  const pose=(t,lift,sx,sy)=>({offset:t,transform:`translate(${dx*(1-t)}px,${dy*(1-t)-lift}px) scale(${sx},${sy})`})
-  const s=a.height/b.height
-  token.animate([pose(0,0,s,s),pose(.1,-4,s*1.28,s*.68),pose(.26,h*.74,1.04,1.38),
-   pose(.46,h,1.32,1.32),pose(.58,h*.95,1.28,1.28),pose(.77,h*.32,.94,1.38),
-   pose(.84,-4,1.37,.68),pose(.93,4,.94,1.11),pose(1,0,1,1)],{duration})
+  const duration=hopDuration
+  token.animate(hopFrames(dx,dy,Math.min(69,tile.clientHeight*.54),a.height/b.height),{duration})
   impact(token,frame.end?'#ffd636':'#fff6af',550,frame.end?10:5)
   tile.animate([{outline:'0px solid transparent'},{outline:'4px solid #ffe662',offset:.8},{outline:'2px solid #ffe662'}],{duration,fill:'forwards'})
  }
@@ -5002,7 +5295,8 @@ function nextFrame(){
  }
  case 'spin':{
   const roller=frame.players.find(q=>q.id===id)
-  announce(`<span>${roller.name}</span><div class="die spin" aria-label="Rolling" role=img>${rollingDie(frame.raw??roller.lastRoll,rollSides(roller))}</div>`)
+  const turtle=clearRoll&&roller.character===14
+  announce(`<span>${roller.name}</span><div class="die spin" aria-label="Rolling" role=img>${rollingDie(frame.raw??roller.lastRoll,rollSides(roller))}</div>${turtle?rollBadge('+'+roller.rollSkill+' bonus'):''}`)
   break
  }
  case 'result':
@@ -5080,6 +5374,8 @@ function openRollDetails(){
  guide.scrollTop=0
  updateGuideClock()
 }
+const rollInfoIcon=`<svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+ <circle cx="10" cy="10" r="8.2"/><path d="M10 9v5M10 6v.2"/></svg>`
 function resultHTML(id,base,fixed,raw=me.lastRoll??base,slowed=player(id).slowed,flipped=false){
  const p=frame?.kind==='result'?frame.players.find(q=>q.id===id):player(id)
  const character=p.character,d=turnDistance(base,p,slowed)
@@ -5098,8 +5394,9 @@ function resultHTML(id,base,fixed,raw=me.lastRoll??base,slowed=player(id).slowed
  return `<div class="rollReadout">
   <button type="button" class="rollPlayer" onclick="inspect(${id})" aria-label="View ${p.name}’s ability and effects" aria-haspopup="dialog">${face(p)}<span>${p.name}</span></button>
   <div class=die role=img aria-label="${fixed||flipped?abilities[character]:'Roll'} ${value}">${dieFace(value)}</div>
+  ${clearRoll&&bonus?rollBadge(signedMove(bonus)):''}
   <div class="rollArrow" aria-hidden=true>→</div>
-  <button class="rollTotal" onclick="openRollDetails()" aria-haspopup="dialog" aria-label="Move ${d} tiles. Show details">${movementNumber(d)}<span>Details</span></button>
+  <button class="rollTotal" onclick="openRollDetails()" aria-haspopup="dialog" aria-label="Move ${d} tiles. Show details">${movementNumber(d)}${simpleActions?rollInfoIcon:'<span>Details</span>'}</button>
  </div>`
 }
 function previewRace(isolated=false){
@@ -5217,7 +5514,7 @@ function focusLine(ps,actor,done){
   else if(actor.slowed)text='<b>Your turn</b><small>'+slowedTerm+' · −'+actor.slowed+' this move (min 1)</small>'
   else{
    const skill=actor.character
-   const hint=['Push others back 1 tile','Add 1','Choose 1–4 tiles','Keep or flip the die','Pull others closer','Leap 1 tile if you land on another player','Double movement from +/− tiles, items and pushes, except Catch up','Even rolls get +2',game.isAlone(actor)?'Alone · add 2':'Another player nearby · no bonus','Roll 1 or 2 to add 3','Push nearby players back 2 tiles','Add 2 if 3+ tiles behind','Slowed −3 for others on your tile','Add 4 to your first roll',actor.turnMoves?'Roll 1–4 and add '+actor.turnMoves:'Roll 1–4 · next turn +1','Roll 5 or 6 to add 3','Odd rolls get +2'][skill]
+   const hint=['Push others back 1 tile','Add 1','Choose 1–4 tiles','Keep or flip the die','Pull others closer','Leap 1 tile if you land on another player','Double movement from +/− tiles, items and pushes, except Catch up','Even rolls get +2',game.isAlone(actor)?'Alone · add 2':'Another player nearby · no bonus','Roll 1 or 2 to add 3','Push nearby players back 2 tiles','Add 2 if 3+ tiles behind',simpleSlow?'Push others on your tile back 2 tiles':'Slowed −3 for others on your tile','Add 4 to your first roll',clearRoll?'Your bonus grows by 1':actor.turnMoves?'Roll 1–4 and add '+actor.turnMoves:'Roll 1–4 · next turn +1','Roll 5 or 6 to add 3','Odd rolls get +2'][skill]
    text=!hasAbility(skill)?'<b>Your turn</b><small>Roll to move</small>':`<b>Your turn</b><small>${timingKeyword(skill)} · ${effectText(hint)}</small>`
   }
  }else if(frame.kind==='hop'||frame.kind==='push'||frame.kind==='land'){
@@ -5555,9 +5852,29 @@ function rollingDie(n,sides=6){
  const strip=offsets.map((offset,i)=>`<g transform="translate(0 ${24*(i-7)})">${diePips((n-1+offset)%sides+1)}</g>`).join('')
  return `<svg class="dieFace pipCycle" viewBox="0 0 24 24" aria-hidden="true"><g>${strip}</g></svg>`
 }
+function rollBadge(text){
+ return `<span class=rollBonus>${text}</span>`
+}
+// Only promise a number before the roll when the ability is already active.
+function rollAbility(p){
+ switch(p.character){
+  case 1:return '+1 bonus'
+  case 7:return 'Even +2'
+  case 8:return game.isAlone(p)?'+2 bonus':''
+  case 9:return '1–2 → +3'
+  case 11:return game.active()[0].x>=p.x+3?'+2 bonus':''
+  case 13:return p.stats.rolls===0?'+4 bonus':''
+  case 14:return '+'+p.turnMoves+' bonus'
+  case 15:return '5–6 → +3'
+  case 16:return 'Odd +2'
+  default:return ''
+ }
+}
 function rollButton(inlineTimer=false){
  const sides=rollSides(me)
- return `<button class="primary rollAction" onclick="roll()" aria-label="Roll a random number from 1 to ${sides}"><svg class=randomDie viewBox="0 0 40 42" aria-hidden="true">
+ const bonus=clearRoll?rollAbility(me):''
+ const label=`<small>Roll 1–${sides}</small>`+(inlineTimer?'<small class=turnTimer hidden>Roll · <span id=timer></span></small>':'')
+ return `<button class="primary rollAction" onclick="roll()" aria-label="Roll a random number from 1 to ${sides}${bonus?', '+bonus:''}"><svg class=randomDie viewBox="0 0 40 42" aria-hidden="true">
   <g stroke="currentColor" stroke-width="2.5" stroke-linejoin="round">
    <path fill="white" d="M20 2 38 11V31L20 40 2 31V11Z"/>
    <path fill="#dce4ff" d="M20 20 38 11V31L20 40Z"/><path fill="#fff9dc" d="M2 11 20 20V40L2 31Z"/>
@@ -5565,7 +5882,7 @@ function rollButton(inlineTimer=false){
   <g fill="currentColor"><ellipse cx="20" cy="11" rx="3" ry="2"/>
    <g transform="translate(11 25) skewY(26)"><circle cx="-4" cy="-4" r="2"/><circle r="2"/><circle cx="4" cy="4" r="2"/></g>
    <g transform="translate(29 25) skewY(-26)"><circle cx="-4" cy="-5" r="2"/><circle cx="4" cy="-5" r="2"/><circle r="2"/><circle cx="-4" cy="5" r="2"/><circle cx="4" cy="5" r="2"/></g>
-  </g></svg><small>Roll 1–${sides}</small>${inlineTimer?'<small class=turnTimer hidden>Roll · <span id=timer></span></small>':''}</button>`
+  </g></svg>${bonus?`<span class=rollLabel>${label}${rollBadge(bonus)}</span>`:label}</button>`
 }
 function landingLabel(user,distance){
  const x=game.space(Math.min(game.finish,user.x+distance))
@@ -5573,8 +5890,8 @@ function landingLabel(user,distance){
  const t=game.tile(x)
  let effect=''
  const honey=honeyCount(game.puddles,x)
- if(t==='mud')effect=honey?'Mud + Honey −'+(mudPenalty+honey):'Mud −2'
- else if(honey)effect='Honey −'+honey
+ if(t==='mud')effect=honey?'Mud + Honey −'+(simpleSlow?mudPenalty:mudPenalty+honey):'Mud −2'
+ else if(honey)effect='Honey −'+(simpleSlow?mudPenalty:honey)
  else if(t==='box'&&!user.bag?.length)effect='Item box'
  else if(t?.to!==undefined)effect=t.to>x?'Ladder':'Snake'
  else if(typeof t==='number')effect=signedMove(t)
@@ -5626,7 +5943,7 @@ function highlightOrigin(x){
 }
 function slotSummary(item,user){
  if(sideRoll){
-  if(item==='Honey')return '1 tile behind you. −1 next turn.'
+  if(item==='Honey')return simpleSlow?'1 tile behind you. −2 next turn.':'1 tile behind you. −1 next turn.'
   if(item==='Bubble')return 'Block one slow or backward move.'
   if(item==='Cleanse')return 'Clear Slowed.'
   if(item==='Grounded')return 'No pushes until your next turn.'
@@ -5970,7 +6287,7 @@ function finishTally(){
  $('results').querySelector('h2').textContent='Round complete'
  const leaders=results.filter(p=>p.rank===1)
  $('credit').textContent=series.complete?'':(leaders.length===1?leaders[0].name+' leads overall':'Tied for first')+' · '+fmt(results[0].total)+' pts'
- $('results').querySelector('.actions').innerHTML=(scoreDemo?'<button onclick="tally()">Replay count</button>':'')+(series.complete?'<button class=primary onclick="finalScores()">Final standings →</button>':online?'':'<button class=primary onclick="nextRound()">Round '+(series.rounds.length+1)+' →</button>')
+ $('results').querySelector('.actions').innerHTML=(scoreDemo?'<button onclick="tally()">Replay count</button>':'')+(series.complete?'<button class=primary onclick="finalScores()">Final standings'+actionArrow+'</button>':online?'':'<button class=primary onclick="nextRound()">Round '+(series.rounds.length+1)+''+actionArrow+'</button>')
  if(series.complete&&!scoreDemo){
   scoreTimer=setTimeout(function showFinal(){
    if(document.hidden||$('modal').open)scoreTimer=setTimeout(showFinal,400)
@@ -5990,7 +6307,7 @@ function finalScores(revisit=false){
  const title=first.length>1?'A shared victory!':first[0].id===me.id?'You win the series!':first[0].name+' wins the series!'
  const raceTable=series.limit===1?`<section class=finalTable>${results.map(q=>`<div class="roundBreak ${q.rank===1?'top':''}"><span>#${q.rank} ${face(q)}${q.name}${q.id===me.id?' (you)':''}</span><b>${player(q.id).place?'Finished':positionLabel(player(q.id))}</b></div>`).join('')}</section>`:null
  screen('Final standings',series.limit===1?title.replace('the series','the race'):title,raceTable??`<section class=finalTable><div class=roundBreak><span>${characterCopy('Racer')}</span>${series.rounds.map((r,i)=>'<b>R'+(i+1)+'</b>').join('')}<strong>Total</strong></div>${results.map(q=>`<div class="roundBreak ${q.rank===1?'top':''}"><span>#${q.rank} ${face(q)}${q.name}${q.id===me.id?' (you)':''}</span>${q.scores.map(n=>'<b>'+fmt(n)+'</b>').join('')}<strong>${fmt(q.total)}</strong></div>`).join('')}</section>`,
- revisit?'<button class=primary onclick="allAwards()">Back to highlights</button>':'<button class=primary onclick="awardsScreen()">Show highlights →</button><button onclick="allAwards()">Skip to summary</button>')
+ revisit?'<button class=primary onclick="allAwards()">Back to highlights</button>':'<button class=primary onclick="awardsScreen()">Show highlights'+actionArrow+'</button><button onclick="allAwards()">Skip to summary</button>')
  if(!revisit){
   const winner=results[0]
   if(first.length===1)celebrate(winner)
@@ -6004,7 +6321,7 @@ function awardsScreen(){
  const stars=highlights(series.results()).sort((a,b)=>series.ids.indexOf(a.id)-series.ids.indexOf(b.id))
  screen('Game highlights','',
   '<div id="spotlight" aria-live="polite" aria-atomic="true"></div><div id="lineup"></div>',
-  '<button onclick="allAwards()">Skip to summary</button><button id="nextAward" class=primary>Next highlight →</button>')
+  '<button onclick="allAwards()">Skip to summary</button><button id="nextAward" class=primary>Next highlight'+actionArrow+'</button>')
  let index=0
  function reveal(){
   clearTimeout(scoreTimer)
@@ -6029,7 +6346,7 @@ function awardsScreen(){
   ]
   if(!reducedMotion())$('spotlight').querySelector('svg').animate(['none',...poses[p.character%poses.length],'none'].map(transform=>({transform})),{duration:1050,easing:'ease-in-out'})
   index++
-  $('nextAward').textContent=index===stars.length?'All highlights →':'Next highlight →'
+  $('nextAward').textContent=(index===stars.length?'All highlights':'Next highlight')+actionArrow
   scoreTimer=setTimeout(()=>{if($('modal').open||document.hidden)scoreTimer=setTimeout(waitForReturn,300);else reveal()},3200)
  }
  function waitForReturn(){
@@ -6083,7 +6400,7 @@ function start(roster=null,unique=false){
   roster=shuffle(makeRoster(picks))
   if(!unique&&nickname)roster.find(p=>p.id===who).name=escapeName(nickname)
  }
- game=new Race(roster,Math.random,capture,unique?undefined:createItems,unique?undefined:selectedBoard,!unique&&selectedFormat==='laps')
+ game=new Race(roster,Math.random,capture,unique?undefined:createItems,unique?undefined:selectedBoard,!unique&&selectedFormat==='laps',simpleSlow)
  if(fresh)series=new Series(game.players.map(p=>p.id),!unique&&selectedFormat==='gauntlet'?ROUNDS:1)
  me=game.players.find(p=>p.id===who);left=10;wait=1;choice=null;events=[];frame=null;started=true;closeDialog();draw()
 }
@@ -6122,11 +6439,12 @@ function showTileInfo(x){
  const doubled=typeof t==='number'&&me.character===6
  const puddle=(frame?.puddles||game.puddles).filter(n=>n===x).length
  const honeyOnly=puddle&&!t&&x!==0
- const [title,help]=honeyOnly?[puddleLabel(puddle),honeyHelp(puddle)]:tileDetails(x,doubled?modifier(me,t):t)
+ const muddyHoney=simpleSlow&&t==='mud'&&puddle
+ const [title,help]=muddyHoney?['Mud + '+puddleLabel(puddle),slowDescription+' Honey clears. Mud stays.']:honeyOnly?[puddleLabel(puddle),honeyHelp(puddle)]:tileDetails(x,doubled?modifier(me,t):t)
  if(selectedTile!==x||info.dataset.puddle!==String(puddle)){
   const symbol=honeyOnly?itemIcon('Honey'):t&&tileFace(x,t)||tileNumber(x,game.laps)
   info.style.setProperty('--tileTone',getComputedStyle(tile).backgroundColor)
-  $('tileText').innerHTML=`<span class=tileBadge aria-hidden=true>${symbol}</span><div><b>Tile ${tileNumber(x,game.laps)} · ${doubled?'Double Trouble · ':''}${effectText(title)}</b><p>${effectText(help)}</p>${puddle&&!honeyOnly?'<p><b>'+puddleLabel(puddle)+'</b> · '+(t==='mud'?'Move '+(mudPenalty+puddle)+' fewer tiles in total. Landing clears all Honey.':honeyHelp(puddle))+'</p>':''}</div>`
+  $('tileText').innerHTML=`<span class=tileBadge aria-hidden=true>${symbol}</span><div><b>Tile ${tileNumber(x,game.laps)} · ${doubled?'Double Trouble · ':''}${effectText(title)}</b><p>${effectText(help)}</p>${puddle&&!honeyOnly&&!muddyHoney?'<p><b>'+puddleLabel(puddle)+'</b> · '+(t==='mud'?'Move '+(mudPenalty+puddle)+' fewer tiles in total. Landing clears all Honey.':honeyHelp(puddle))+'</p>':''}</div>`
   info.dataset.puddle=String(puddle)
  }
  const group=(frame?.players||game.players).filter(p=>game.space(p.x)===x)
@@ -6184,7 +6502,7 @@ function draw(){
  renderScores(ps,p,done)
  const can=(!online||online.connected&&!online.busy)&&p===me&&!frame&&!events.length
  renderItemSlot(user)
- const controls=done?'<button class=primary onclick="showTally()">'+(series.limit===1?'Standings':'See scores')+' →</button>'+(demo==='finish'?'<button onclick="previewFinish()">Replay finish</button>':''):demo==='finish'?'<button class=primary onclick="previewFinish()">Replay finish</button><button onclick="setup()">Play</button>':
+ const controls=done?'<button class=primary onclick="showTally()">'+(series.limit===1?'Standings':'See scores') +actionArrow+'</button>'+(demo==='finish'?'<button onclick="previewFinish()">Replay finish</button>':''):demo==='finish'?'<button class=primary onclick="previewFinish()">Replay finish</button><button onclick="setup()">Play</button>':
   demo?'<button class=primary onclick="previewRace(true)">Replay Gravity</button><button onclick="previewRace()">Full turn</button><button onclick="setup()">Play</button>':
   user.place||!can?'':turnControlsHTML(user)
  // Preserve pointer and keyboard focus when only the board changes.
@@ -6223,6 +6541,21 @@ function requestItem(i,button){
  if(online)return onlineItem(i,button)
  useItem(i)
 }
+// Racers can slide under the finger when the roll controls disappear.
+let lastRollTap
+$('turnControls').addEventListener('click',event=>{
+ if(event.detail&&event.target.closest('.rollAction')){
+  lastRollTap={time:performance.now(),x:event.clientX,y:event.clientY}
+ }
+},true)
+$('list').addEventListener('click',event=>{
+ if(!lastRollTap||!event.detail||!event.target.closest('.racerInfo'))return
+ const {time,x,y}=lastRollTap
+ lastRollTap=null
+ if(performance.now()-time<400&&Math.hypot(event.clientX-x,event.clientY-y)<32){
+  event.stopPropagation()
+ }
+},true)
 function roll(retry=false,manual=true){
  if(retry&&(choice===null||!me.retryChoice))return
  if(manual&&(choice===null||retry))tapFeedback()

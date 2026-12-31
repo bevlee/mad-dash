@@ -2,8 +2,17 @@ let playback=new Playback(),demo=false
 function capture(msg,info={}){
  events.push({msg,actor:game.current.id,puddles:[...game.puddles],players:game.standings().map(p=>({...p,bag:p.bag?.slice()})),...info})
 }
+const clearRoll=featureEnabled('clear-roll')
+if(clearRoll)document.documentElement.classList.add('clearRoll')
 function announce(html){
  $('cue').innerHTML=html
+}
+const hopDuration=670
+function hopFrames(dx,dy,height,scale=1,unit=1){
+ const pose=(t,lift,sx,sy)=>({offset:t,transform:`translate(${dx*(1-t)}px,${dy*(1-t)-lift}px) scale(${sx},${sy})`})
+ return [pose(0,0,scale,scale),pose(.1,-4*unit,scale*1.28,scale*.68),pose(.26,height*.74,1.04,1.38),
+  pose(.46,height,1.32,1.32),pose(.58,height*.95,1.28,1.28),pose(.77,height*.32,.94,1.38),
+  pose(.84,-4*unit,1.37,.68),pose(.93,4*unit,.94,1.11),pose(1,0,1,1)]
 }
 function hop(ids,old){
  if(reducedMotion())return
@@ -13,13 +22,8 @@ function hop(ids,old){
   const b=token.getBoundingClientRect(),dx=a.left+a.width/2-b.left-b.width/2,dy=a.top+a.height/2-b.top-b.height/2
   const tile=token.closest('.tile')
   tile.style.zIndex=5
-  const duration=670
-  const h=Math.min(69,tile.clientHeight*.54)
-  const pose=(t,lift,sx,sy)=>({offset:t,transform:`translate(${dx*(1-t)}px,${dy*(1-t)-lift}px) scale(${sx},${sy})`})
-  const s=a.height/b.height
-  token.animate([pose(0,0,s,s),pose(.1,-4,s*1.28,s*.68),pose(.26,h*.74,1.04,1.38),
-   pose(.46,h,1.32,1.32),pose(.58,h*.95,1.28,1.28),pose(.77,h*.32,.94,1.38),
-   pose(.84,-4,1.37,.68),pose(.93,4,.94,1.11),pose(1,0,1,1)],{duration})
+  const duration=hopDuration
+  token.animate(hopFrames(dx,dy,Math.min(69,tile.clientHeight*.54),a.height/b.height),{duration})
   impact(token,frame.end?'#ffd636':'#fff6af',550,frame.end?10:5)
   tile.animate([{outline:'0px solid transparent'},{outline:'4px solid #ffe662',offset:.8},{outline:'2px solid #ffe662'}],{duration,fill:'forwards'})
  }
@@ -89,7 +93,8 @@ function nextFrame(){
  }
  case 'spin':{
   const roller=frame.players.find(q=>q.id===id)
-  announce(`<span>${roller.name}</span><div class="die spin" aria-label="Rolling" role=img>${rollingDie(frame.raw??roller.lastRoll,rollSides(roller))}</div>`)
+  const turtle=clearRoll&&roller.character===14
+  announce(`<span>${roller.name}</span><div class="die spin" aria-label="Rolling" role=img>${rollingDie(frame.raw??roller.lastRoll,rollSides(roller))}</div>${turtle?rollBadge('+'+roller.rollSkill+' bonus'):''}`)
   break
  }
  case 'result':
@@ -167,6 +172,8 @@ function openRollDetails(){
  guide.scrollTop=0
  updateGuideClock()
 }
+const rollInfoIcon=`<svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+ <circle cx="10" cy="10" r="8.2"/><path d="M10 9v5M10 6v.2"/></svg>`
 function resultHTML(id,base,fixed,raw=me.lastRoll??base,slowed=player(id).slowed,flipped=false){
  const p=frame?.kind==='result'?frame.players.find(q=>q.id===id):player(id)
  const character=p.character,d=turnDistance(base,p,slowed)
@@ -185,8 +192,9 @@ function resultHTML(id,base,fixed,raw=me.lastRoll??base,slowed=player(id).slowed
  return `<div class="rollReadout">
   <button type="button" class="rollPlayer" onclick="inspect(${id})" aria-label="View ${p.name}’s ability and effects" aria-haspopup="dialog">${face(p)}<span>${p.name}</span></button>
   <div class=die role=img aria-label="${fixed||flipped?abilities[character]:'Roll'} ${value}">${dieFace(value)}</div>
+  ${clearRoll&&bonus?rollBadge(signedMove(bonus)):''}
   <div class="rollArrow" aria-hidden=true>→</div>
-  <button class="rollTotal" onclick="openRollDetails()" aria-haspopup="dialog" aria-label="Move ${d} tiles. Show details">${movementNumber(d)}<span>Details</span></button>
+  <button class="rollTotal" onclick="openRollDetails()" aria-haspopup="dialog" aria-label="Move ${d} tiles. Show details">${movementNumber(d)}${simpleActions?rollInfoIcon:'<span>Details</span>'}</button>
  </div>`
 }
 function previewRace(isolated=false){
@@ -304,7 +312,7 @@ function focusLine(ps,actor,done){
   else if(actor.slowed)text='<b>Your turn</b><small>'+slowedTerm+' · −'+actor.slowed+' this move (min 1)</small>'
   else{
    const skill=actor.character
-   const hint=['Push others back 1 tile','Add 1','Choose 1–4 tiles','Keep or flip the die','Pull others closer','Leap 1 tile if you land on another player','Double movement from +/− tiles, items and pushes, except Catch up','Even rolls get +2',game.isAlone(actor)?'Alone · add 2':'Another player nearby · no bonus','Roll 1 or 2 to add 3','Push nearby players back 2 tiles','Add 2 if 3+ tiles behind','Slowed −3 for others on your tile','Add 4 to your first roll',actor.turnMoves?'Roll 1–4 and add '+actor.turnMoves:'Roll 1–4 · next turn +1','Roll 5 or 6 to add 3','Odd rolls get +2'][skill]
+   const hint=['Push others back 1 tile','Add 1','Choose 1–4 tiles','Keep or flip the die','Pull others closer','Leap 1 tile if you land on another player','Double movement from +/− tiles, items and pushes, except Catch up','Even rolls get +2',game.isAlone(actor)?'Alone · add 2':'Another player nearby · no bonus','Roll 1 or 2 to add 3','Push nearby players back 2 tiles','Add 2 if 3+ tiles behind',simpleSlow?'Push others on your tile back 2 tiles':'Slowed −3 for others on your tile','Add 4 to your first roll',clearRoll?'Your bonus grows by 1':actor.turnMoves?'Roll 1–4 and add '+actor.turnMoves:'Roll 1–4 · next turn +1','Roll 5 or 6 to add 3','Odd rolls get +2'][skill]
    text=!hasAbility(skill)?'<b>Your turn</b><small>Roll to move</small>':`<b>Your turn</b><small>${timingKeyword(skill)} · ${effectText(hint)}</small>`
   }
  }else if(frame.kind==='hop'||frame.kind==='push'||frame.kind==='land'){
@@ -642,9 +650,29 @@ function rollingDie(n,sides=6){
  const strip=offsets.map((offset,i)=>`<g transform="translate(0 ${24*(i-7)})">${diePips((n-1+offset)%sides+1)}</g>`).join('')
  return `<svg class="dieFace pipCycle" viewBox="0 0 24 24" aria-hidden="true"><g>${strip}</g></svg>`
 }
+function rollBadge(text){
+ return `<span class=rollBonus>${text}</span>`
+}
+// Only promise a number before the roll when the ability is already active.
+function rollAbility(p){
+ switch(p.character){
+  case 1:return '+1 bonus'
+  case 7:return 'Even +2'
+  case 8:return game.isAlone(p)?'+2 bonus':''
+  case 9:return '1–2 → +3'
+  case 11:return game.active()[0].x>=p.x+3?'+2 bonus':''
+  case 13:return p.stats.rolls===0?'+4 bonus':''
+  case 14:return '+'+p.turnMoves+' bonus'
+  case 15:return '5–6 → +3'
+  case 16:return 'Odd +2'
+  default:return ''
+ }
+}
 function rollButton(inlineTimer=false){
  const sides=rollSides(me)
- return `<button class="primary rollAction" onclick="roll()" aria-label="Roll a random number from 1 to ${sides}"><svg class=randomDie viewBox="0 0 40 42" aria-hidden="true">
+ const bonus=clearRoll?rollAbility(me):''
+ const label=`<small>Roll 1–${sides}</small>`+(inlineTimer?'<small class=turnTimer hidden>Roll · <span id=timer></span></small>':'')
+ return `<button class="primary rollAction" onclick="roll()" aria-label="Roll a random number from 1 to ${sides}${bonus?', '+bonus:''}"><svg class=randomDie viewBox="0 0 40 42" aria-hidden="true">
   <g stroke="currentColor" stroke-width="2.5" stroke-linejoin="round">
    <path fill="white" d="M20 2 38 11V31L20 40 2 31V11Z"/>
    <path fill="#dce4ff" d="M20 20 38 11V31L20 40Z"/><path fill="#fff9dc" d="M2 11 20 20V40L2 31Z"/>
@@ -652,7 +680,7 @@ function rollButton(inlineTimer=false){
   <g fill="currentColor"><ellipse cx="20" cy="11" rx="3" ry="2"/>
    <g transform="translate(11 25) skewY(26)"><circle cx="-4" cy="-4" r="2"/><circle r="2"/><circle cx="4" cy="4" r="2"/></g>
    <g transform="translate(29 25) skewY(-26)"><circle cx="-4" cy="-5" r="2"/><circle cx="4" cy="-5" r="2"/><circle r="2"/><circle cx="-4" cy="5" r="2"/><circle cx="4" cy="5" r="2"/></g>
-  </g></svg><small>Roll 1–${sides}</small>${inlineTimer?'<small class=turnTimer hidden>Roll · <span id=timer></span></small>':''}</button>`
+  </g></svg>${bonus?`<span class=rollLabel>${label}${rollBadge(bonus)}</span>`:label}</button>`
 }
 function landingLabel(user,distance){
  const x=game.space(Math.min(game.finish,user.x+distance))
@@ -660,8 +688,8 @@ function landingLabel(user,distance){
  const t=game.tile(x)
  let effect=''
  const honey=honeyCount(game.puddles,x)
- if(t==='mud')effect=honey?'Mud + Honey −'+(mudPenalty+honey):'Mud −2'
- else if(honey)effect='Honey −'+honey
+ if(t==='mud')effect=honey?'Mud + Honey −'+(simpleSlow?mudPenalty:mudPenalty+honey):'Mud −2'
+ else if(honey)effect='Honey −'+(simpleSlow?mudPenalty:honey)
  else if(t==='box'&&!user.bag?.length)effect='Item box'
  else if(t?.to!==undefined)effect=t.to>x?'Ladder':'Snake'
  else if(typeof t==='number')effect=signedMove(t)
@@ -713,7 +741,7 @@ function highlightOrigin(x){
 }
 function slotSummary(item,user){
  if(sideRoll){
-  if(item==='Honey')return '1 tile behind you. −1 next turn.'
+  if(item==='Honey')return simpleSlow?'1 tile behind you. −2 next turn.':'1 tile behind you. −1 next turn.'
   if(item==='Bubble')return 'Block one slow or backward move.'
   if(item==='Cleanse')return 'Clear Slowed.'
   if(item==='Grounded')return 'No pushes until your next turn.'

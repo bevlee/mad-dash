@@ -627,7 +627,11 @@ for(const character of [0,4]){
 {
  const fs=require('node:fs')
  const source=file=>fs.readFileSync(file,'utf8')
- const ui=require('node:vm').runInNewContext(source('race.js')+'\n'+source('item-reveal.js')+'\n;({itemSummary,changeMarkup,itemDescription,classicBoard,snakesBoard})')
+ const itemUI=enabled=>require('node:vm').runInNewContext(source('race.js')+'\n'+source('item-reveal.js')+'\n;({itemSummary,changeMarkup,itemDescription,classicBoard,snakesBoard})',{featureEnabled:key=>enabled&&key==='short-catch-up'})
+ const ui=itemUI(false)
+ const dev=itemUI(true)
+ assert.equal(dev.itemDescription('Catch up',{character:6},{}),'+5 movement')
+ assert.equal(dev.itemSummary('Catch up',{character:6}),'+5 movement')
  for(const board of [ui.classicBoard,{1:{to:10}},{}])
   assert.doesNotMatch(ui.itemDescription('Bubble',{},board),/snake|ladder/i)
  assert.match(ui.itemDescription('Bubble',{},ui.snakesBoard),/snake/)
@@ -855,4 +859,57 @@ for(const stacks of [1,2,3,4]){
  r.play(6)
  assert.equal(p.x,4)
  assert.equal(p.slowed,0)
+}
+
+// Single Slow rules in development. Legacy scoring and stacking remain covered above.
+{
+ const setup=(ids,board={})=>new Race(ids,()=>0,undefined,{enabled:true},board,false,true)
+ const r=setup([12,2,3,6,7,8])
+ const [scorpion,other,away,dragon,shield,anchored]=r.players
+ for(const p of [other,dragon,shield,anchored])p.x=5
+ away.x=6
+ shield.bubble=true
+ anchored.grounded=true
+ r.play(5)
+ assert.deepEqual(r.players.map(p=>p.x),[5,3,6,1,5,5])
+ assert(!shield.bubble)
+ assert.equal(scorpion.stats.pushed,2)
+ assert(r.players.every(p=>!p.slowed))
+ const chain=setup([12,2],{3:'mud'})
+ chain.players[1].x=5
+ chain.play(5)
+ assert.equal(chain.players[1].x,3)
+ assert.equal(chain.players[1].slowed,2)
+ for(const mud of [false,true]){
+  const g=setup([2,3,7],mud?{4:'mud'}:{})
+  const [target,first,last]=g.players
+  target.x=4
+  first.x=last.x=5
+  for(const owner of [first,last]){
+   owner.bag=['Honey']
+   g.use(owner,0)
+   assert.equal(owner.bag.length,0)
+  }
+  assert.deepEqual(g.puddles,[4])
+  g.land(target,new Set())
+  assert.equal(target.slowed,2)
+  assert.equal(first.stats.hits,1)
+  assert.equal(last.stats.hits,0)
+  assert.deepEqual(g.puddles,[])
+  g.dropHoney(first)
+  g.land(target,new Set())
+  assert.equal(target.slowed,2)
+  assert.equal(first.stats.hits,1)
+  g.play(1)
+  assert.equal(target.x,5)
+  assert.equal(target.slowed,0)
+ }
+ const blocked=setup([2,3],{4:'mud'})
+ blocked.current.x=4
+ blocked.current.bubble=true
+ blocked.players[1].x=5
+ blocked.dropHoney(blocked.players[1])
+ blocked.land(blocked.current,new Set())
+ assert(!blocked.current.bubble&&!blocked.current.slowed)
+ assert.deepEqual(blocked.puddles,[])
 }
