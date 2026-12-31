@@ -1,0 +1,106 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mad Dash • Race setup</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.4 var(--font-sans,system-ui);color:var(--foreground,#173331)}
+main{display:grid;grid-template-columns:1fr minmax(0,370px);gap:24px;align-items:start}
+nav{display:grid;gap:9px}
+button,select{color:inherit;font:inherit;font-weight:750;border:0;cursor:pointer;background:none;padding:0}
+nav button{text-align:left;border:1px solid var(--border,#bbc8c4);border-radius:12px;padding:13px}
+nav button[aria-pressed=true]{background:var(--secondary,#e5f2ea);color:var(--secondary-foreground,#173331);box-shadow:inset 0 0 0 2px var(--foreground,#173331)}
+nav span{display:block;font-weight:400;line-height:1.5;margin-top:5px;font-size:13px}
+aside p{color:var(--muted-foreground,#788e89);font-size:13px;line-height:1.55}
+article{position:relative;border-radius:24px;overflow:hidden;background:#f8f6ed;color:#173331;padding:14px;box-shadow:0 3px #173331;border:2px solid;font:14px/1.3 system-ui}
+header,.row,.line,.preview,.players{display:flex;align-items:center;gap:8px;justify-content:space-between}
+header{font-weight:950;font-size:20px;letter-spacing:-1px}
+header small{font-size:12px;letter-spacing:0;background:#e2e9dc;padding:6px 9px;border-radius:10px}
+i{display:inline-block;transform:skew(-9deg);width:26px;height:16px;margin-right:7px;background:repeating-conic-gradient(#173331 0 25%,white 0 50%) 0/10px 10px}
+h2{margin:0;font-size:19px;letter-spacing:-.6px}
+.row{margin:13px 0 8px}
+.settings{display:flex;align-items:center;justify-content:space-between;border:2px solid #173331;border-radius:13px;background:white;text-align:left;padding:8px 12px;width:100%;margin-top:12px;font-size:15px}
+.settings:after{content:'›';font-size:23px}
+small{display:block;font-size:12px;font-weight:550}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;overflow-y:auto;padding:3px;height:319px;scrollbar-width:thin;overscroll-behavior:contain}
+.card{position:relative;background:color-mix(in srgb,var(--tone) 34%,white);border:2px solid transparent;border-radius:14px;font-weight:800;font-size:12px;display:flex;flex-direction:column;align-items:center;padding:5px 0 3px;min-height:100px}
+img{display:block;object-fit:contain;width:43px;height:43px}
+.card small{font-size:10px;margin:2px 0}
+.card em{font:800 10px system-ui;border-radius:7px;padding:2px 6px;min-width:44px;margin-top:auto;background:#e1f3ff;color:#16446b}
+.card.bot em{background:#173331;color:white}
+.card.you{border-color:#173331;box-shadow:0 2px #173331}
+.card.you em{background:#ffdb52;color:#173331}
+.card.you:before{content:'✓';position:absolute;right:-4px;top:-5px;background:#173331;color:white;border-radius:50%;width:19px;line-height:19px}
+.pill,.tabs{padding:8px 11px;background:#e1eade;border-radius:11px;font-size:13px}
+.tabs{display:flex;gap:5px;padding:4px;margin-top:11px}
+.tabs button{flex:1;padding:8px 0;border-radius:9px}
+.tabs button[aria-pressed=true],.active{background:#173331;color:white}
+.preview{justify-content:flex-start;padding:12px 0;font-size:13px;border-top:1px solid #c2cfbf;margin-top:10px;min-height:82px}
+.preview b{font-size:16px;display:block;margin-bottom:3px}
+.sample{background:var(--tone);border:2px solid;border-radius:12px;text-align:center;padding:5px;min-width:82px;font-weight:850;font-size:18px}
+.sample img{margin:auto}
+.start{background:#ffdb52;text-align:center;font-size:16px;font-weight:850;padding:11px;border:2px solid;border-radius:13px;box-shadow:0 3px;margin-bottom:4px}
+.players{margin-top:10px;padding:6px 8px;border-radius:12px;background:#e8eee2;justify-content:start;min-height:50px;flex-wrap:wrap}
+.players+.row+.grid{height:259px}.players button{display:flex;align-items:center;gap:3px;font-size:11px}
+.players img{width:32px;height:32px}
+.players .add{margin-left:auto;font-size:13px}
+.mask{position:absolute;inset:0;background:#17333177;display:grid;align-items:center;padding:12px;z-index:3}
+.sheet{background:#f8f6ed;padding:14px;border-radius:18px;box-shadow:0 3px;max-height:100%;overflow:auto}
+.sheet .row{margin:0 0 12px}
+.line{min-height:55px;border-top:1px solid #c9d3c8;font-weight:700}
+.line img{width:36px;height:36px}
+.line b{margin-right:auto}
+.line select{font-size:13px;max-width:63%}
+.line input{width:22px;height:22px;accent-color:#176252}
+button:focus-visible{outline:3px solid #147db0;outline-offset:-2px}
+button:disabled{cursor:default}
+@media(max-width:630px){main{grid-template-columns:1fr;gap:6px}nav{display:flex;gap:5px}nav button{flex:1;font-size:12px;padding:8px;text-align:center}nav span,aside p{display:none}article{padding:11px}.grid{gap:5px}.card{font-size:11px}.card small{font-size:9px}}
+</style>
+<main><aside><nav>
+<button>A · Racer labels<span>Keep the four-column grid. Each taken racer shows a name or bot number. Tap a bot to remove it.</span></button>
+<button>B · Bot strip<span>Keep bots in a dedicated row above the grid. Tap a portrait to remove a bot, or add another with the plus button.</span></button>
+<button>C · Roster tab<span>Switch between picking a character and managing the whole room. The roster shows every player and bot.</span></button>
+</nav><p>Try changing the track, switching items off or picking another racer. Your changes carry across all three layouts.</p></aside>
+<article></article></main>
+<script>
+const cast=['Dog','Penguin','Raccoon','Frog','Seal','Piglet','Donkey','Elephant','Eagle','Scorpion','Beaver','Turtle','Horse','Cat']
+const art=cast.map(n=>'../portraits/'+n.toLowerCase()+'.webp')
+const colors=['#ffc953','#a59bff','#b4bdc5','#9adb78','#93ddef','#ffb6bb','#c2bdcc','#97b7ff','#ffdb87','#d8a0ed','#dfac7b','#a7d796','#eda17a','#aebfdb']
+const skills=['One More','Steady','Sneaky Flip','Leap Frog','Slide','Dirt Scramble','Kick','Stampede','Dive','Sting','Dam Burst','Slow and Steady','Gallop','Pounce']
+const desc=['Add 1 to every roll.','Choose a move of 1 to 4 tiles.','Keep your roll or flip the die.','Leap over another racer to skip a tile effect.','Add 2 to every even roll.','Add 2 when no other racer is within one tile.','Add 3 when you roll 1 or 2.','Push racers just ahead back 2 tiles.','Add 2 when the leader is at least 3 tiles ahead.','Slow other racers on your tile.','Add 4 to your first roll.','Roll 1–4 and add 1 for each turn already taken.','Add 3 when you roll 5 or 6.','Add 2 to odd rolls.']
+let view=0,me=0,bots=[1,3],track='Classic',items=true,dialog='',roster=false
+const panel=document.querySelector('article'),nav=[...document.querySelectorAll('nav button')]
+const img=i=>`<img src="${art[i]}" alt="">`
+const owner=i=>i===me?'You':i===2?'Sam':bots.includes(i)?'Bot '+(bots.indexOf(i)+1):''
+const add=()=>`<button class="pill add" data-action=add ${bots.length>=8?'disabled':''}>${bots.length>=8?'Full':'+ Add bot'}</button>`
+function seats(all){
+ return (all?[me,2,...bots]:bots).map(i=>`<div class=line>${img(i)}<b>${cast[i]}<small>${owner(i)}</small></b>${bots.includes(i)?`<button class=pill data-remove=${i}>Remove</button>`:''}</div>`).join('')+add()
+}
+function draw(){
+ const scroll=panel.querySelector('.grid')?.scrollTop||0
+ nav.forEach((b,i)=>b.setAttribute('aria-pressed',i===view))
+ const cards=cast.map((n,i)=>`<button class="card ${me===i?'you':bots.includes(i)?'bot':''}" data-id=${i} style="--tone:${colors[i]}" ${i===2?'disabled':''}>${img(i)}${n}<small>${skills[i]}</small>${owner(i)?`<em>${owner(i)}</em>`:''}</button>`).join('')
+ const bar=view===0?`<div class=row><h2>Pick your racer</h2><button class=pill data-action=bots>Bots · ${bots.length} ›</button></div>`:view===1?`<div class=players><b>Bots</b>${bots.map(i=>`<button data-remove=${i} aria-label="Remove ${cast[i]}">${img(i)} ×</button>`).join('')}${add()}</div><div class=row><h2>Pick your racer</h2></div>`:`<div class=tabs><button data-action=pick aria-pressed="${!roster}">Pick your racer</button><button data-action=roster aria-pressed="${roster}">Roster · ${bots.length+2}</button></div>`
+ const settings=`<label class=line>Track<select id=track>${['Classic','Snakes & Ladders','Custom'].map(n=>`<option ${n===track?'selected':''}>${n}</option>`).join('')}</select></label><label class=line>Enable items<input id=items type=checkbox ${items?'checked':''}></label><div class=line style="opacity:${items?1:.45}">Items<small>${items?'All items':'Disabled'}</small></div>`
+ panel.innerHTML=`<header><div><i></i>MAD DASH</div><small>Host · ${bots.length+2}/10 racers</small></header>
+ <button class=settings data-action=settings><div>Game settings<small>${track} · Items ${items?'on':'off'}</small></div></button>
+ ${bar}${roster?'<div style="height:319px;overflow:auto">'+seats(true)+'</div>':'<div class=grid>'+cards+'</div>'}
+ <div class=preview><div class=sample style="--tone:${colors[me]}">${me?img(me):'3 → 4'}</div><div><b>${skills[me]}</b>${desc[me]}</div></div>
+ <div class=start>Start race →</div>
+ ${dialog?`<div class=mask><div class=sheet><div class=row><h2>${dialog==='bots'?'Bots':'Game settings'}</h2><button class=pill data-action=close>Done</button></div>${dialog==='bots'?seats(false):settings}</div></div>`:''}`
+ if(!roster)panel.querySelector('.grid').scrollTop=scroll
+}
+nav.forEach((b,i)=>b.onclick=()=>{view=i;dialog='';roster=i===2;draw()})
+panel.onchange=e=>{if(e.target.id==='track')track=e.target.value;else items=e.target.checked;draw()}
+panel.onclick=e=>{
+ const b=e.target.closest('button')
+ if(!b)return
+ const {action,id,remove}=b.dataset
+ if(action==='settings'||action==='bots')dialog=action
+ if(action==='close')dialog=''
+ if(action==='roster'||action==='pick')roster=action==='roster'
+ if(action==='add'&&bots.length<8)bots.push(cast.findIndex((n,i)=>!owner(i)))
+ if(remove!==undefined)bots=bots.filter(i=>i!==+remove)
+ if(id!==undefined){if(bots.includes(+id))bots=bots.filter(i=>i!==+id);else if(+id!==2)me=+id}
+ draw()
+}
+draw()
+</script></html>

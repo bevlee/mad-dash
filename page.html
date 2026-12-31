@@ -57,6 +57,7 @@
  <label>Reduce motion<input type=checkbox class=switch role=switch id=prefMotion onchange="remember('reduceMotion',this.checked?'on':'off');applyMotion()"></label>
  <small id=systemMotion hidden>Reduced motion is on in your device settings.</small>
  <!-- NEWS_START --><button id=newsButton hidden class=plain onclick="openNews()" aria-haspopup="dialog">What’s New <span aria-hidden="true">›</span></button><!-- NEWS_END -->
+ <button id=leaveGame hidden class=plain aria-haspopup=dialog onclick="confirmLeave(true)">Leave game</button>
  <button class=primary onclick="$('preferences').close()">Done</button>
  <footer><b id=gameVersion><!-- GAME_VERSION --></b><span id=platformInfo></span>
  <details><summary>Connection details</summary><div id=protocolInfo></div><div id=roomFeatures></div></details></footer>
@@ -97,6 +98,14 @@ if(compactTurns)document.documentElement.classList.add('compactTurns')
 const sideRoll=featureEnabled('side-roll')
 if(sideRoll)document.documentElement.classList.add('sideRoll')
 const playable=playableIds(featureEnabled)
+const characterGrid=featureEnabled('character-grid')
+function characterCopy(text){
+ return characterGrid?text.replace(/\bracer(s?)\b/gi,(word,suffix)=>(word[0]==='R'?'Character':'character')+suffix):text
+}
+if(characterGrid){
+ for(const entry of racers)entry[2]=characterCopy(entry[2])
+ $('turnQueue').setAttribute('aria-label',characterCopy($('turnQueue').getAttribute('aria-label')))
+}
 function demoIds(ids){return ids.map(id=>playable.includes(id)?id:id===0?7:8)}
 let who=playable[0],soloBots=1,game,me,started=false,left=10,choice=null,wait=0,events=[],frame=null,last=performance.now()
 function player(id){return game.players.find(p=>p.id===id)}
@@ -127,36 +136,55 @@ function choose(id){
   <div><b>${abilities[id]}</b> ${timingKeyword(id)}</div>
   <span>${effectText(racers[id][2])}</span></div>`
  picked=id
+ if(characterGrid&&modeId===0&&soloCharacters.includes(id)){
+  soloCharacters[soloCharacters.indexOf(id)]=playable.find(i=>i!==id&&!soloCharacters.includes(i))
+ }
+ refreshOwners()
 }
 const lapGoal='First to complete <b>2 laps</b> wins.'
 const raceGoal=`First to reach <b>tile ${tileNumber(finishTile)}</b> wins.`
 const gauntletGoal=`Race to <b>tile ${tileNumber(finishTile)}</b>. Earn the most points across <b>${ROUNDS} rounds</b>.`
+if(featureEnabled('no-underlines'))document.documentElement.classList.add('noUnderlines')
 const iconMenu=featureEnabled('icon-menu')
+const alignedGuide=featureEnabled('aligned-guide')
+if(alignedGuide)document.documentElement.classList.add('alignedGuide')
+function helpButton(label,action){
+ return `<button class="plain helpButton" aria-label="${label}" title="${label}" aria-haspopup="dialog" onclick="${action}()"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.4 12 14M12 17h.01"/></svg></button>`
+}
+const settingsPopup=featureEnabled('game-settings-popup')
+const topSettings=settingsPopup&&featureEnabled('top-game-settings')
+const botControls=`<div id=soloBotsRow>
+ <button id=removeBot aria-label="Remove bot" onclick="changeBots(-1)">−</button>
+ <b id=botCount aria-live=polite></b>
+ <button id=addBot onclick="changeBots(1)">+ Add bot</button></div>`
+function gameSettingsButton(lobby=false){
+ return `<button type=button id=options class=gameSettingsButton aria-haspopup=dialog onclick="openGameSettings()">Game settings${lobby?'':'<small id=optionInfo></small>'}</button>`
+}
 function setup(initial=false){
  if(online)return confirmLeave()
- popup(`<div class=bar><div class=brand><i></i>Mad Dash</div><div class=pickerHelp>${settingsButton()}${iconMenu
-  ? '<button class="plain helpButton" aria-label="How to play" title="How to play" aria-haspopup="dialog" onclick="rules()"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.4 12 14M12 17h.01"/></svg></button>'
+ const scrollRacers=featureEnabled('scroll-racers')
+ const fields=`<div class=bar><div class=brand><i></i>Mad Dash</div><div class=pickerHelp>${settingsButton()}${iconMenu
+  ? helpButton('How to play','rules')
   : `<button class=plain id=itemGuideButton onclick="browseItems()">${giftIcon}Items</button><button class=plain onclick="rules()">How to play</button>`}</div></div>
  <div class=raceGoal id=pickerGoal>${raceGoal}</div>
  <div class=modes id=modes></div>
- ${modePicker(selectedFormat)}
+ ${topSettings?gameSettingsButton():modePicker(selectedFormat)}
  <div class=identity><label>Nickname <span id=optional>(optional)</span><input id=nick autocomplete=nickname placeholder="Your name"></label>
- <label hidden>Room code<input id=code autocapitalize=characters autocomplete=off placeholder="BCDF"></label></div>
- <h2 tabindex="-1" autofocus>Pick your racer</h2>
- <div class=picks>${playable.map(id=>`<button class=pick style="--tone:${racers[id][1]}" onclick="choose(${id});tapFeedback();playEffect('select',.2)">${face({id})}<b>${racers[id][0]}</b><small>${abilities[id]}</small></button>`).join('')}</div>
- <details id=options class=options><summary>Game settings <small id=optionInfo></small></summary>
- <div id=soloBotsRow>
- <button id=removeBot aria-label="Remove bot" onclick="changeBots(-1)">−</button>
- <b id=botCount aria-live=polite></b>
- <button id=addBot onclick="changeBots(1)">+ Add bot</button></div>
+ <label hidden>Room code<input id=code autocapitalize=characters autocomplete=off placeholder="BCDF"></label></div>`
+ popup(`${scrollRacers?`<div class=pickerFields>${fields}</div>`:fields}
+ ${characterGrid?'<div class=characterHeading><h2 tabindex="-1" autofocus>Pick your character</h2><button id=botCountButton class=botCountButton onclick="openBots()"></button></div>':'<h2 tabindex="-1" autofocus>Pick your racer</h2>'}
+ <div class=picks>${playable.map(id=>characterCard(id,`selectCharacter(${id})`)).join('')}</div>
+ ${topSettings?'':settingsPopup?gameSettingsButton():`<details id=options class=options><summary>Game settings <small id=optionInfo></small></summary>
+ ${botControls}
  <div id=boardOption></div>
  <div id=createRules hidden></div>
- </details>
+ </details>`}
  <div class=launchBar>
  <small id=pickNotice role=status></small><div id=ability aria-live=polite></div>
  <small role=alert id=problem></small><button class=primary id=launch></button></div>
  ${initial?'':'<button class=plain onclick="closeDialog()">Go back</button>'}`)
  $('modal').className='picker'
+ if(scrollRacers)$('modal').classList.add('scrollRacers')
  $('modal').dataset.initial=initial?'yes':'no'
  configurePicker()
  $('modal').scrollTop=0
@@ -177,7 +205,7 @@ function inspect(id,fromTile=false){
   online.host===online.id&&!member(id)?.bot?`<button class=plain onclick="removePlayer(${id})">Give seat to bot</button>`:''
  const p=player(id)
  const [character,,description]=racers[p.character]
- popup(`<button class="plain closeRacer" aria-label="Close racer details" onclick="closeDialog()">×</button>
+ popup(`<button class="plain closeRacer" aria-label="${characterCopy('Close racer details')}" onclick="closeDialog()">×</button>
  <div id=inspectClock role=status></div><div class=racerHeading>${face(p)}<div><h2>${p.name}</h2>${p.name===character?'':'<small>'+character+'</small>'}</div></div>
  <h3 class=effectHeading>Ability</h3>
  <b class=skillTitle>${abilities[p.character]}</b> ${timingKeyword(p.character)}
@@ -245,7 +273,7 @@ function openDebug(){
  if(!canDebug())return
  const racersBySeat=[me,...game.players.filter(p=>p!==me)].filter(p=>!p.place)
  popup(`<div class=bar><h2>Debug</h2><button class=plain onclick="closeDialog()">Close</button></div>
- <label>Racer<select id=debugTarget onchange="refreshDebug()">${racersBySeat.map(p=>`<option value="${p.id}">${p.id===me.id?'You · ':''}${p.name} · ${palette[p.id]}</option>`).join('')}</select></label>
+ <label>${characterCopy('Racer')}<select id=debugTarget onchange="refreshDebug()">${racersBySeat.map(p=>`<option value="${p.id}">${p.id===me.id?'You · ':''}${p.name} · ${palette[p.id]}</option>`).join('')}</select></label>
  <div id=debugInfo></div>
  ${game.itemPool.length?'<b id=giveTitle>Give item</b>':''}
  <div class=debugItems>${game.itemPool.map(item=>`<button onclick="applyDebug('give',this.textContent)">${item}</button>`).join('')}</div>
@@ -322,7 +350,7 @@ function openNews(){
    if(!group.items.length)continue
    add(section,'h4',group.title)
    const ul=add(section,'ul','')
-   for(const item of group.items)add(ul,'li',item)
+   for(const item of group.items)add(ul,'li',characterCopy(item))
   }
  }
  $('newsPanel').showModal()
@@ -345,6 +373,7 @@ if(featureEnabled('advanced-settings')){
  $('preferences').querySelector('.primary').before(advanced)
 }
 function openSettings(){
+ $('leaveGame').hidden=!featureEnabled('settings-leave')||$('modal').matches('.picker[open]')
  if($('advancedSettings'))$('advancedSettings').open=false
  if($('newsButton'))$('newsButton').hidden=!featureEnabled('whats-new')
  $('prefMusic').checked=musicOn
@@ -375,7 +404,9 @@ function start(roster=null,unique=false){
  function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
  const fresh=!roster
  if(fresh){
-  const picks=unique?demoIds([0,1,2,3,4,5]):[who,...shuffle(playable.filter(id=>id!==who)).slice(0,soloBots)]
+  const picks=unique?demoIds([0,1,2,3,4,5]):characterGrid
+   ? [who,...soloCharacters.filter(id=>id!==who)]
+   : [who,...shuffle(playable.filter(id=>id!==who)).slice(0,soloBots)]
   // Allocate colours before randomising seats so the picker's colour stays yours.
   roster=shuffle(makeRoster(picks))
   if(!unique&&nickname)roster.find(p=>p.id===who).name=escapeName(nickname)
@@ -467,7 +498,7 @@ function draw(){
   const puddle=(frame?.puddles||g.puddles).filter(n=>n===x).length
   const honeyOnly=puddle&&!t&&x!==0
   const label=honeyOnly?itemIcon('Honey')+'<em>Honey</em>':g.laps&&!x?'':boardFace(x,t)
-  return `<button type=button ${cell?cell.style:''} data-x="${x}" aria-controls=tileInfo aria-expanded=false aria-label="Tile ${number} · ${tileDetails(x,t)[0]}${puddle?' · '+puddleLabel(puddle):''}${group.length?' · '+group.length+' racers.'+(protectedNames?' Bubble active · '+protectedNames+'.':'')+' Tap for details.':''}" class="tile ${honeyOnly?'honeyTile':g.laps&&!x?'flag':tileTone(x,t,g.laps)}">${cell?cell.arrow:connector(x)}<small>${number}</small><strong>${label}</strong>${puddleStack(puddle)}<span class=pack>${group.map(piece).join('')}</span></button>`
+  return `<button type=button ${cell?cell.style:''} data-x="${x}" aria-controls=tileInfo aria-expanded=false aria-label="Tile ${number} · ${tileDetails(x,t)[0]}${puddle?' · '+puddleLabel(puddle):''}${group.length?' · '+group.length+characterCopy(' racers.')+(protectedNames?' Bubble active · '+protectedNames+'.':'')+' Tap for details.':''}" class="tile ${honeyOnly?'honeyTile':g.laps&&!x?'flag':tileTone(x,t,g.laps)}">${cell?cell.arrow:connector(x)}<small>${number}</small><strong>${label}</strong>${puddleStack(puddle)}<span class=pack>${group.map(piece).join('')}</span></button>`
  }).join('')
  if(g.laps)$('track').insertAdjacentHTML('beforeend',`<div class=lapMeter><small>${user.place?'Finished':'Your lap'}</small><b>${Math.min(2,1+Math.floor(user.x/20))} / 2</b><span>${g.finish-user.x} tiles left</span></div>`)
  drawLinks($('track'),g.board)

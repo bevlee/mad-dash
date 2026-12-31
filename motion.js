@@ -512,7 +512,7 @@ function statusIcons(q){
  if(q.reroll)add('Reroll',itemIcon('Reroll'),items.Reroll)
  if(q.grounded)add('Grounded',itemIcon('Grounded'),items.Grounded)
  if(q.power)add('Power up',itemIcon('Power up'),'+'+modifier(q,1)+' movement each turn. '+countText(q.power,'turn')+' left.')
- if(q.bag?.length)add('Holding an item',giftIcon,'This racer can use their item on any turn.')
+ if(q.bag?.length)add('Holding an item',giftIcon,characterCopy('This racer can use their item on any turn.'))
  return icons.length?'<div class=statusIcons>'+icons.join('')+'</div>':''
 }
 

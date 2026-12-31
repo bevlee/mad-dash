@@ -67,8 +67,12 @@ body:has(#modal:is(.picker,.lobby)[open]) main{visibility:hidden}
 .tilePair,.pointStrip{display:flex;gap:6px}
 .tilePair>div,.pointStrip>span{flex:1}
 .tilePair .guideRow{gap:8px;margin-bottom:3px}
+.alignedGuide :is(#guide,#guide>details)>.guideRow>.tourTile{width:42px;height:42px}
+.alignedGuide .tilePair .guideRow{gap:12px}
 #guide details{border-top:1px solid #c5d1c8;padding:4px 0}
 #guide summary{color:var(--ink);font-size:15px}
+.selectedAbility{margin:10px -8px 0;padding:8px 6px;border:2px solid var(--ink);border-radius:12px;background:#fff3be}
+.selectedAbility>.guideRow{margin:0}
 #guide details>p{margin:4px 0 12px}
 .pointStrip span{text-align:center;border-radius:8px;background:#e4ede4;padding:5px 0;font-size:12px}
 .pointStrip b{display:block;font-size:16px}
@@ -464,6 +468,15 @@ button.rollTotal:is(:hover,:focus-visible){background:#dcf2e8}
 
 /* The tour uses the same tile samples and racer art as How to play. */
 .quickTour{margin-top:14px}
+.quickTour+details{margin-top:12px}
+.guideHead .quickTour{margin:0 0 0 auto;padding:7px 11px;background:var(--sun);border-radius:12px}
+.guideHead:has(.quickTour) .bar{gap:6px}
+.guideHead:has(.quickTour) button{min-height:42px}
+#guide .guideHead:has(.quickTour)+details{border-top:0}
+@media(max-width:380px){
+ .guideHead:has(.quickTour) #guideTitle{font-size:18px}
+ .guideHead:has(.quickTour) button{font-size:14px;padding-inline:5px;min-width:44px}
+}
 .tour{padding-top:12px;font-family:Rubik,system-ui;font-weight:450}
 .tour #guideTitle{margin:0}
 .tour #guideTitle,.tourActions button,.tour .guideRow>div>b{font:19px/1.2 'Lilita One',system-ui}
@@ -764,6 +777,9 @@ header>.bar{flex:none;margin-left:auto}
 .technicalInfo #gameVersion{font-weight:500}
 #advancedSettings+.primary{margin:10px 0 0}
 
+.formatLabel{display:flex;align-items:center}
+.formatLabel .helpButton{padding:0}
+.formatLabel svg{width:20px;height:20px}
 .formatMenu{position:relative;min-width:0}
 .raceFormat>.formatMenu>summary{
  display:flex;align-items:center;justify-content:space-between;gap:12px;
@@ -787,3 +803,150 @@ header>.bar{flex:none;margin-left:auto}
 .formatChoices button[aria-pressed=true] span{background:var(--ink);color:white}
 .formatChoices button[aria-pressed=true] span:after{content:'✓';color:var(--sun);font-weight:900}
 @media(max-width:380px){.raceFormat:has(.formatMenu){font-size:14px}}
+@media(max-width:360px){
+ .raceFormat:has(.helpButton){gap:2px;font-size:13px}
+ .raceFormat:has(.helpButton)>.formatMenu>summary{padding-inline:7px;gap:6px}
+}
+#guide .plainHeadings~details>summary{text-decoration:none;filter:none}
+.gameSettingsButton{margin:6px auto;padding:9px 15px;font-size:15px}
+.gameSettingsButton small{display:block;color:var(--muted);font-weight:500;margin-top:2px}
+.trackViews button:disabled{color:#68716e;background:#d6dcd8;opacity:1;cursor:not-allowed}
+#itemSettings:has(.gameSettingsHead){padding:0;overflow:auto;max-height:92dvh;overscroll-behavior:contain;scroll-padding-top:72px;font-family:Rubik,system-ui}
+.gameSettingsHead{position:sticky;top:0;z-index:3;background:var(--paper);padding:13px 17px;border-bottom:2px solid var(--ink)}
+#itemSettings .gameSettingsHead h2{font:clamp(22px,6vw,27px)/1.1 'Lilita One',system-ui;letter-spacing:0}
+#doneSettings{margin-left:auto;font-size:15px;padding:8px 16px;border-radius:12px}
+#backSettings{font-size:32px;padding:0;line-height:40px;width:32px;color:var(--ink)}
+#trackPanel,#itemsPanel{padding:0 17px 19px}
+.trackHeading{margin:7px 0 3px}
+.trackHeading h3,.itemToggle{font-size:18px;font-weight:750;margin:0}
+#editTrack{display:flex;align-items:center;gap:6px;color:#10685a;padding:8px 0 8px 8px;min-height:44px}
+#editTrack span,#chooseItems span:last-child{font-size:23px;line-height:1}
+#trackChoices{display:grid;gap:8px}
+#trackChoices label:not([hidden]),#chooseItems,.itemToggle{display:flex;align-items:center;gap:11px;cursor:pointer}
+#trackChoices label,#chooseItems{border:2px solid #d6dfd6;border-radius:15px;background:#fffef8;padding:11px;text-align:left;font-size:15px}
+#trackChoices label:has(:checked){border-color:#176353;background:#e1f3e9}
+#trackChoices input{width:21px;height:21px;accent-color:#146451;margin:0 0 0 auto;flex:none}
+#trackPanel small{display:block;font-size:13px;font-weight:450;color:#475f58;line-height:1.35;margin-top:3px}
+.trackSymbol{flex:none;width:40px;height:40px;border-radius:11px;background:#9ce9b4;border:2px solid var(--ink);font:21px 'Lilita One',system-ui;display:grid;place-items:center}
+.trackSymbol svg{width:100%;height:100%}
+#trackChoices label:nth-child(2) .trackSymbol{background:#ffedc2}
+#customChoice .trackSymbol{background:#dedafa}
+#trackPanel .itemToggle{border-top:1px solid #becfc4;margin-top:18px;padding:16px 1px 12px;justify-content:space-between}
+.itemToggle input{margin:0}
+#chooseItems{width:100%;min-height:49px}
+#chooseItems:disabled{cursor:default;background:#e5e9e3;color:#62716b;opacity:1}
+#itemCount{margin-left:auto;font-size:14px;font-weight:550}
+#itemsPanel>.bar{padding:5px 0}
+@media(max-width:360px){
+ #trackPanel,#itemsPanel{padding-inline:12px}
+ .gameSettingsHead{padding:10px 12px;gap:5px}
+ #trackChoices label:not([hidden]){padding:9px;gap:8px}
+ .trackSymbol{width:34px;height:34px}
+}
+#trackPanel .formatMenu{font-size:14px}
+#trackPanel .formatMenu.openAbove .formatChoices{top:calc(100% + 5px);bottom:auto}
+#trackPanel .formatMenu[open]{margin-bottom:155px}
+.noUnderlines :is(a,button,summary,.rollPlayer span,.rollTotal span,.slowedTerm[role=button],#lastRollButton,#leaveRace){text-decoration-line:none!important}
+.selectedAbility .guideRow>div{flex:1;min-width:0}
+.characterTag{float:right;margin:0 0 3px 6px;padding:3px 7px;border-radius:10px;background:var(--ink);color:white;font:700 11px/1.3 system-ui}
+.raceFormat.touchFormat select{min-width:0;min-height:44px;background:#fffef8;font-size:14px}
+@media(max-width:360px){.raceFormat.touchFormat select{font-size:13px;padding-inline:4px}}
+html:has(#modal.scrollRacers[open]),body:has(#modal.scrollRacers[open]){overflow:hidden}
+#modal.scrollRacers[open]{display:flex;flex-direction:column;overflow:clip;scroll-padding:0}
+.pickerFields{display:contents}
+.scrollRacers>*{flex:none}
+.scrollRacers .pickerFields>*{flex:none}
+.scrollRacers :is(.modes,.identity,.raceFormat){width:100%;margin:4px auto}
+.scrollRacers .picks{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#719086 #e4ebe1;padding:5px;align-content:start}
+.scrollRacers .launchBar{position:static}
+.scrollRacers .gameSettingsButton{padding:6px 12px}
+.scrollRacers h2{margin:4px auto}
+@media(max-height:730px){
+ .scrollRacers .skillScene{width:106px;padding-block:3px}
+ .scrollRacers #ability{font-size:13px;gap:7px;margin-bottom:5px}
+ .scrollRacers .gameSettingsButton small{display:inline;margin-left:7px}
+ .scrollRacers .gameSettingsButton{font-size:13px}
+ .scrollRacers .skillCopy .skillWhen{display:inline-block;margin:0 0 0 6px}
+ .scrollRacers h2{font-size:20px}
+ .scrollRacers .identity input{padding-block:5px}
+ .scrollRacers .modes button{padding-block:6px}
+ .scrollRacers .launchBar{padding:4px 0 8px}
+}
+#levelTools .tool.box:disabled{filter:grayscale(1);cursor:not-allowed}
+@media(max-height:600px){
+ .scrollRacers .raceGoal{display:none}
+ .scrollRacers .gameSettingsButton{margin:3px auto;padding:4px 8px}
+ .scrollRacers .skillCopy b{font-size:16px}
+ .scrollRacers .skillCopy span{font-size:12px}
+ .scrollRacers>.plain{padding-block:3px}
+}
+@media(max-height:540px) and (min-width:520px){
+ #modal.scrollRacers[open]{display:grid;grid-template-columns:minmax(248px,42%) 1fr;grid-template-rows:auto minmax(0,1fr) auto auto;column-gap:12px;height:calc(100dvh - 16px);padding:5px 10px}
+ .scrollRacers>*{grid-column:1;min-width:0}
+ .scrollRacers .pickerFields{display:block;grid-row:1/3}
+ .scrollRacers>h2{grid-column:2;grid-row:1;align-self:center}
+ .scrollRacers .picks{grid-column:2;grid-row:2;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}
+ .scrollRacers .pick:nth-child(10){grid-column:span 2}
+ .scrollRacers .launchBar{grid-column:2;grid-row:3/5;padding:4px 0}
+ .scrollRacers .pick svg{width:34px}
+ .scrollRacers .gameSettingsButton small{display:block;margin:0}
+ .scrollRacers .modes button{font-size:12px}
+ .scrollRacers .raceFormat{font-size:13px;gap:2px}
+ .scrollRacers .raceFormat select{font-size:13px;padding:4px;margin:0}
+ .scrollRacers .identity label:last-child{flex-basis:92px}
+ .scrollRacers #launch{padding:6px}
+}
+#preferences #leaveGame{display:block;margin:12px auto 0;color:#913b2b;font-weight:750}
+#preferences #leaveGame[hidden]{display:none}
+@media(max-height:540px) and (min-width:520px){
+ .scrollRacers .gameSettingsButton{grid-row:3/5;align-self:end}
+ .scrollRacers:has(>.plain) .gameSettingsButton{margin-bottom:32px}
+ .scrollRacers>.plain{grid-row:4;align-self:end}
+}
+.pickerFields .gameSettingsButton:not([hidden]){
+ display:block;position:relative;width:min(100%,392px);text-align:left;
+ margin:5px auto;padding:6px 26px 6px 12px;font-size:15px
+}
+.pickerFields .gameSettingsButton:after{content:'›';position:absolute;top:50%;right:12px;transform:translateY(-53%);font-size:23px}
+.pickerFields .gameSettingsButton small{display:block;font-size:12px;margin:1px 0 0}
+#trackPanel #soloBotsRow{padding:8px 0;border-top:1px solid #cad6cb;border-bottom:1px solid #cad6cb}
+@media(max-height:540px) and (min-width:520px){
+ .pickerFields .gameSettingsButton:not([hidden]){font-size:13px;padding:4px 18px 4px 7px;margin:3px auto}
+ .pickerFields .gameSettingsButton small{font-size:11px}
+ .pickerFields .gameSettingsButton:after{right:6px}
+}
+.characterHeading{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:5px 0}
+.characterHeading h2{margin:0;font-size:clamp(17px,5vw,23px);letter-spacing:-.65px}
+.botCountButton{padding:9px 12px;background:#e1eade;white-space:nowrap;border:0;border-radius:11px;font-size:14px}
+.ownerBadge{display:block;max-width:96%;margin:4px auto 0;padding:2px 6px;width:fit-content;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:7px;font:750 11px/1.25 system-ui;background:#dff0ff;color:#16446b}
+.ownerBadge.mine{background:var(--sun);color:var(--ink)}
+.ownerBadge.bot{color:white;background:var(--ink)}
+.picks:has(.ownerBadge){padding-top:10px}
+.picks:has(.ownerBadge) .pick{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-width:0}
+.picks:has(.ownerBadge) .pick small{margin-bottom:3px}
+.pick .ownerBadge{margin-top:auto}
+.picks:has(.ownerBadge) .pick[aria-pressed=true]:after{width:20px;height:20px;font-size:13px;top:-7px;right:-3px}
+#profile:has(.botEditor){padding:16px;width:min(450px,96vw);background:var(--paper)}
+.botEditor h2{margin:0;font-size:21px}
+.botEditor>.primary{width:100%;margin:12px 0 3px}
+.botRow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:7px 0;padding:7px 12px;border:1px solid #bacabb}
+.botRow svg{width:44px}
+.botRow b{flex:1}
+.botRow small{font-weight:500}
+.removeOpponent{color:#933c2a;margin:8px auto 0;display:block}
+.roomRoster .lobbyCharacters,.botChoices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px 5px;overflow:auto;overscroll-behavior:contain;padding:10px 4px 6px;max-height:min(46dvh,405px)}
+:is(.lobbyCharacters,.botChoices) .pick:nth-child(n){grid-column:auto;font-size:12px;padding:6px 1px;border-radius:13px}
+:is(.lobbyCharacters,.botChoices) .pick svg{width:42px;margin:0 auto 3px}
+:is(.lobbyCharacters,.botChoices) .pick small{font-size:10px;line-height:1.13}
+.lobbyCharacters .pick b{flex:none}
+.lobbyCharacters .pick:disabled{opacity:1}
+.lobbyCharacters .pick:disabled:not(:has(.ownerBadge)){opacity:.6}
+.roomRoster .characterHeading h2{font-size:18px}
+@media(max-height:540px) and (min-width:520px){
+ .scrollRacers>.characterHeading{grid-column:2;grid-row:1;margin:2px 0}
+ .scrollRacers .characterHeading h2{font-size:17px}
+}
+@media(max-width:370px){
+ .characterHeading .botCountButton{font-size:12px;padding:8px}
+ .ownerBadge{font-size:10px}
+}

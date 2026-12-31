@@ -28,11 +28,11 @@ if(process.argv[2]==='test-server'){
  require('./server')
  return
 }
-const server=fork(__filename,['test-server'],{env:{...process.env,HOST:'127.0.0.1',PORT:'0',MIN_IOS_BUILD:'2',IOS_APP_STORE_ID:'123456789'}})
+const server=fork(__filename,['test-server'],{env:{...process.env,GAME_ENV:'production',HOST:'127.0.0.1',PORT:'0',MIN_IOS_BUILD:'2',IOS_APP_STORE_ID:'123456789'}})
 const timeout=setTimeout(()=>{server.kill('SIGKILL');throw Error('Room test timed out')},35000)
 async function test(){
  const [port]=await once(server,'message')
- const address='127.0.0.1:'+port
+ let address='127.0.0.1:'+port
  assert.equal(await (await fetch('http://'+address+'/healthz')).text(),'ok')
  const gameUrl='http://'+address+'/r/BCDF'
  const first=await fetch(gameUrl,{headers:{'Accept-Encoding':'gzip, br'}})
@@ -81,6 +81,51 @@ async function test(){
   return {ws,send,read,get id(){return seatId}}
  }
  const pick={name:'<B> & 🌈',character:2}
+ // Development still accepts older clients, but their mode requests must not change the race.
+ const dev=fork(__filename,['test-server'],{env:{...process.env,GAME_ENV:'development',HOST:'127.0.0.1',PORT:'0'}})
+ try{
+  const [devPort]=await once(dev,'message')
+  address='127.0.0.1:'+devPort
+  const host=await connect({...pick,type:'create',format:'gauntlet'})
+  assert.equal((await host.read('lobby')).format,'single')
+  for(const settings of [{format:'laps'},{laps:true},{format:'gauntlet'}]){
+   host.send({type:'settings',...settings})
+   const lobby=await host.read('lobby')
+   assert.equal(lobby.format,'single')
+   assert.equal(lobby.rounds,1)
+  }
+  host.ws.close()
+  const owner=await connect({...pick,type:'create',characterGrid:true})
+  const {code}=await owner.read('seat')
+  assert.equal((await owner.read('lobby')).characterGrid,true)
+  const visitor=await connect({type:'join',code,name:'Guest',character:3,characterGrid:true})
+  await owner.read('lobby')
+  owner.send({type:'addBot'})
+  const bot=(await owner.read('lobby')).members.find(m=>m.bot)
+  const change={type:'botCharacter',id:bot.id,character:bot.character===5?7:5}
+  owner.send({...change,character:3})
+  assert.equal((await owner.read('error')).reason,'taken')
+  owner.send({...change,id:visitor.id})
+  assert.match((await owner.read('error')).message,/available character/)
+  owner.send({...change,character:-1})
+  assert.match((await owner.read('error')).message,/available character/)
+  visitor.send(change)
+  visitor.send({type:'profile',name:'Visitor'})
+  assert.equal((await owner.read('lobby')).members.find(m=>m.bot).character,bot.character)
+  owner.send(change)
+  const swapped=await owner.read('lobby')
+  assert.equal(swapped.members.find(m=>m.bot).character,change.character)
+  const legacy=await connect({type:'join',code,name:'Legacy',character:8})
+  assert.equal((await owner.read('lobby')).characterGrid,false)
+  owner.send({...change,character:bot.character})
+  owner.send({type:'start'})
+  const started=await owner.read('state')
+  assert.equal(started.game.players.find(p=>p.id===bot.id).character,change.character)
+  for(const client of [legacy,visitor,owner])client.ws.close()
+ }finally{
+  dev.kill('SIGKILL')
+  address='127.0.0.1:'+port
+ }
  for(const protocol of [undefined,'obsolete']){
   const old=await connect({...pick,type:'create',protocol})
   assert.match((await old.read('error')).message,/Refresh/)

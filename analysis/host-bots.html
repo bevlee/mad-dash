@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mad Dash • Host controls</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:var(--foreground,#183933);font:14px/1.42 var(--font-sans,system-ui)}
+main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+h2{font-size:16px;margin:0 0 9px;letter-spacing:-.4px}
+section{display:flex;flex-direction:column;min-width:0}
+article{background:#f8f6ed;color:#173331;border:2px solid;border-radius:19px;padding:12px;box-shadow:0 3px #173331;font:14px/1.25 system-ui}
+header,.line,.row,.players{display:flex;align-items:center;gap:6px}
+header,.line{justify-content:space-between}
+header{padding-bottom:10px;border-bottom:2px solid #173331;margin-bottom:9px}
+strong{font-size:17px;letter-spacing:-.6px;font-weight:900}
+i{display:inline-block;width:20px;height:14px;margin-right:5px;transform:skew(-9deg);background:repeating-conic-gradient(#173331 0 25%,white 0 50%) 0/10px 10px}
+small,.tag{font-size:11px;font-weight:700;color:#51665d}
+.tag{display:inline-block;padding:3px 6px;border-radius:7px;color:#174839;background:#cce9d9}
+.row{min-height:57px;border-bottom:1px solid #dae0d6}
+.row div{flex:1;min-width:0}
+.row small,.card small{display:block}
+img{display:block;width:38px;height:38px;border:2px solid #173331;border-radius:50%;padding:2px;object-fit:contain}
+button{font:inherit;font-weight:750;cursor:pointer;border:0;color:inherit;background:none;padding:0}
+button:focus-visible{outline:3px solid #098475;outline-offset:2px}
+button:hover:enabled{filter:brightness(.94)}
+button:disabled{cursor:default}
+.remove{font-size:20px;line-height:1;width:30px;height:30px;border:1px solid #b6c5ba;border-radius:50%;background:white}
+.add{background:#ffdb52;border:2px solid;border-radius:12px;width:100%;padding:9px;margin-top:12px;box-shadow:0 2px #173331}
+.add:disabled{opacity:.6}
+.players{border-bottom:1px solid #cad6cb;padding:8px 0 11px;justify-content:space-around}
+.players div{text-align:center;font-size:12px}
+.players img{margin:0 auto 3px}
+.players small{display:block}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:9px}
+.card{text-align:center;border:1px solid #d6dfd3;border-radius:13px;background:#fffef8;position:relative;padding:8px 2px}
+.card img{width:48px;height:48px;margin:0 auto 4px}
+.card .remove{position:absolute;right:-3px;top:-4px;width:26px;height:26px}
+.line{margin-top:12px}
+.choice{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 4px;margin-top:12px}
+.choice button{position:relative;display:grid;justify-items:center;gap:3px;border-radius:10px;font-size:11px;padding:5px 0}
+.choice button[aria-pressed=true]{background:#fff0ad;box-shadow:inset 0 0 0 2px #173331}
+.choice button[aria-pressed=true]:after{content:'✓';background:#173331;color:white;border-radius:50%;position:absolute;right:1px;top:1px;width:16px;line-height:16px}
+.choice small{font-size:10px}
+p{margin:13px 2px 0;font-size:13px}
+footer{margin-top:12px;font-size:12px;color:#506459}
+@media(max-width:650px){main{grid-template-columns:1fr;gap:24px}article{padding:16px}.choice button{font-size:13px}.choice img{width:52px;height:52px}}
+</style>
+<main>
+<section><h2>A · One roster</h2><article></article><p>Keep everyone in one list. A Bot badge and a remove button distinguish computer racers.</p></section>
+<section><h2>B · Separate groups</h2><article></article><p>Group bots under their own heading. Larger portraits make the characters easy to spot.</p></section>
+<section><h2>C · Pick the bots</h2><article></article><p>Let hosts choose specific characters. Tap a portrait to add or remove that bot.</p></section>
+</main>
+<script>
+const cast=['Dog','Cat','Penguin','Frog','Seal','Piglet','Turtle','Horse','Eagle','Beaver']
+const colors=['#ffc953','#aebfdb','#a59bff','#9adb78','#93ddef','#ffb6bb','#a7d796','#eda17a','#ffdb87','#dfac7b']
+const art=cast.map(n=>'../portraits/'+n.toLowerCase()+'.webp')
+const face=i=>`<img alt="" style="background:${colors[i]}" src="${art[i]}">`
+const players=['Bev','Sam']
+function paint(panel,version,bots){
+ const head=`<header><strong><i></i>Room</strong><small>${bots.length+2} / 10 racers</small></header>`
+ const remove=i=>`<button class=remove data-id=${i} aria-label="Remove ${cast[i]} bot">−</button>`
+ const add=`<button class=add data-id=add ${bots.length===8?'disabled':''}>${bots.length===8?'Room full':'+ Add bot'}</button>`
+ const humans=`<div class=players>${players.map((n,i)=>`<div>${face(i)}<b>${n}</b><small>${cast[i]}${i?'':' · Host'}</small></div>`).join('')}</div>`
+ const title=`<div class=line><strong>Bots</strong><span class=tag>${bots.length} / 8</span></div>`
+ const row=(i,n)=>`<div class=row>${face(i)}<div><b>${n||cast[i]}</b>${n?'<small>'+cast[i]+'</small>':'<small><span class=tag>Bot '+(bots.indexOf(i)+1)+'</span></small>'}</div>${n?i?'':'<span class=tag>Host</span>':remove(i)}</div>`
+ if(version===0)panel.innerHTML=head+players.map((n,i)=>row(i,n)).join('')+bots.map(i=>row(i)).join('')+add
+ if(version===1)panel.innerHTML=head+humans+title+'<div class=grid>'+bots.map((i,j)=>`<div class=card>${face(i)}<b>${cast[i]}</b><small>Bot ${j+1}</small>${remove(i)}</div>`).join('')+'</div>'+add
+ if(version===2)panel.innerHTML=head+humans+title+'<div class=choice>'+cast.map((name,i)=>i<2?'':`<button data-id=${i} aria-pressed="${bots.includes(i)}">${face(i)}${name}<small>${bots.includes(i)?'Bot '+(bots.indexOf(i)+1):'+ Add'}</small></button>`).join('')+'</div><footer>Tap a character to toggle a bot.</footer>'
+ panel.onclick=e=>{
+  const button=e.target.closest('button')
+  if(!button)return
+  const id=button.dataset.id==='add'?cast.findIndex((n,i)=>i>=2&&!bots.includes(i)):Number(button.dataset.id)
+  paint(panel,version,bots.includes(id)?bots.filter(i=>i!==id):[...bots,id])
+ }
+}
+document.querySelectorAll('article').forEach((panel,i)=>paint(panel,i,[2,3]))
+</script></html>

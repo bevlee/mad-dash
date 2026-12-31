@@ -32,7 +32,7 @@ function tally(){
  const previous=new Map(series.results(0).map(q=>[q.id,q.total]))
  screen('Round scores','',
   `<section id="roundTally" aria-label="Round placements and game totals">
-   <div class="tallyRow tallyHead"><span>#</span><span>Racer</span><span class=earned>Earned</span><span>Total</span></div>
+   <div class="tallyRow tallyHead"><span>#</span><span>${characterCopy('Racer')}</span><span class=earned>Earned</span><span>Total</span></div>
    ${rows.map(q=>`<div class="tallyRow${q.id===me.id?' mine':''}">
     <span>${q.rank}</span><div>${face(q)}<span>${q.name}${q.id===me.id?'<small>You</small>':''}</span></div>
     <span class=earned><b>+${fmt(q.score)}</b></span><strong>${fmt(previous.get(q.id))}</strong>
@@ -107,7 +107,7 @@ function finalScores(revisit=false){
  const results=series.results(),first=results.filter(p=>p.rank===1)
  const title=first.length>1?'A shared victory!':first[0].id===me.id?'You win the series!':first[0].name+' wins the series!'
  const raceTable=series.limit===1?`<section class=finalTable>${results.map(q=>`<div class="roundBreak ${q.rank===1?'top':''}"><span>#${q.rank} ${face(q)}${q.name}${q.id===me.id?' (you)':''}</span><b>${player(q.id).place?'Finished':positionLabel(player(q.id))}</b></div>`).join('')}</section>`:null
- screen('Final standings',series.limit===1?title.replace('the series','the race'):title,raceTable??`<section class=finalTable><div class=roundBreak><span>Racer</span>${series.rounds.map((r,i)=>'<b>R'+(i+1)+'</b>').join('')}<strong>Total</strong></div>${results.map(q=>`<div class="roundBreak ${q.rank===1?'top':''}"><span>#${q.rank} ${face(q)}${q.name}${q.id===me.id?' (you)':''}</span>${q.scores.map(n=>'<b>'+fmt(n)+'</b>').join('')}<strong>${fmt(q.total)}</strong></div>`).join('')}</section>`,
+ screen('Final standings',series.limit===1?title.replace('the series','the race'):title,raceTable??`<section class=finalTable><div class=roundBreak><span>${characterCopy('Racer')}</span>${series.rounds.map((r,i)=>'<b>R'+(i+1)+'</b>').join('')}<strong>Total</strong></div>${results.map(q=>`<div class="roundBreak ${q.rank===1?'top':''}"><span>#${q.rank} ${face(q)}${q.name}${q.id===me.id?' (you)':''}</span>${q.scores.map(n=>'<b>'+fmt(n)+'</b>').join('')}<strong>${fmt(q.total)}</strong></div>`).join('')}</section>`,
  revisit?'<button class=primary onclick="allAwards()">Back to highlights</button>':'<button class=primary onclick="awardsScreen()">Show highlights →</button><button onclick="allAwards()">Skip to summary</button>')
  if(!revisit){
   const winner=results[0]
@@ -134,7 +134,7 @@ function awardsScreen(){
    <div class="portrait">${face(p)}</div>
    <strong>${p.name}${p.id===me.id?' · You':''}</strong>
    <div class="prize">
-   <h3>${a.title}</h3><p>${a.detail}</p></div></section>`
+   <h3>${a.title}</h3><p>${characterCopy(a.detail)}</p></div></section>`
   $('lineup').innerHTML=stars.map((q,i)=>`<span class="${i===index?'current':i>index?'waiting':''}">${face(q)}</span>`).join('')
   const poses=[
    ['translateX(40px) rotate(16deg)','translateX(-24px) rotate(-18deg)','translateX(6px) rotate(7deg)'],
@@ -164,7 +164,7 @@ function allAwards(){
   const a=p.award
   return `<article style="--racer:${racers[p.id][1]};--delay:${i*110}ms"><div>${face(p)}<b>${p.name}${p.id===me.id?' · You':''}</b></div>
 
-  <h3>${a.title}</h3><p>${a.detail}</p></article>`
+  <h3>${a.title}</h3><p>${characterCopy(a.detail)}</p></article>`
  }).join('')+'</div>',actions)
  updateRematch()
 }

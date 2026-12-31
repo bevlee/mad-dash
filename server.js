@@ -12,6 +12,9 @@ if(featureEnabled('remove-group-moves',environment))removeGroupMoves()
 if(featureEnabled('one-based-tiles',environment))enableTileNumbers()
 const playable=playableIds(featureEnabled)
 const template=readFileSync(__dirname+'/index.html','utf8')
+const characterGrid=featureEnabled('character-grid',environment)
+const supportsBotSelection=r=>characterGrid&&r.members.every(m=>m.bot||m.characterGrid)
+const singleOnly=featureEnabled('single-race-only',environment)
 const newsEnabled=featureEnabled('whats-new',environment)
 const served=newsEnabled?template:template
  .replace(/<!-- NEWS_START -->[\s\S]*?<!-- NEWS_END -->/g,'')
@@ -126,7 +129,7 @@ function publishPicks(r){
 }
 function lobby(r){
  publishPicks(r)
- broadcast(r,{type:'lobby',seq:r.seq,board:r.board,items:roomItems(r),format:r.format,rounds:r.limit,...presence(r)})
+ broadcast(r,{type:'lobby',...(characterGrid?{characterGrid:supportsBotSelection(r)}:{}),seq:r.seq,board:r.board,items:roomItems(r),format:r.format,rounds:r.limit,...presence(r)})
 }
 function changed(r){
  elect(r)
@@ -304,7 +307,7 @@ function kick(r,m){
 }
 function taken(ws,r,character,except){
  if(!r.members.some(m=>m!==except&&m.character===character))return false
- send(ws,{type:'error',reason:'taken',taken:r.members.map(m=>m.character),message:racers[character][0]+' is taken. Choose another racer.'})
+ send(ws,{type:'error',reason:'taken',taken:r.members.map(m=>m.character),message:racers[character][0]+(characterGrid?' is taken. Choose another character.':' is taken. Choose another racer.')})
  return true
 }
 function enter(ws,a){
@@ -315,11 +318,11 @@ function enter(ws,a){
  if(a.protocol!==client.protocol)return error(ws,ws.ios?'Update Mad Dash to play online. Solo is still available.':'Refresh this page to play the latest version.')
  if(shutdownAt&&a.type!=='resume')return ws.close(4010,'Server unavailable')
  const name=escapeName(a.name)
- if(a.type!=='resume'&&(!name||Array.from(a.name.trim()).length>24||!playable.includes(a.character)))return error(ws,'Enter your nickname and choose a racer.')
+ if(a.type!=='resume'&&(!name||Array.from(a.name.trim()).length>24||!playable.includes(a.character)))return error(ws,(characterGrid?'Enter your nickname and choose a character.':'Enter your nickname and choose a racer.'))
  let r=rooms.get(a.code)
  if(a.type==='create'){
   if(rooms.size>=500)return error(ws,'Room limit reached. Try again later.')
-  const format=['laps','gauntlet'].includes(a.format)?a.format:a.laps===true?'laps':'single'
+  const format=singleOnly?'single':['laps','gauntlet'].includes(a.format)?a.format:a.laps===true?'laps':'single'
   r={code:newCode(),members:[],seq:0,format,
    get limit(){return this.format==='gauntlet'?ROUNDS:1},board:cleanBoard(a.board,format==='laps'),items:itemRules(a.items)}
   rooms.set(r.code,r)
@@ -345,6 +348,7 @@ function enter(ws,a){
  const features=client.features.filter(name=>Array.isArray(a.features)&&a.features.includes(name))
  if(r.game&&r.game.itemPool.some(name=>client.features.includes(name)&&!features.includes(name)))return error(ws,'Update Mad Dash to rejoin this race.')
  m.features=features
+ m.characterGrid=a.characterGrid===true
  if(m.ws)m.ws.close(4001,'Seat opened elsewhere')
  const takeover=m.auto
  markHere(m)
@@ -398,7 +402,7 @@ function handle(ws,a){
  }
  if(a.type==='profile'){
   if(!escapeName(a.name)||Array.from(a.name.trim()).length>24)return error(ws,'Choose a name of 1–24 characters.')
-  if(!r.game&&a.character!==undefined&&!playable.includes(a.character))return error(ws,'Choose an available racer.')
+  if(!r.game&&a.character!==undefined&&!playable.includes(a.character))return error(ws,(characterGrid?'Choose an available character.':'Choose an available racer.'))
   if(!r.game&&taken(ws,r,a.character,m))return
   m.name=escapeName(a.name)
   if(!r.game&&a.character!==undefined)m.character=a.character
@@ -414,8 +418,10 @@ function handle(ws,a){
  if(!r.game){
   if(r.host!==m.id)return
   if(a.type==='settings'){
-   if(['single','gauntlet','laps'].includes(a.format))r.format=a.format
-   else if(typeof a.laps==='boolean')r.format=a.laps?'laps':'single'
+   if(!singleOnly){
+    if(['single','gauntlet','laps'].includes(a.format))r.format=a.format
+    else if(typeof a.laps==='boolean')r.format=a.laps?'laps':'single'
+   }
    r.board=cleanBoard(a.board===undefined?r.board:a.board,r.format==='laps')
    if(a.items!==undefined)r.items=itemRules(a.items)
    lobby(r)
@@ -425,6 +431,12 @@ function handle(ws,a){
    const name=seatIds.map(n=>'Bot '+(n+1)).find(name=>!r.members.some(m=>m.name===name))
    const free=playable.filter(i=>!r.members.some(m=>m.character===i))
    r.members.push({id,name,character:free[randomInt(free.length)],bot:true})
+   lobby(r)
+  }else if(a.type==='botCharacter'&&supportsBotSelection(r)){
+   const bot=r.members.find(q=>q.bot&&q.id===a.id)
+   if(!bot||!playable.includes(a.character))return error(ws,'Choose an available character.')
+   if(taken(ws,r,a.character,bot))return
+   bot.character=a.character
    lobby(r)
   }else if(a.type==='removeBot'){
    r.members=r.members.filter(q=>!q.bot||q.id!==a.id)
@@ -457,7 +469,7 @@ function handle(ws,a){
  if(r.game.over)return
  const p=r.game.current
  if(a.type==='debug'&&ws.debug&&m.id===r.host){
-  if(!resolve(r,a))error(ws,'Debug action unavailable. Check the racer and try again.')
+  if(!resolve(r,a))error(ws,(characterGrid?'Debug action unavailable. Check the character and try again.':'Debug action unavailable. Check the racer and try again.'))
  }else if(a.type==='item'&&a.index===0&&typeof a.item==='string'){
   const q=r.game.players.find(p=>p.id===m.id)
   const index=q.itemIds?.indexOf(a.itemId)??-1

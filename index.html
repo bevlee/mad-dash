@@ -1016,8 +1016,12 @@ body:has(#modal:is(.picker,.lobby)[open]) main{visibility:hidden}
 .tilePair,.pointStrip{display:flex;gap:6px}
 .tilePair>div,.pointStrip>span{flex:1}
 .tilePair .guideRow{gap:8px;margin-bottom:3px}
+.alignedGuide :is(#guide,#guide>details)>.guideRow>.tourTile{width:42px;height:42px}
+.alignedGuide .tilePair .guideRow{gap:12px}
 #guide details{border-top:1px solid #c5d1c8;padding:4px 0}
 #guide summary{color:var(--ink);font-size:15px}
+.selectedAbility{margin:10px -8px 0;padding:8px 6px;border:2px solid var(--ink);border-radius:12px;background:#fff3be}
+.selectedAbility>.guideRow{margin:0}
 #guide details>p{margin:4px 0 12px}
 .pointStrip span{text-align:center;border-radius:8px;background:#e4ede4;padding:5px 0;font-size:12px}
 .pointStrip b{display:block;font-size:16px}
@@ -1413,6 +1417,15 @@ button.rollTotal:is(:hover,:focus-visible){background:#dcf2e8}
 
 /* The tour uses the same tile samples and racer art as How to play. */
 .quickTour{margin-top:14px}
+.quickTour+details{margin-top:12px}
+.guideHead .quickTour{margin:0 0 0 auto;padding:7px 11px;background:var(--sun);border-radius:12px}
+.guideHead:has(.quickTour) .bar{gap:6px}
+.guideHead:has(.quickTour) button{min-height:42px}
+#guide .guideHead:has(.quickTour)+details{border-top:0}
+@media(max-width:380px){
+ .guideHead:has(.quickTour) #guideTitle{font-size:18px}
+ .guideHead:has(.quickTour) button{font-size:14px;padding-inline:5px;min-width:44px}
+}
 .tour{padding-top:12px;font-family:Rubik,system-ui;font-weight:450}
 .tour #guideTitle{margin:0}
 .tour #guideTitle,.tourActions button,.tour .guideRow>div>b{font:19px/1.2 'Lilita One',system-ui}
@@ -1713,6 +1726,9 @@ header>.bar{flex:none;margin-left:auto}
 .technicalInfo #gameVersion{font-weight:500}
 #advancedSettings+.primary{margin:10px 0 0}
 
+.formatLabel{display:flex;align-items:center}
+.formatLabel .helpButton{padding:0}
+.formatLabel svg{width:20px;height:20px}
 .formatMenu{position:relative;min-width:0}
 .raceFormat>.formatMenu>summary{
  display:flex;align-items:center;justify-content:space-between;gap:12px;
@@ -1736,6 +1752,153 @@ header>.bar{flex:none;margin-left:auto}
 .formatChoices button[aria-pressed=true] span{background:var(--ink);color:white}
 .formatChoices button[aria-pressed=true] span:after{content:'✓';color:var(--sun);font-weight:900}
 @media(max-width:380px){.raceFormat:has(.formatMenu){font-size:14px}}
+@media(max-width:360px){
+ .raceFormat:has(.helpButton){gap:2px;font-size:13px}
+ .raceFormat:has(.helpButton)>.formatMenu>summary{padding-inline:7px;gap:6px}
+}
+#guide .plainHeadings~details>summary{text-decoration:none;filter:none}
+.gameSettingsButton{margin:6px auto;padding:9px 15px;font-size:15px}
+.gameSettingsButton small{display:block;color:var(--muted);font-weight:500;margin-top:2px}
+.trackViews button:disabled{color:#68716e;background:#d6dcd8;opacity:1;cursor:not-allowed}
+#itemSettings:has(.gameSettingsHead){padding:0;overflow:auto;max-height:92dvh;overscroll-behavior:contain;scroll-padding-top:72px;font-family:Rubik,system-ui}
+.gameSettingsHead{position:sticky;top:0;z-index:3;background:var(--paper);padding:13px 17px;border-bottom:2px solid var(--ink)}
+#itemSettings .gameSettingsHead h2{font:clamp(22px,6vw,27px)/1.1 'Lilita One',system-ui;letter-spacing:0}
+#doneSettings{margin-left:auto;font-size:15px;padding:8px 16px;border-radius:12px}
+#backSettings{font-size:32px;padding:0;line-height:40px;width:32px;color:var(--ink)}
+#trackPanel,#itemsPanel{padding:0 17px 19px}
+.trackHeading{margin:7px 0 3px}
+.trackHeading h3,.itemToggle{font-size:18px;font-weight:750;margin:0}
+#editTrack{display:flex;align-items:center;gap:6px;color:#10685a;padding:8px 0 8px 8px;min-height:44px}
+#editTrack span,#chooseItems span:last-child{font-size:23px;line-height:1}
+#trackChoices{display:grid;gap:8px}
+#trackChoices label:not([hidden]),#chooseItems,.itemToggle{display:flex;align-items:center;gap:11px;cursor:pointer}
+#trackChoices label,#chooseItems{border:2px solid #d6dfd6;border-radius:15px;background:#fffef8;padding:11px;text-align:left;font-size:15px}
+#trackChoices label:has(:checked){border-color:#176353;background:#e1f3e9}
+#trackChoices input{width:21px;height:21px;accent-color:#146451;margin:0 0 0 auto;flex:none}
+#trackPanel small{display:block;font-size:13px;font-weight:450;color:#475f58;line-height:1.35;margin-top:3px}
+.trackSymbol{flex:none;width:40px;height:40px;border-radius:11px;background:#9ce9b4;border:2px solid var(--ink);font:21px 'Lilita One',system-ui;display:grid;place-items:center}
+.trackSymbol svg{width:100%;height:100%}
+#trackChoices label:nth-child(2) .trackSymbol{background:#ffedc2}
+#customChoice .trackSymbol{background:#dedafa}
+#trackPanel .itemToggle{border-top:1px solid #becfc4;margin-top:18px;padding:16px 1px 12px;justify-content:space-between}
+.itemToggle input{margin:0}
+#chooseItems{width:100%;min-height:49px}
+#chooseItems:disabled{cursor:default;background:#e5e9e3;color:#62716b;opacity:1}
+#itemCount{margin-left:auto;font-size:14px;font-weight:550}
+#itemsPanel>.bar{padding:5px 0}
+@media(max-width:360px){
+ #trackPanel,#itemsPanel{padding-inline:12px}
+ .gameSettingsHead{padding:10px 12px;gap:5px}
+ #trackChoices label:not([hidden]){padding:9px;gap:8px}
+ .trackSymbol{width:34px;height:34px}
+}
+#trackPanel .formatMenu{font-size:14px}
+#trackPanel .formatMenu.openAbove .formatChoices{top:calc(100% + 5px);bottom:auto}
+#trackPanel .formatMenu[open]{margin-bottom:155px}
+.noUnderlines :is(a,button,summary,.rollPlayer span,.rollTotal span,.slowedTerm[role=button],#lastRollButton,#leaveRace){text-decoration-line:none!important}
+.selectedAbility .guideRow>div{flex:1;min-width:0}
+.characterTag{float:right;margin:0 0 3px 6px;padding:3px 7px;border-radius:10px;background:var(--ink);color:white;font:700 11px/1.3 system-ui}
+.raceFormat.touchFormat select{min-width:0;min-height:44px;background:#fffef8;font-size:14px}
+@media(max-width:360px){.raceFormat.touchFormat select{font-size:13px;padding-inline:4px}}
+html:has(#modal.scrollRacers[open]),body:has(#modal.scrollRacers[open]){overflow:hidden}
+#modal.scrollRacers[open]{display:flex;flex-direction:column;overflow:clip;scroll-padding:0}
+.pickerFields{display:contents}
+.scrollRacers>*{flex:none}
+.scrollRacers .pickerFields>*{flex:none}
+.scrollRacers :is(.modes,.identity,.raceFormat){width:100%;margin:4px auto}
+.scrollRacers .picks{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#719086 #e4ebe1;padding:5px;align-content:start}
+.scrollRacers .launchBar{position:static}
+.scrollRacers .gameSettingsButton{padding:6px 12px}
+.scrollRacers h2{margin:4px auto}
+@media(max-height:730px){
+ .scrollRacers .skillScene{width:106px;padding-block:3px}
+ .scrollRacers #ability{font-size:13px;gap:7px;margin-bottom:5px}
+ .scrollRacers .gameSettingsButton small{display:inline;margin-left:7px}
+ .scrollRacers .gameSettingsButton{font-size:13px}
+ .scrollRacers .skillCopy .skillWhen{display:inline-block;margin:0 0 0 6px}
+ .scrollRacers h2{font-size:20px}
+ .scrollRacers .identity input{padding-block:5px}
+ .scrollRacers .modes button{padding-block:6px}
+ .scrollRacers .launchBar{padding:4px 0 8px}
+}
+#levelTools .tool.box:disabled{filter:grayscale(1);cursor:not-allowed}
+@media(max-height:600px){
+ .scrollRacers .raceGoal{display:none}
+ .scrollRacers .gameSettingsButton{margin:3px auto;padding:4px 8px}
+ .scrollRacers .skillCopy b{font-size:16px}
+ .scrollRacers .skillCopy span{font-size:12px}
+ .scrollRacers>.plain{padding-block:3px}
+}
+@media(max-height:540px) and (min-width:520px){
+ #modal.scrollRacers[open]{display:grid;grid-template-columns:minmax(248px,42%) 1fr;grid-template-rows:auto minmax(0,1fr) auto auto;column-gap:12px;height:calc(100dvh - 16px);padding:5px 10px}
+ .scrollRacers>*{grid-column:1;min-width:0}
+ .scrollRacers .pickerFields{display:block;grid-row:1/3}
+ .scrollRacers>h2{grid-column:2;grid-row:1;align-self:center}
+ .scrollRacers .picks{grid-column:2;grid-row:2;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}
+ .scrollRacers .pick:nth-child(10){grid-column:span 2}
+ .scrollRacers .launchBar{grid-column:2;grid-row:3/5;padding:4px 0}
+ .scrollRacers .pick svg{width:34px}
+ .scrollRacers .gameSettingsButton small{display:block;margin:0}
+ .scrollRacers .modes button{font-size:12px}
+ .scrollRacers .raceFormat{font-size:13px;gap:2px}
+ .scrollRacers .raceFormat select{font-size:13px;padding:4px;margin:0}
+ .scrollRacers .identity label:last-child{flex-basis:92px}
+ .scrollRacers #launch{padding:6px}
+}
+#preferences #leaveGame{display:block;margin:12px auto 0;color:#913b2b;font-weight:750}
+#preferences #leaveGame[hidden]{display:none}
+@media(max-height:540px) and (min-width:520px){
+ .scrollRacers .gameSettingsButton{grid-row:3/5;align-self:end}
+ .scrollRacers:has(>.plain) .gameSettingsButton{margin-bottom:32px}
+ .scrollRacers>.plain{grid-row:4;align-self:end}
+}
+.pickerFields .gameSettingsButton:not([hidden]){
+ display:block;position:relative;width:min(100%,392px);text-align:left;
+ margin:5px auto;padding:6px 26px 6px 12px;font-size:15px
+}
+.pickerFields .gameSettingsButton:after{content:'›';position:absolute;top:50%;right:12px;transform:translateY(-53%);font-size:23px}
+.pickerFields .gameSettingsButton small{display:block;font-size:12px;margin:1px 0 0}
+#trackPanel #soloBotsRow{padding:8px 0;border-top:1px solid #cad6cb;border-bottom:1px solid #cad6cb}
+@media(max-height:540px) and (min-width:520px){
+ .pickerFields .gameSettingsButton:not([hidden]){font-size:13px;padding:4px 18px 4px 7px;margin:3px auto}
+ .pickerFields .gameSettingsButton small{font-size:11px}
+ .pickerFields .gameSettingsButton:after{right:6px}
+}
+.characterHeading{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:5px 0}
+.characterHeading h2{margin:0;font-size:clamp(17px,5vw,23px);letter-spacing:-.65px}
+.botCountButton{padding:9px 12px;background:#e1eade;white-space:nowrap;border:0;border-radius:11px;font-size:14px}
+.ownerBadge{display:block;max-width:96%;margin:4px auto 0;padding:2px 6px;width:fit-content;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:7px;font:750 11px/1.25 system-ui;background:#dff0ff;color:#16446b}
+.ownerBadge.mine{background:var(--sun);color:var(--ink)}
+.ownerBadge.bot{color:white;background:var(--ink)}
+.picks:has(.ownerBadge){padding-top:10px}
+.picks:has(.ownerBadge) .pick{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-width:0}
+.picks:has(.ownerBadge) .pick small{margin-bottom:3px}
+.pick .ownerBadge{margin-top:auto}
+.picks:has(.ownerBadge) .pick[aria-pressed=true]:after{width:20px;height:20px;font-size:13px;top:-7px;right:-3px}
+#profile:has(.botEditor){padding:16px;width:min(450px,96vw);background:var(--paper)}
+.botEditor h2{margin:0;font-size:21px}
+.botEditor>.primary{width:100%;margin:12px 0 3px}
+.botRow{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:7px 0;padding:7px 12px;border:1px solid #bacabb}
+.botRow svg{width:44px}
+.botRow b{flex:1}
+.botRow small{font-weight:500}
+.removeOpponent{color:#933c2a;margin:8px auto 0;display:block}
+.roomRoster .lobbyCharacters,.botChoices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px 5px;overflow:auto;overscroll-behavior:contain;padding:10px 4px 6px;max-height:min(46dvh,405px)}
+:is(.lobbyCharacters,.botChoices) .pick:nth-child(n){grid-column:auto;font-size:12px;padding:6px 1px;border-radius:13px}
+:is(.lobbyCharacters,.botChoices) .pick svg{width:42px;margin:0 auto 3px}
+:is(.lobbyCharacters,.botChoices) .pick small{font-size:10px;line-height:1.13}
+.lobbyCharacters .pick b{flex:none}
+.lobbyCharacters .pick:disabled{opacity:1}
+.lobbyCharacters .pick:disabled:not(:has(.ownerBadge)){opacity:.6}
+.roomRoster .characterHeading h2{font-size:18px}
+@media(max-height:540px) and (min-width:520px){
+ .scrollRacers>.characterHeading{grid-column:2;grid-row:1;margin:2px 0}
+ .scrollRacers .characterHeading h2{font-size:17px}
+}
+@media(max-width:370px){
+ .characterHeading .botCountButton{font-size:12px;padding:8px}
+ .ownerBadge{font-size:10px}
+}
 
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -1788,6 +1951,7 @@ header>.bar{flex:none;margin-left:auto}
  <label>Reduce motion<input type=checkbox class=switch role=switch id=prefMotion onchange="remember('reduceMotion',this.checked?'on':'off');applyMotion()"></label>
  <small id=systemMotion hidden>Reduced motion is on in your device settings.</small>
  <!-- NEWS_START --><button id=newsButton hidden class=plain onclick="openNews()" aria-haspopup="dialog">What’s New <span aria-hidden="true">›</span></button><!-- NEWS_END -->
+ <button id=leaveGame hidden class=plain aria-haspopup=dialog onclick="confirmLeave(true)">Leave game</button>
  <button class=primary onclick="$('preferences').close()">Done</button>
  <footer><b id=gameVersion>v1.1.0-dev · Honey & Slow · e2056315</b><span id=platformInfo></span>
  <details><summary>Connection details</summary><div id=protocolInfo></div><div id=roomFeatures></div></details></footer>
@@ -2639,6 +2803,14 @@ if(compactTurns)document.documentElement.classList.add('compactTurns')
 const sideRoll=featureEnabled('side-roll')
 if(sideRoll)document.documentElement.classList.add('sideRoll')
 const playable=playableIds(featureEnabled)
+const characterGrid=featureEnabled('character-grid')
+function characterCopy(text){
+ return characterGrid?text.replace(/\bracer(s?)\b/gi,(word,suffix)=>(word[0]==='R'?'Character':'character')+suffix):text
+}
+if(characterGrid){
+ for(const entry of racers)entry[2]=characterCopy(entry[2])
+ $('turnQueue').setAttribute('aria-label',characterCopy($('turnQueue').getAttribute('aria-label')))
+}
 function demoIds(ids){return ids.map(id=>playable.includes(id)?id:id===0?7:8)}
 let who=playable[0],soloBots=1,game,me,started=false,left=10,choice=null,wait=0,events=[],frame=null,last=performance.now()
 function player(id){return game.players.find(p=>p.id===id)}
@@ -2732,36 +2904,55 @@ function choose(id){
   <div><b>${abilities[id]}</b> ${timingKeyword(id)}</div>
   <span>${effectText(racers[id][2])}</span></div>`
  picked=id
+ if(characterGrid&&modeId===0&&soloCharacters.includes(id)){
+  soloCharacters[soloCharacters.indexOf(id)]=playable.find(i=>i!==id&&!soloCharacters.includes(i))
+ }
+ refreshOwners()
 }
 const lapGoal='First to complete <b>2 laps</b> wins.'
 const raceGoal=`First to reach <b>tile ${tileNumber(finishTile)}</b> wins.`
 const gauntletGoal=`Race to <b>tile ${tileNumber(finishTile)}</b>. Earn the most points across <b>${ROUNDS} rounds</b>.`
+if(featureEnabled('no-underlines'))document.documentElement.classList.add('noUnderlines')
 const iconMenu=featureEnabled('icon-menu')
+const alignedGuide=featureEnabled('aligned-guide')
+if(alignedGuide)document.documentElement.classList.add('alignedGuide')
+function helpButton(label,action){
+ return `<button class="plain helpButton" aria-label="${label}" title="${label}" aria-haspopup="dialog" onclick="${action}()"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.4 12 14M12 17h.01"/></svg></button>`
+}
+const settingsPopup=featureEnabled('game-settings-popup')
+const topSettings=settingsPopup&&featureEnabled('top-game-settings')
+const botControls=`<div id=soloBotsRow>
+ <button id=removeBot aria-label="Remove bot" onclick="changeBots(-1)">−</button>
+ <b id=botCount aria-live=polite></b>
+ <button id=addBot onclick="changeBots(1)">+ Add bot</button></div>`
+function gameSettingsButton(lobby=false){
+ return `<button type=button id=options class=gameSettingsButton aria-haspopup=dialog onclick="openGameSettings()">Game settings${lobby?'':'<small id=optionInfo></small>'}</button>`
+}
 function setup(initial=false){
  if(online)return confirmLeave()
- popup(`<div class=bar><div class=brand><i></i>Mad Dash</div><div class=pickerHelp>${settingsButton()}${iconMenu
-  ? '<button class="plain helpButton" aria-label="How to play" title="How to play" aria-haspopup="dialog" onclick="rules()"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.4 12 14M12 17h.01"/></svg></button>'
+ const scrollRacers=featureEnabled('scroll-racers')
+ const fields=`<div class=bar><div class=brand><i></i>Mad Dash</div><div class=pickerHelp>${settingsButton()}${iconMenu
+  ? helpButton('How to play','rules')
   : `<button class=plain id=itemGuideButton onclick="browseItems()">${giftIcon}Items</button><button class=plain onclick="rules()">How to play</button>`}</div></div>
  <div class=raceGoal id=pickerGoal>${raceGoal}</div>
  <div class=modes id=modes></div>
- ${modePicker(selectedFormat)}
+ ${topSettings?gameSettingsButton():modePicker(selectedFormat)}
  <div class=identity><label>Nickname <span id=optional>(optional)</span><input id=nick autocomplete=nickname placeholder="Your name"></label>
- <label hidden>Room code<input id=code autocapitalize=characters autocomplete=off placeholder="BCDF"></label></div>
- <h2 tabindex="-1" autofocus>Pick your racer</h2>
- <div class=picks>${playable.map(id=>`<button class=pick style="--tone:${racers[id][1]}" onclick="choose(${id});tapFeedback();playEffect('select',.2)">${face({id})}<b>${racers[id][0]}</b><small>${abilities[id]}</small></button>`).join('')}</div>
- <details id=options class=options><summary>Game settings <small id=optionInfo></small></summary>
- <div id=soloBotsRow>
- <button id=removeBot aria-label="Remove bot" onclick="changeBots(-1)">−</button>
- <b id=botCount aria-live=polite></b>
- <button id=addBot onclick="changeBots(1)">+ Add bot</button></div>
+ <label hidden>Room code<input id=code autocapitalize=characters autocomplete=off placeholder="BCDF"></label></div>`
+ popup(`${scrollRacers?`<div class=pickerFields>${fields}</div>`:fields}
+ ${characterGrid?'<div class=characterHeading><h2 tabindex="-1" autofocus>Pick your character</h2><button id=botCountButton class=botCountButton onclick="openBots()"></button></div>':'<h2 tabindex="-1" autofocus>Pick your racer</h2>'}
+ <div class=picks>${playable.map(id=>characterCard(id,`selectCharacter(${id})`)).join('')}</div>
+ ${topSettings?'':settingsPopup?gameSettingsButton():`<details id=options class=options><summary>Game settings <small id=optionInfo></small></summary>
+ ${botControls}
  <div id=boardOption></div>
  <div id=createRules hidden></div>
- </details>
+ </details>`}
  <div class=launchBar>
  <small id=pickNotice role=status></small><div id=ability aria-live=polite></div>
  <small role=alert id=problem></small><button class=primary id=launch></button></div>
  ${initial?'':'<button class=plain onclick="closeDialog()">Go back</button>'}`)
  $('modal').className='picker'
+ if(scrollRacers)$('modal').classList.add('scrollRacers')
  $('modal').dataset.initial=initial?'yes':'no'
  configurePicker()
  $('modal').scrollTop=0
@@ -2777,7 +2968,7 @@ function honeyHelp(n){return 'Move '+n+' fewer '+(n===1?'tile':'tiles')+' next t
 function slowedHelp(){return 'Move fewer tiles on your next turn, after bonuses. You always move at least 1 tile.'}
 function effectText(text){return text.replaceAll('Slowed',slowedTerm)}
 function guideRow(icon,title,copy){
- return `<div class=guideRow>${icon}<div><b>${title}</b><p>${copy}</p></div></div>`
+ return `<div class=guideRow>${icon}<div>${title?`<b>${title}</b>`:''}<p>${copy}</p></div></div>`
 }
 function browseItems(){
  const guide=$('guide')
@@ -2793,7 +2984,7 @@ function browseItems(){
   ? 'Pass or land on a '+effectKeyword('gift tile','Collect one item in either direction. Use it on any turn.','gift')+' to collect an item.'
   : 'Pass or land on a gift in either direction to collect one item. Use it on any turn.'
  function description(name){
-  if(concise&&name==='Grounded')return 'Other racers can’t move you until your next turn.'
+  if(concise&&name==='Grounded')return characterCopy('Other racers can’t move you until your next turn.')
   if(concise&&name==='Honey')return 'Drop Honey 1 tile behind you. Whoever lands there moves 1 fewer tile next turn. Honey stacks.'
   return itemDescription(name,selected,modeId===2?{}:selectedBoard)
  }
@@ -2818,10 +3009,22 @@ function tourAbility(id){
  const copy=id===0?'When your turn ends, push all rivals back 1 tile.':skillTiming(id)==='At the end of your turn'
   ?'When your turn ends, '+effect[0].toLowerCase()+effect.slice(1)
   :effect
- const label=effectKeyword('Ability',(groupMovesRemoved?'':'Each racer has a special power. ')+skillSummary(id))
+ const label=effectKeyword('Ability',(groupMovesRemoved?'':characterCopy('Each racer has a special power. '))+skillSummary(id))
  return guideRow(portrait,`<span class=tourAbilityLabel>${label}:</span> ${abilities[id]}`,effectText(copy))
 }
-function rules(tour=false){
+function explainRaceModes(){
+ if(singleOnly||!featureEnabled('race-mode-help'))return
+ const guide=$('guide')
+ guide.innerHTML=`<div class=bar><h2 id=guideTitle tabindex=-1>Race modes</h2><button class=plain onclick="$('guide').close()">Close</button></div>
+ <h3>Single Race</h3><p>Race to the finish tile. ${characterCopy('The first racer there wins.')}</p>
+ <h3>Gauntlet</h3><p>Play three races. The higher you finish in each race, the more points you earn. ${characterCopy('The racer with the most points wins.')}</p>
+ <h3>Laps</h3><p>Race around a loop. Be the first to cross the finish line twice. Moving backwards across the line can cost you a lap.</p>`
+ guide.showModal()
+ $('guideTitle').focus({preventScroll:true})
+ guide.scrollTop=0
+}
+function rules(tour=false,fromHelp=false){
+ const tutorialLabel=featureEnabled('tutorial-label')?'Tutorial':'Quick tour'
  const guide=$('guide')
  const picker=$('modal').open&&$('modal').classList.contains('picker')
  const lobby=$('modal').open&&$('modal').classList.contains('lobby')
@@ -2838,15 +3041,18 @@ function rules(tour=false){
  const enabled=playing?pool.length>0:unknown||(lobby?online.items:createItems).enabled
  const board=playing?game.board:lobby?online.board:selectedBoard
  const tile=(type,label)=>`<span class="sample ${type}" aria-hidden="true">${label}</span>`
- const hero=id=>guideRow(face({id}),racers[id][0]+' · '+abilities[id],timingKeyword(id)+effectText(racers[id][2]))
+ const hero=id=>{
+  const tag=id===character&&featureEnabled('character-abilities')?'<small class=characterTag>Your character</small>':''
+  return guideRow(face({id}),tag+racers[id][0]+' · '+abilities[id],timingKeyword(id)+effectText(racers[id][2]))
+ }
  const distances=character===6?4:2
- const finish=size>=2?(cut===1?'The first racer across ends the round.':`The round ends after ${cut} racers finish. Everyone else ranks by distance.`):'The round ends when half the racers finish, rounded up. The rest rank by distance.'
+ const finish=size>=2?(cut===1?characterCopy('The first racer across ends the round.'):`The round ends after ${cut} ${characterCopy('racers')} finish. Everyone else ranks by distance.`):characterCopy('The round ends when half the racers finish, rounded up. The rest rank by distance.')
  const finishIcon='<span class="tile tourTile flag" aria-hidden="true"></span>'
  const finishRule=gauntlet?finish:finish.replaceAll('round ends','race ends').replaceAll('the round','the race')
- const scoring=size>=2?'<div class=pointStrip>'+Array.from({length:size},(_,i)=>`<span>#${i+1}<b>${points(size,i+1)}</b></span>`).join('')+'</div>':'A higher finish earns more points. Check here once another racer joins for the exact scores.'
+ const scoring=size>=2?'<div class=pointStrip>'+Array.from({length:size},(_,i)=>`<span>#${i+1}<b>${points(size,i+1)}</b></span>`).join('')+'</div>':characterCopy('A higher finish earns more points. Check here once another racer joins for the exact scores.')
  const action=character===14?'Roll 1–4. Add 0 on your first turn, 1 on your second, 2 on your third, and so on. The bonus resets each round.':character===2?'Pick a move of 1–4 tiles or roll a die for 1–6.':character===3?'Roll 1–6, then keep the roll or flip it. For example, a 2 flips to 5.':'Roll 1–6 and move forward by that many tiles.'
  if(tour){
-  const goal=laps?'Cross the line twice to win.':unknown?'The host chooses the race mode.':gauntlet?'Reach the finishing tile each round. Most points after three rounds wins.':'Reach the finish as quick as possible.'
+  const goal=laps?'Cross the line twice to win.':unknown&&!singleOnly?'The host chooses the race mode.':gauntlet?'Reach the finishing tile each round. Most points after three rounds wins.':'Reach the finish as quick as possible.'
   const turn=character===2?'Choose 1–4 tiles or roll a die.':character===3?'Roll a die, then keep or flip the result.':'Roll a die and move forward that many tiles.'
   const row=(icon,copy)=>`<div class=guideRow>${icon}<p>${copy}</p></div>`
   const examples=unknown?{}:cleanBoard(board,laps)
@@ -2877,44 +3083,67 @@ function rules(tour=false){
    effects.length&&'<p>Landing on special tiles may cause additional effects.</p>'+effects.join(''),
    tourAbility(character)+
     (enabled&&pool.length&&gift!==undefined?row(preview(gift),'Pass or land on a gift to collect an item. Tap Use on any turn.'):'')+
-    '<p>Tap a tile or racer for details.</p>'
+    characterCopy('<p>Tap a tile or racer for details.</p>')
   ].filter(Boolean)
+  function finishTutorial(){
+   if(fromHelp&&featureEnabled('tutorial-return'))return rules()
+   guide.close()
+  }
   function showStep(i){
    const last=i===steps.length-1
-   guide.innerHTML=`<div class=tour><div class=bar><h2 id=guideTitle tabindex=-1>Quick tour · ${i+1} of ${steps.length}</h2>
-    <button class=plain onclick="$('guide').close()">Skip</button></div>
+   guide.innerHTML=`<div class=tour><div class=bar><h2 id=guideTitle tabindex=-1>${tutorialLabel} · ${i+1} of ${steps.length}</h2>
+    <button class=plain id=tourSkip>Skip</button></div>
     ${steps[i]}
     <div class=tourActions>${i?'<button id=tourBack>Back</button>':''}
     <button class=primary id=tourNext>${last?'Got it':'Next →'}</button></div></div>`
    if(i)$('tourBack').onclick=()=>showStep(i-1)
-   $('tourNext').onclick=()=>last?guide.close():showStep(i+1)
+   $('tourSkip').onclick=finishTutorial
+   $('tourNext').onclick=last?finishTutorial:()=>showStep(i+1)
    if(!guide.open)guide.showModal()
    $('guideTitle').focus({preventScroll:true})
    guide.scrollTop=0
   }
   return showStep(0)
  }
- guide.innerHTML=`<div class=guideHead><div class=bar><h2 id=guideTitle tabindex=-1>How to play</h2><button class=plain aria-label="Close how to play" onclick="$('guide').close()">Close</button></div><div id=guideClock role=status></div></div>
- <button class=quickTour onclick="rules(true)">Quick tour →</button>
- ${guideRow(numberedFromOne?finishIcon:tile('check',laps?20:finishTile),'Win the game',laps?'Cross the line twice to win. Tile 20 leads to tile 1. Moving back across the line can cost you a lap.':unknown?'The host chooses Single Race, Gauntlet or Laps.':!gauntlet?'First to reach the finish wins.':'Finish higher to earn more points. Whoever has the most points after 3 rounds wins.')}
- ${guideRow(face(racer),racers[character][0]+' · Your turn',action+' If you wait 10 seconds, the game rolls for you.'+(character===3?' You have 10 seconds to decide. If you don’t choose, you keep the roll.':''))}
- <h3>When you land</h3>
+ const accordions=featureEnabled('help-accordions')
+ const helpLayout=featureEnabled('help-layout')
+ const section=(title,body)=>`<details><summary>${title}</summary>${body}</details>`
+ const topic=(icon,title,copy)=>accordions?section(title,guideRow(icon,'',copy)):guideRow(icon,title,copy)
+ const landing=`
  <p>Land on a tile at the end of any move to trigger it. Follow the yellow path to your destination. A bonus move can trigger another tile.${character===5?' Leap Frog skips landing effects when you leap. Boxes and puddles still work.':''}</p>
- <div class=tilePair>${guideRow(tile('up','+2'),'Forward',distances+' tiles')}${guideRow(tile('down','−2'),'Back',distances+' tiles')}</div>
- ${!unknown&&Object.values(board).includes('mud')?guideRow(tile('mud',mudIcon),'Mud',effectText(mudHelp)):''}
- ${enabled?guideRow(tile('gold',giftIcon),unknown?'If items are on':'Items · Use on any turn','Pass or land on a box in either direction to collect one item. Tap on any turn. Honey and movement items activate when you finish moving. Use it before collecting another. A gift beside a racer means they’re holding an item.') :''}
- ${numberedFromOne?'':guideRow(tile('check','<svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 22V3h14l-4 5 4 5H5"/></svg>'),gauntlet?'Round finish':'Race finish',finishRule)}
- <details><summary>Your ability · ${abilities[character]}</summary>${hero(character)}</details>
- <details><summary>Other racers</summary>${playable.map(i=>i===character?'':hero(i)).join('')}</details>
+ ${helpLayout
+  ? guideRow(tile('up','+2'),'','Move forward '+distances+' tiles.')+guideRow(tile('down','−2'),'','Move backwards '+distances+' tiles.')
+  : `<div class=tilePair>${guideRow(tile('up','+2'),'Forward',distances+' tiles')}${guideRow(tile('down','−2'),'Back',distances+' tiles')}</div>`}
+ ${!unknown&&Object.values(board).includes('mud')?guideRow(tile('mud',mudIcon),'Mud',effectText(mudHelp)):''}`
+ const otherAbilities=playable.filter(id=>id!==character).map(hero).join('')
+ guide.innerHTML=`<div class=guideHead><div class=bar><h2 id=guideTitle tabindex=-1>How to play</h2><button class=plain aria-label="Close how to play" onclick="$('guide').close()">Close</button></div><div id=guideClock role=status></div></div>
+ <button class=quickTour onclick="rules(true,true)">${tutorialLabel} →</button>
+ ${topic(numberedFromOne?finishIcon:tile('check',laps?20:finishTile),'Win the game',laps?'Cross the line twice to win. Tile 20 leads to tile 1. Moving back across the line can cost you a lap.':unknown&&!singleOnly?'The host chooses Single Race, Gauntlet or Laps.':!gauntlet?'First to reach the finish wins.':'Finish higher to earn more points. Whoever has the most points after 3 rounds wins.')}
+ ${topic(face(racer),alignedGuide||accordions?'On your turn':racers[character][0]+' · Your turn',action+(helpLayout?'':' If you wait 10 seconds, the game rolls for you.')+(character===3?' You have 10 seconds to decide. If you don’t choose, you keep the roll.':''))}
+ ${accordions?section('When you land',landing):'<h3>When you land</h3>'+landing}
+ ${enabled?topic(tile('gold',giftIcon),accordions?'Using items':unknown?'If items are on':'Items · Use on any turn','Pass or land on a box in either direction to collect one item. Tap on any turn. Honey and movement items activate when you finish moving. Use it before collecting another. A gift beside a '+characterCopy('racer')+' means they’re holding an item.') :''}
+ ${numberedFromOne?'':topic(tile('check','<svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 22V3h14l-4 5 4 5H5"/></svg>'),gauntlet?'Round finish':'Race finish',finishRule)}
+ ${featureEnabled('character-abilities')
+  ? `<details><summary>Character abilities</summary>
+     <div class=selectedAbility aria-current=true>${hero(character)}</div>${otherAbilities}</details>`
+  : `<details><summary>Your ability · ${abilities[character]}</summary>${hero(character)}</details>
+     <details><summary>${characterCopy('Other racers')}</summary>${otherAbilities}</details>`}
  ${enabled?'<details><summary>'+(unknown?'Possible items':'Available items')+'</summary>'+pool.map(n=>guideRow(itemIcon(n),effectText(n),effectText(itemDescription(n,racer,unknown?{}:board)))).join('')+'</details>':''}
- ${!gauntlet?'':`<details><summary>Points by place</summary>${scoring}<p>Tied racers split the points for their places equally.</p></details>`}
+ ${!gauntlet?'':`<details><summary>Points by place</summary>${scoring}<p>${characterCopy('Tied racers split the points for their places equally.')}</p></details>`}
  <details><summary>Special rules</summary>
  ${numberedFromOne&&cut!==1?`<p>${finishRule}</p>`:''}
- <p>Tap a tile or racer for details. Tap a crowd to pick a racer.</p>
+ <p>${characterCopy('Tap a tile or racer for details. Tap a crowd to pick a racer.')}</p>
  ${unknown||Object.values(board).some(t=>t?.to!==undefined)?'<p>Snakes and ladders skip straight to their destination. Landing effects still apply.</p>':''}
  <p>Landing on the same tile twice ends the chain.</p>
  ${enabled?'<p>Item boxes stay active. Items reset each round. Grounded blocks a push'+(groupMovesRemoved?'':' or pull')+' if you use it before it moves you.</p>':''}
  </details>`
+ if(accordions)guide.querySelector('.guideHead').classList.add('plainHeadings')
+ if(helpLayout){
+  const tutorial=guide.querySelector('.quickTour')
+  tutorial.textContent=tutorialLabel
+  guide.querySelector('.guideHead .bar button').before(tutorial)
+  if(accordions)for(const panel of guide.querySelectorAll(':scope > details:nth-of-type(-n+3)'))panel.open=true
+ }
  guide.showModal()
  $('guideTitle').focus({preventScroll:true})
  guide.scrollTop=0
@@ -2938,7 +3167,7 @@ function inspect(id,fromTile=false){
   online.host===online.id&&!member(id)?.bot?`<button class=plain onclick="removePlayer(${id})">Give seat to bot</button>`:''
  const p=player(id)
  const [character,,description]=racers[p.character]
- popup(`<button class="plain closeRacer" aria-label="Close racer details" onclick="closeDialog()">×</button>
+ popup(`<button class="plain closeRacer" aria-label="${characterCopy('Close racer details')}" onclick="closeDialog()">×</button>
  <div id=inspectClock role=status></div><div class=racerHeading>${face(p)}<div><h2>${p.name}</h2>${p.name===character?'':'<small>'+character+'</small>'}</div></div>
  <h3 class=effectHeading>Ability</h3>
  <b class=skillTitle>${abilities[p.character]}</b> ${timingKeyword(p.character)}
@@ -3006,7 +3235,7 @@ function openDebug(){
  if(!canDebug())return
  const racersBySeat=[me,...game.players.filter(p=>p!==me)].filter(p=>!p.place)
  popup(`<div class=bar><h2>Debug</h2><button class=plain onclick="closeDialog()">Close</button></div>
- <label>Racer<select id=debugTarget onchange="refreshDebug()">${racersBySeat.map(p=>`<option value="${p.id}">${p.id===me.id?'You · ':''}${p.name} · ${palette[p.id]}</option>`).join('')}</select></label>
+ <label>${characterCopy('Racer')}<select id=debugTarget onchange="refreshDebug()">${racersBySeat.map(p=>`<option value="${p.id}">${p.id===me.id?'You · ':''}${p.name} · ${palette[p.id]}</option>`).join('')}</select></label>
  <div id=debugInfo></div>
  ${game.itemPool.length?'<b id=giveTitle>Give item</b>':''}
  <div class=debugItems>${game.itemPool.map(item=>`<button onclick="applyDebug('give',this.textContent)">${item}</button>`).join('')}</div>
@@ -3076,6 +3305,124 @@ const debugQuery=debugMode?'?debug':''
 let online=null,picked=playable[0],modeId=0,nickname=''
 try{nickname=localStorage.getItem('nickname')||''}catch{}
 const inviteCode=()=>location.pathname.match(/^\/r\/([a-z]{4})\/?$/i)?.[1].toUpperCase()
+// Solo opponents keep their character until the player changes it.
+const soloCharacters=[playable[1]]
+function soloMembers(){
+ return [{character:picked,name:'You'},...soloCharacters.map((character,id)=>({id,character,name:'Bot '+(id+1),bot:true}))]
+}
+function characterCard(id,action){
+ return `<button type=button class=pick style="--tone:${racers[id][1]}" data-character="${id}" onclick="${action}">${face({id})}<b>${racers[id][0]}</b><small>${abilities[id]}</small></button>`
+}
+function ownerBadge(button,label,kind){
+ button.querySelector('.ownerBadge')?.remove()
+ if(!label)return
+ const badge=document.createElement('span')
+ badge.className='ownerBadge '+kind
+ badge.textContent=label
+ button.append(badge)
+}
+function refreshOwners(){
+ if(!characterGrid||!$('botCountButton'))return
+ const solo=modeId===0
+ $('botCountButton').hidden=!solo
+ $('botCountButton').textContent='Bots · '+soloCharacters.length+' ›'
+ const members=solo?soloMembers():[{character:picked,name:'You'}]
+ for(const button of $('modal').querySelectorAll('.picks .pick')){
+  const id=+button.dataset.character,m=members.find(q=>q.character===id)
+  ownerBadge(button,m?.name,m?.bot?'bot':'mine')
+  const status=button.disabled?'Taken':m?.bot?m.name+' · Change character':m?.name
+  button.setAttribute('aria-label',[racers[id][0],abilities[id],status].filter(Boolean).join(' · '))
+ }
+}
+function selectCharacter(id){
+ const bot=soloCharacters.indexOf(id)
+ if(characterGrid&&modeId===0&&bot!==-1)return openBots(bot)
+ choose(id)
+ tapFeedback()
+ playEffect('select',.2)
+}
+function lobbyCharacters(members,mine){
+ const bots=members.filter(m=>m.bot)
+ const header=`<div class=characterHeading><h2>Pick your character</h2>${mine?`<button class=botCountButton onclick="openBots()">Bots · ${bots.length} ›</button>`:''}</div>`
+ return header+'<div class="seats picks lobbyCharacters">'+playable.map(id=>characterCard(id,`pickLobbyCharacter(${id})`)).join('')+'</div>'
+}
+function markLobbyCharacters(){
+ for(const button of $('modal').querySelectorAll('.lobbyCharacters .pick')){
+  const m=online.members.find(q=>q.character===+button.dataset.character)
+  const self=m?.id===online.id
+  button.setAttribute('aria-pressed',self)
+  if(!m)continue
+  // The server escapes names for HTML. Decode into text before displaying a badge.
+  const name=document.createElement('span')
+  name.innerHTML=m.name
+  const label=self?'You':name.textContent
+  ownerBadge(button,label,self?'mine':m.bot?'bot':'player')
+  const status=m.bot?'Bot':!m.online?'Away':m.id===online.host?'Host':''
+  if(status&&!m.bot)button.querySelector('.ownerBadge').textContent=label+' · '+status
+  button.title=[label,status,racers[m.character][0]].filter(Boolean).join(' · ')
+  button.disabled=!self&&online.host!==online.id
+ }
+}
+function pickLobbyCharacter(id){
+ if(!online?.characterGrid||online.roundId!==undefined)return
+ const m=online.members.find(q=>q.character===id)
+ if(m&&m.id!==online.id){
+  if(online.host!==online.id)return
+  return m.bot?openBots(m.id):removePlayer(m.id)
+ }
+ editProfile()
+ $('repick').value=id
+}
+function openBots(botId){
+ if(!characterGrid||(online?(!online.characterGrid||online.host!==online.id||online.roundId!==undefined):modeId!==0))return
+ const members=online?online.members:soloMembers()
+ const bots=members.filter(m=>m.bot)
+ const current=bots.find(m=>m.id===botId)
+ const panel=$('profile')
+ panel.innerHTML=`<div class=botEditor><div class=bar><h2>${current?'Choose for '+current.name:'Bots'}</h2><button class=plain onclick="$('profile').close()">Done</button></div>
+ ${current?'<div class="picks botChoices">'+playable.map(id=>characterCard(id,`setBotCharacter(${current.id},${id})`)).join('')+'</div>':
+ bots.map(m=>`<button class=botRow onclick="openBots(${m.id})">${face({id:m.character})}<b>${m.name}<small>${racers[m.character][0]}</small></b>›</button>`).join('')}
+ ${current?`<button class="plain removeOpponent" onclick="removeOpponent(${current.id})" ${!online&&bots.length===1?'disabled':''}>Remove ${current.name}</button>`:
+ `<button class=primary onclick="addOpponent()" ${members.length>=maxPlayers?'disabled':''}>+ Add bot</button>`}
+ </div>`
+ if(current){
+  panel.querySelector('.botEditor').dataset.bot=current.id
+  for(const button of panel.querySelectorAll('.pick')){
+   const m=members.find(q=>q.character===+button.dataset.character)
+   button.disabled=!!m&&m!==current
+   button.setAttribute('aria-pressed',m===current)
+   if(m)ownerBadge(button,m===current?'Current':m.bot?m.name:'Taken',m===current?'mine':'bot')
+  }
+ }
+ panel.setAttribute('aria-label',current?'Choose a character for '+current.name:'Bots')
+ panel.onclose=()=>panel.removeAttribute('aria-label')
+ if(!panel.open)panel.showModal()
+ panel.scrollTop=0
+ panel.querySelector('.plain').focus({preventScroll:true})
+}
+function changeOpponent(action,id,character){
+ if(!characterGrid)return
+ if(online){
+  if(!online.characterGrid||online.host!==online.id||online.roundId!==undefined)return
+  if(!online.connected||!transmit({type:action,id,character})){
+   $('lobbyStatus').textContent='Reconnecting…'
+  }
+ }else{
+  if(modeId!==0)return
+  if(action==='addBot'&&soloCharacters.length<maxPlayers-1){
+   const free=playable.filter(i=>i!==picked&&!soloCharacters.includes(i))
+   soloCharacters.push(free[Math.floor(Math.random()*free.length)])
+  }else if(action==='removeBot'&&soloCharacters.length>1)soloCharacters.splice(id,1)
+  else if(action==='botCharacter'&&soloCharacters[id]!==undefined&&playable.includes(character)&&character!==picked&&!soloCharacters.includes(character))soloCharacters[id]=character
+  soloBots=soloCharacters.length
+  refreshOwners()
+  updateOptions()
+ }
+ $('profile').close()
+}
+function addOpponent(){changeOpponent('addBot')}
+function removeOpponent(id){changeOpponent('removeBot',id)}
+function setBotCharacter(id,character){changeOpponent('botCharacter',id,character)}
 function changeBots(delta){
  soloBots=Math.min(maxPlayers-1,Math.max(1,soloBots+delta))
  $('botCount').textContent=soloBots===1?'1 bot':soloBots+' bots'
@@ -3083,13 +3430,23 @@ function changeBots(delta){
  $('addBot').disabled=soloBots===maxPlayers-1
  updateOptions()
 }
+const singleOnly=featureEnabled('single-race-only')
 let selectedFormat='single'
 const formatLabels={single:'Single Race',gauntlet:'Gauntlet · 3 races',laps:'Laps · 2 laps'}
 function modePicker(format){
+ if(singleOnly)return ''
  if(featureEnabled('race-mode-menu')){
   const choices=Object.entries(formatLabels).map(([key,label])=>
    `<button type=button value="${key}" aria-pressed="${format===key}" onclick="chooseFormat(this)"><span>${label}</span></button>`).join('')
-  return `<div class=raceFormat><span id=formatTitle>Race mode</span>
+  const help=featureEnabled('race-mode-help')?helpButton('Explain race modes','explainRaceModes'):''
+  const title=`<div class=formatLabel><span id=formatTitle>Race mode</span>${help}</div>`
+  if(featureEnabled('touch-race-mode')&&matchMedia('(pointer: coarse)').matches){
+   return `<div class="raceFormat touchFormat">${title}
+    <select aria-labelledby=formatTitle onchange="setRaceFormat(this.value);tapFeedback()">
+    ${Object.entries(formatLabels).map(([key,label])=>`<option value="${key}" ${key===format?'selected':''}>${label}</option>`).join('')}
+    </select></div>`
+  }
+  return `<div class=raceFormat>${title}
    <details class=formatMenu onkeydown="formatKeys(event,this)" ontoggle="positionFormats(this)">
     <summary aria-labelledby="formatTitle formatValue"><span id=formatValue>${formatLabels[format]}</span></summary>
     <div class=formatChoices role=group aria-labelledby=formatTitle>${choices}</div>
@@ -3099,9 +3456,9 @@ function modePicker(format){
 }
 function positionFormats(menu){
  if(!menu.open)return
- const bounds=$('modal').getBoundingClientRect()
+ const bounds=menu.closest('dialog').getBoundingClientRect()
  const field=menu.getBoundingClientRect()
- const footer=$('modal').querySelector('.launchBar')?.getBoundingClientRect()
+ const footer=menu.closest('dialog').querySelector('.launchBar')?.getBoundingClientRect()
  const below=(footer?.top??bounds.bottom)-field.bottom
  const above=field.top-bounds.top
  menu.classList.toggle('openAbove',below<menu.querySelector('.formatChoices').offsetHeight+10&&above>below)
@@ -3138,33 +3495,37 @@ function formatKeys(event,menu){
 }
 if(featureEnabled('race-mode-menu')){
  function dismissFormat(event){
-  const menu=$('modal').querySelector('.formatMenu[open]')
+  const menu=document.querySelector('dialog[open] .formatMenu[open]')
   if(menu&&!menu.contains(event.target))menu.open=false
  }
  document.addEventListener('pointerdown',dismissFormat,true)
  document.addEventListener('focusin',dismissFormat)
 }
 function setRaceFormat(format){
+ if(singleOnly)return
  const current=online?.board||selectedBoard
  const board=presets(format==='laps')[boardName(current)]??current
  if(online)return transmit({type:'settings',format,board})
  selectedBoard=board
  selectedFormat=format
- if($('boardOption'))boardOption($('boardOption'),selectedBoard)
+ if($('trackChoices'))syncGameSettings()
+ else if($('boardOption'))boardOption($('boardOption'),selectedBoard)
  updateOptions()
 }
-let createItems=itemRules({enabled:true})
+const rememberItems=featureEnabled('remember-items')
+let createItems=itemRules((rememberItems&&savedJSON('gameItems'))||{enabled:true})
 function updateOptions(){
  const info=$('optionInfo')
  if(!info)return
  const rules=online?.items||createItems
- const count=modeId===0&&!online?soloBots+(soloBots===1?' bot · ':' bots · '):''
+ const count=modeId===0&&!online&&!characterGrid?soloBots+(soloBots===1?' bot · ':' bots · '):''
  const goal=$('pickerGoal')
  if(goal){
-  goal.hidden=modeId===2?iconMenu:numberedFromOne&&selectedFormat==='single'
+  goal.hidden=modeId===2?singleOnly||iconMenu:numberedFromOne&&selectedFormat==='single'
   goal.innerHTML=goal.hidden?'':modeId===2?'The host chooses the race mode.':selectedFormat==='laps'?lapGoal:selectedFormat==='gauntlet'?gauntletGoal:raceGoal
  }
- info.textContent=count+boardName(online?.board||selectedBoard)+' · Items '+(rules.enabled?'on':'off')
+ const format=topSettings&&!singleOnly?formatLabels[selectedFormat].split(' · ')[0]+' · ':''
+ info.textContent=format+count+boardName(online?.board||selectedBoard)+' · Items '+(rules.enabled?'on':'off')
 }
 function renderItemOptions(container,rules){
  const count=rules.selected.length
@@ -3179,20 +3540,115 @@ function saveItems(rules){
  const clean=itemRules(rules)
  if(online){
   if(!online.connected){$('lobbyStatus').textContent='Reconnecting…';return}
-  transmit({type:'settings',items:clean})
+  if(!transmit({type:'settings',items:clean}))return
  }else{
   createItems=clean
   updateOptions()
-  renderItemOptions($('createRules'),clean)
+  if(!settingsPopup)renderItemOptions($('createRules'),clean)
  }
+ if(rememberItems){
+  createItems=clean
+  remember('gameItems',JSON.stringify(clean))
+ }
+}
+function itemChoices(rules){
+ const effects={...itemEffects,Bubble:bubbleDescription(online?.board??selectedBoard),'Catch up':'+5 tiles for the bottom three','Honey':items.Honey,'Cleanse':'Only drawn while Slowed'}
+ return `<div class=bar><small id=enabledCount aria-live=polite></small><button class=plain id=selectAll>Select all</button></div>
+ <div class=itemOptions>${itemNames.map(name=>`<label>${itemIcon(name)}<span><b>${effectText(name)}</b><small>${effectText(effects[name])}</small></span><input type=checkbox role=switch class=switch value="${name}" ${rules.enabled&&rules.selected.includes(name)?'checked':''}></label>`).join('')}</div>`
+}
+function showItemList(open){
+ $('trackPanel').hidden=open
+ $('itemsPanel').hidden=!open
+ $('backSettings').hidden=!open
+ $('settingsTitle').textContent=open?'Choose items':'Game settings'
+ $('itemSettings').scrollTop=0
+ const target=open?$('backSettings'):$('enableItems').checked?$('chooseItems'):$('enableItems')
+ target.focus({preventScroll:true})
+}
+function syncGameSettings(){
+ const rules=online?.items??createItems
+ const board=online?.board??selectedBoard
+ if(!singleOnly&&online&&$('trackPanel').dataset.format!==online.format){
+  $('trackPanel').dataset.format=online.format
+  $('trackPanel').querySelector('.raceFormat').outerHTML=modePicker(online.format)
+ }
+ const active=boardName(board)
+ if(active==='Custom')$('customChoice').track=board
+ $('customChoice').hidden=!$('customChoice').track&&!savedJSON('customBoard')
+ for(const input of $('trackChoices').querySelectorAll('input'))input.checked=input.value===active
+ const bubble=$('itemsPanel').querySelector('input[value="Bubble"]')
+ if(bubble)bubble.closest('label').querySelector('small').innerHTML=effectText(bubbleDescription(board))
+ $('enableItems').checked=rules.enabled
+ $('chooseItems').disabled=!rules.enabled
+ const count=rules.selected.length
+ const boxes=Object.values(board).includes('box')
+ $('itemHint').textContent=!boxes?'Add a gift tile in Edit track to use items.':rules.enabled?'Pass or land on a gift tile to collect an item.':'Gift tiles act like regular tiles.'
+ $('itemCount').textContent=rules.enabled?count+' of '+itemNames.length:''
+ $('enabledCount').textContent=count+' of '+itemNames.length+' enabled'
+ $('selectAll').disabled=count===itemNames.length
+ for(const box of $('itemsPanel').querySelectorAll('input'))box.checked=rules.selected.includes(box.value)
+ if(!rules.enabled&&!$('itemsPanel').hidden)showItemList(false)
+}
+function openGameSettings(){
+ if(!settingsPopup||(online?online.host!==online.id||online.roundId!==undefined:modeId===2))return
+ const panel=$('itemSettings'),rules=online?.items??createItems
+ const ladder=`<svg viewBox="0 0 40 40" aria-hidden="true"><g transform="translate(10 34) rotate(-54)" stroke-linecap="round">${linkArt(true,34,6)}</g></svg>`
+ const choice=(name,icon,copy)=>`<label ${name==='Custom'?'id=customChoice':''}>
+  <span class=trackSymbol aria-hidden=true>${icon}</span><span><b>${name}</b><small>${copy}</small></span>
+  <input type=radio name=trackChoice value="${name}"></label>`
+ panel.innerHTML=`<div class="gameSettingsHead bar">
+ <button class=plain id=backSettings aria-label="Back to Game settings" hidden>‹</button>
+ <h2 id=settingsTitle>Game settings</h2><button class=primary id=doneSettings>Done</button></div>
+ <div id=trackPanel data-format="${online?.format??selectedFormat}">
+ ${!characterGrid&&!online&&modeId===0?botControls:''}
+ ${online||topSettings?modePicker(online?.format??selectedFormat):''}
+ <div class="bar trackHeading"><h3 id=trackHeading>Track</h3><button class=plain id=editTrack>Edit track <span aria-hidden=true>›</span></button></div>
+ <div id=trackChoices role=radiogroup aria-labelledby=trackHeading>
+ ${choice('Classic','+2','Move ahead, slide back and dodge mud.')}
+ ${choice('Snakes &amp; Ladders',ladder,'Climb ladders and slide down snakes.')}
+ ${choice('Custom','✎','Play on your saved track.')}
+ </div>
+ <label class=itemToggle><span>Items<small id=itemHint></small></span><input class=switch id=enableItems type=checkbox role=switch aria-label="Enable items" aria-describedby=itemHint></label>
+ <button id=chooseItems>Choose items <span id=itemCount></span><span aria-hidden=true>›</span></button></div>
+ <div id=itemsPanel hidden>${itemChoices(rules)}</div>`
+ if(!characterGrid&&!online&&modeId===0)changeBots(0)
+ panel.onclose=()=>{if(!panel.open)panel.replaceChildren()}
+ $('doneSettings').onclick=()=>panel.close()
+ $('backSettings').onclick=()=>showItemList(false)
+ $('chooseItems').onclick=()=>showItemList(true)
+ panel.oncancel=e=>{
+  if(!$('itemsPanel').hidden){e.preventDefault();showItemList(false)}
+ }
+ $('editTrack').onclick=()=>openLevel(online?.board??selectedBoard,true)
+ $('trackChoices').onchange=e=>{
+  const laps=(online?.format??selectedFormat)==='laps'
+  const name=e.target.value
+  const board=name==='Custom'?($('customChoice').track??savedJSON('customBoard')):presets(laps)[name]
+  if(!board||!saveTrack(cleanBoard(board,laps)))syncGameSettings()
+ }
+ function apply(enabled,selected){
+  saveItems({enabled,selected})
+  if(!online||!online.connected)syncGameSettings()
+ }
+ const selected=()=>[...$('itemsPanel').querySelectorAll('input:checked')].map(box=>box.value)
+ $('enableItems').onchange=e=>{
+  const names=selected()
+  apply(e.target.checked,names.length?names:itemNames)
+ }
+ $('itemsPanel').onchange=()=>{
+  const names=selected()
+  apply(names.length>0,names)
+ }
+ $('selectAll').onclick=()=>apply(true,itemNames)
+ syncGameSettings()
+ panel.showModal()
+ panel.scrollTop=0
 }
 function openItemSettings(rules){
  const panel=$('itemSettings')
- const effects={...itemEffects,Bubble:bubbleDescription(online?.board??selectedBoard),'Catch up':'+5 tiles for the bottom three','Honey':items.Honey,'Cleanse':'Only drawn while Slowed'}
  panel.innerHTML=`<div class=bar><h2 id=settingsTitle>Item settings</h2><button class=plain id=cancelRules>Cancel</button></div>
  <label class=masterRule>Enable items <input class=switch id=enableItems type=checkbox role=switch ${rules.enabled?'checked':''}></label>
- <div class=bar><small id=enabledCount aria-live=polite></small><button class=plain id=selectAll>Select all</button></div>
- <div class=itemOptions>${itemNames.map(name=>`<label>${itemIcon(name)}<span><b>${effectText(name)}</b><small>${effectText(effects[name])}</small></span><input type=checkbox role=switch class=switch value="${name}" ${rules.enabled&&rules.selected.includes(name)?'checked':''}></label>`).join('')}</div>
+ ${itemChoices(rules)}
  <button id=saveRules class=primary>Save settings</button>`
  let remembered=rules.selected
  const checks=[...panel.querySelectorAll('.itemOptions input')]
@@ -3240,6 +3696,7 @@ function markTaken(ids){
   $('pickNotice').dataset.taken=previous
   $('pickNotice').textContent=racers[previous][0]+' is taken. '+racers[picked][0]+' selected.'
  }else if(!ids.includes(Number($('pickNotice').dataset.taken)))$('pickNotice').textContent=''
+ refreshOwners()
 }
 function stopPicks(){
  clearTimeout(pickRetry)
@@ -3272,18 +3729,22 @@ function refreshPicks(reset=false){
 $('modal').addEventListener('close',()=>{if(!$('modal').open)stopPicks()})
 function mode(id){
  modeId=id
+ if(characterGrid&&id===0&&soloCharacters.includes(picked))choose(picked)
  refreshPicks(true)
  document.querySelectorAll('.modes button').forEach((b,i)=>b.setAttribute('aria-pressed',i===id))
  $('code').parentElement.hidden=id!==2
  $('optional').hidden=id!==0
- $('modal').querySelector('.raceFormat').hidden=id===2
+ if(!topSettings&&!singleOnly)$('modal').querySelector('.raceFormat').hidden=id===2
  $('options').hidden=id===2
- $('options').open=false
- $('soloBotsRow').hidden=id!==0
- $('boardOption').hidden=$('createRules').hidden=id===2
- if(id!==2)boardOption($('boardOption'),selectedBoard)
- if(id!==2)renderItemOptions($('createRules'),createItems)
- changeBots(0)
+ if(settingsPopup)updateOptions()
+ else{
+  $('options').open=false
+  $('soloBotsRow').hidden=id!==0
+  $('boardOption').hidden=$('createRules').hidden=id===2
+  if(id!==2)boardOption($('boardOption'),selectedBoard)
+  if(id!==2)renderItemOptions($('createRules'),createItems)
+  changeBots(0)
+ }
  $('launch').textContent=['Start race →','Create room →','Join room →'][id]
  $('problem').textContent=''
 }
@@ -3455,16 +3916,22 @@ function watchOutage(room){
   },13000)
  },2000)
 }
-function confirmLeave(){
- if(!online||online.finished)return backToStart()
- const racing=online.roundId!==undefined&&!series?.complete
- $('leaveDetail').textContent=racing?'A bot will take your place. You won’t be able to rejoin this game.':
+function confirmLeave(fromSettings=false){
+ if(fromSettings&&(!featureEnabled('settings-leave')||$('modal').matches('.picker[open]')))return
+ if(!fromSettings&&(!online||online.finished))return backToStart()
+ const racing=online?.roundId!==undefined&&!series?.complete
+ const label=fromSettings?'Leave game':'Leave room'
+ $('leaveTitle').textContent=label+'?'
+ $('leaveNow').textContent=label
+ $('leaveDetail').textContent=!online||online.finished?'You’ll return to the main menu.':racing?'A bot will take your place. You won’t be able to rejoin this game.':
   online.host===online.id&&online.members.some(m=>m.id!==online.id&&m.online&&!m.bot)?'Another player will become host.':'You’ll return to the start screen.'
  const prompt=$('leavePrompt')
  prompt.returnValue=''
  const room=online
  prompt.onclose=()=>{
   if(prompt.returnValue!=='leave'||online!==room)return
+  if(fromSettings)$('preferences').close()
+  if(!room||room.finished)return backToStart()
   transmit({type:'leave'})
   forgetRoom(room.code)
   clearTimeout(room.retry)
@@ -3487,7 +3954,7 @@ function connect(request){
  const timeout=setTimeout(()=>{if(!room.connected)socket.close()},7000)
  socket.onopen=async()=>{
   const build=bundledIOS?await iosBuild:undefined
-  if(online?.socket===socket)transmit({...request,...clientProtocol,key:stored('playerKey'),iosBuild:build})
+  if(online?.socket===socket)transmit({...request,...clientProtocol,characterGrid,key:stored('playerKey'),iosBuild:build})
  }
  function closed(unavailable){
   stopOutageNotice(room)
@@ -3632,7 +4099,7 @@ function refreshRepick(){
  }
  if(select.selectedOptions[0]?.disabled){
   select.value=member(online.id).character
-  $('profileError').textContent='That racer was just taken. Choose another.'
+  $('profileError').textContent=characterCopy('That racer was just taken. Choose another.')
  }
 }
 // Lobby previews are local to each player. Only the host's settings send updates.
@@ -3645,7 +4112,7 @@ function lobbyPreview(board,rules,format,previous){
  const grid=$('roomGrid'),list=$('roomItems'),hint=$('roomHint')
  const mapButton=$('mapButton'),itemsButton=$('itemsButton')
  const name=boardName(board)
- mapButton.textContent=name==='Snakes & Ladders'?name:name+' board'
+ mapButton.textContent=settingsPopup?'Track · '+name:name==='Snakes & Ladders'?name:name+' board'
  const racer=member(online.id)
  const active=x=>board[x]==='box'&&!rules.enabled?undefined:board[x]
  grid.classList.toggle('circuit',laps)
@@ -3696,7 +4163,8 @@ function lobbyPreview(board,rules,format,previous){
  switchView(!!pool.length&&previous.items)
  lobbyResize.observe(grid)
 }
-function showLobby({members,host,format,items:rules,board,seq}){
+function showLobby({members,host,format,items:rules,board,seq,characterGrid:supported}){
+ online.characterGrid=characterGrid&&supported===true
  if(online.roundId!==undefined)$('guide').close()
  if(online.roundId!==undefined){
   clearResults();clearItems();$('profile').close()
@@ -3706,6 +4174,11 @@ function showLobby({members,host,format,items:rules,board,seq}){
  if($('profile').open&&$('repick'))refreshRepick()
  $('roundStatus').hidden=true
  const mine=host===online.id,enough=members.length>=2
+ const editor=$('profile').querySelector('.botEditor')
+ if(editor&&$('profile').open){
+  if(!mine||!online.characterGrid)$('profile').close()
+  else openBots(Number(editor.dataset.bot))
+ }
  const expanded=$('options')?.open&&$('modal').classList.contains('lobby')
  const scroll=$('modal').classList.contains('lobby')?$('modal').scrollTop:0
  const previous={
@@ -3724,22 +4197,22 @@ function showLobby({members,host,format,items:rules,board,seq}){
  popup(`<div class=bar><div class=brand><i></i>Mad Dash</div><div class=pickerHelp>${settingsButton()}<button class=plain onclick="confirmLeave()">Leave</button></div></div>
  <div class=roomSummary>
   <div><small>Room code</small><h2>${online.code}</h2></div>
-  <div class=roomCount><b>${members.length}/${maxPlayers} racers</b><small>${formatLabels[format]}</small></div>
+  <div class=roomCount><b>${members.length}/${maxPlayers} ${characterCopy('racers')}</b><small>${formatLabels[format]}</small></div>
   <div class=invite><input hidden readonly aria-label="Invite link" id=invite onclick="this.select()">${capabilities.share?'<button onclick="shareRoom(this)">Share</button>':''}<button onclick="copyInvite(this)">Copy invite link</button></div>
  </div>
  <small id=lobbyStatus role=status>${mine?'':'Waiting for host to start'}</small>
  <div class=roomLayout><div class=roomRoster>
- <div class=seats>${members.map(m=>`<div>${face(m)}<b>${m.name}${m.id===online.id?' · You':''}<small>${racers[m.character][0]} · ${abilities[m.character]}</small></b>${seatAction(m)}</div>`).join('')}</div>
+ ${online.characterGrid?lobbyCharacters(members,mine):`<div class=seats>${members.map(m=>`<div>${face(m)}<b>${m.name}${m.id===online.id?' · You':''}<small>${racers[m.character][0]} · ${abilities[m.character]}</small></b>${seatAction(m)}</div>`).join('')}</div>`}
  ${mine?`<div class=roomTools>
-  ${members.length<maxPlayers?'<button id=addRoomBot>+ Add bot</button>':''}
-  <details class=options id=options><summary>Game settings</summary>
+  ${!online.characterGrid&&members.length<maxPlayers?'<button id=addRoomBot>+ Add bot</button>':''}
+  ${settingsPopup?gameSettingsButton(true):`<details class=options id=options><summary>Game settings</summary>
    ${modePicker(format)}<div id=lobbyBoard></div><div id=lobbyRules></div>
-  </details></div>`:''}
+  </details>`}</div>`:''}
  </div>
  <section class=roomPreview aria-label="Race preview">
-  <div class=roomViews>
+  <div class="roomViews${settingsPopup?' trackViews':''}">
    <button id=mapButton aria-controls=roomGrid></button>
-   <button id=itemsButton aria-controls=roomItems ${rules.enabled&&rules.selected.length?'':'disabled'}>Items · ${rules.enabled?rules.selected.length:'Off'}</button>
+   <button id=itemsButton aria-controls=roomItems ${rules.enabled&&rules.selected.length?'':'disabled'}>Items${rules.enabled?' · '+rules.selected.length:settingsPopup?'':' · Off'}</button>
   </div>
   <div class=board><div id=roomGrid class=track></div></div>
   <div id=roomItems hidden></div>
@@ -3748,11 +4221,16 @@ function showLobby({members,host,format,items:rules,board,seq}){
  <button class=plain onclick="rules()">How to play</button>
  ${mine?(enough?'<div class=launchBar><button class=primary id=startRoom>Start race →</button></div>':'<p class=waiting>Invite a friend or add a bot to start.</p>'):''}`)
  $('modal').className='lobby'
+ if(online.characterGrid)markLobbyCharacters()
  if(!mine){$('levelEditor').close();$('itemSettings').close()}
  if(mine){
-  boardOption($('lobbyBoard'),board)
-  renderItemOptions($('lobbyRules'),rules)
-  $('options').open=!!expanded
+  if(settingsPopup){
+   if($('itemSettings').open)syncGameSettings()
+  }else{
+   boardOption($('lobbyBoard'),board)
+   renderItemOptions($('lobbyRules'),rules)
+   $('options').open=!!expanded
+  }
   if($('addRoomBot'))$('addRoomBot').onclick=()=>transmit({type:'addBot'})
  }
  lobbyPreview(board,rules,format,previous)
@@ -3858,7 +4336,7 @@ function editProfile(){
  const mine=member(online.id),lobby=online.roundId===undefined
  $('profile').innerHTML=`<form id=profileForm><h2>Edit player</h2>
  <label>Nickname<input required id=rename autocomplete=nickname value="${mine.name}"></label>
- ${lobby?`<label>Racer<select id=repick>${playable.map(id=>`<option value="${id}" ${mine.character===id?'selected':''}>${racers[id][0]} · ${abilities[id]}</option>`).join('')}</select></label>`:''}
+ ${lobby?`<label>${characterCopy('Racer')}<select id=repick>${playable.map(id=>`<option value="${id}" ${mine.character===id?'selected':''}>${racers[id][0]} · ${abilities[id]}</option>`).join('')}</select></label>`:''}
  <small role=alert id=profileError></small>
  <div class=bar><button type=button class=plain onclick="$('profile').close()">Cancel</button><button class=primary>Save</button></div></form>`
  if(lobby)refreshRepick()
@@ -3912,17 +4390,17 @@ function updateRematch(){
 }
 
 function presets(laps){return {'Classic':laps?lapClassicBoard:classicBoard,'Snakes & Ladders':laps?lapSnakesBoard:snakesBoard}}
-function savedBoard(key){
+function savedJSON(key){
  try{const raw=stored(key);if(raw)return JSON.parse(raw)}catch{}
 }
-let selectedBoard=savedBoard('selectedBoard')||cleanBoard()
+let selectedBoard=savedJSON('selectedBoard')||cleanBoard()
 function boardName(board){
  const laps=(online?.format??selectedFormat)==='laps'
  const levels=presets(laps),key=JSON.stringify(cleanBoard(board,laps))
  return Object.keys(levels).find(name=>JSON.stringify(levels[name])===key)||'Custom'
 }
 function boardOption(el,board,edit=true){
- el.innerHTML=`<div class=ruleLine><b>${edit?'Edit board':'View board'}</b><button type=button class=plain>${boardName(board)} ›</button></div>`
+ el.innerHTML=`<div class=ruleLine><b>${settingsPopup?'Edit track':edit?'Edit board':'View board'}</b><button type=button class=plain>${boardName(board)} ›</button></div>`
  el.querySelector('.ruleLine').onclick=()=>openLevel(board,edit)
 }
 // Five columns, seven rows. Start partway down the left edge so the
@@ -3973,21 +4451,39 @@ function previewCells(circuit,cellInfo){
   return `<button type=button ${cell?.style||''} class="tile ${line?'flag':tileTone(x,t,circuit)} ${extra}" data-x="${x}" aria-pressed="${selected}" aria-label="Tile ${tileNumber(x,circuit)}, ${label}" ${disabled?'disabled':''}>${cell?cell.arrow:connector(x)}<small>${tileNumber(x,circuit)}</small><strong>${line?'':tileFace(x,t)}</strong></button>`
  }).join('')
 }
+function saveTrack(board){
+ const name=boardName(board)
+ if(online){
+  if(online.host!==online.id||online.roundId!==undefined||!online.connected||!transmit({type:'settings',board}))return false
+ }
+ if(name==='Custom')remember('customBoard',JSON.stringify(board))
+ if(!online){
+  selectedBoard=board
+  updateOptions()
+  remember('selectedBoard',JSON.stringify(name==='Snakes & Ladders'?snakesBoard:board))
+  if(settingsPopup)syncGameSettings()
+  else boardOption($('boardOption'),board)
+ }
+ return true
+}
 function openLevel(board,edit){
  if(online&&(online.host!==online.id||online.roundId!==undefined))return
  const panel=$('levelEditor')
  const circuit=(online?.format??selectedFormat)==='laps'
  let draft=cleanBoard(board,circuit),selected=1,placing=null
- const custom=savedBoard('customBoard')
+ const custom=savedJSON('customBoard')
  const options=presets(circuit)
  if(custom)options.Custom=custom
  if(boardName(draft)==='Custom')options.Custom=draft
  const itemsOn=online?online.items.enabled:createItems.enabled
- panel.innerHTML=`<div class=bar><h2 id=levelTitle>${edit?'Level editor':'Board preview'}</h2><button class=plain id=cancelLevel>${edit?'Cancel':'Close'}</button></div>
+ const boxesOff=rememberItems&&!itemsOn
+ const visibleTile=x=>boxesOff&&draft[x]==='box'?undefined:draft[x]
+ panel.innerHTML=`<div class=bar><h2 id=levelTitle>${settingsPopup?(edit?'Track editor':'Track preview'):edit?'Level editor':'Board preview'}</h2><button class=plain id=cancelLevel>${edit?'Cancel':'Close'}</button></div>
  ${edit?'<div class=presets>'+Object.keys(options).map(name=>`<button>${name}</button>`).join('')+'</div>':''}
  <div class=board><div class=track id=levelGrid></div></div>
  <div id=levelTools></div><p id=levelHint role=status></p>
  ${edit?'<button id=saveLevel class=primary>Use board</button>':''}`
+ if(settingsPopup&&edit)$('saveLevel').textContent='Save'
  $('cancelLevel').onclick=()=>panel.close()
  const grid=$('levelGrid')
  grid.classList.toggle('circuit',circuit)
@@ -4000,10 +4496,10 @@ function openLevel(board,edit){
   return validLink(selected,x,circuit)&&(type==='ladder'?x>selected:x<selected)
  }
  function render(){
-  const t=draft[selected],name=boardName(draft)
+  const t=visibleTile(selected),name=boardName(draft)
   for(const button of panel.querySelectorAll('.presets button'))button.setAttribute('aria-pressed',button.textContent===name)
   grid.innerHTML=previewCells(circuit,x=>{
-   const v=draft[x],target=placing&&allowed(destination(x))
+   const v=visibleTile(x),target=placing&&allowed(destination(x))
    const disabled=placing?!target&&x!==selected:edit&&(x===0||!circuit&&x===finishTile)
    return {t:v,label:tileDetails(x,v,draft,itemsOn)[0],selected:selected===x,disabled,
     extra:(v==='box'&&!itemsOn?'inactive ':'')+(target?'validEnd':'')}
@@ -4016,6 +4512,7 @@ function openLevel(board,edit){
    effects.forEach(([label,value])=>{
     const button=document.createElement('button')
     button.textContent=label
+    if(value==='box'&&boxesOff)button.disabled=true
     button.className='tool '+tileTone(selected,value,circuit)
     if(value==='ladder'||value==='snake'){
      button.disabled=!Array.from({length:(circuit?20:finishTile)+1},(_,x)=>x).some(x=>allowed(x,value))
@@ -4056,14 +4553,7 @@ function openLevel(board,edit){
  if(edit)$('saveLevel').onclick=()=>{
   if(placing||online&&online.host!==online.id)return
   if(online&&!online.connected){$('levelHint').textContent='Reconnecting…';return}
-  if(boardName(draft)==='Custom')remember('customBoard',JSON.stringify(draft))
-  if(online)transmit({type:'settings',board:draft})
-  else{
-   selectedBoard=draft
-   updateOptions()
-   remember('selectedBoard',JSON.stringify(boardName(draft)==='Snakes & Ladders'?snakesBoard:draft))
-   boardOption($('boardOption'),draft)
-  }
+  if(!saveTrack(draft))return
   panel.close()
  }
  panel.showModal()
@@ -4228,7 +4718,7 @@ function settingsButton(){
  button.removeAttribute('id')
  return button.outerHTML
 }
-const releaseEntries=/* NEWS_DATA */ [{"version":"Unreleased","groups":[{"title":"Added","items":["Open Advanced in Settings to check your game version, device type, connection details and active room items.","Find What’s New in Settings to catch up on recent changes.","Open Settings to adjust music, sound effects and motion separately. On iPhone, you can also turn off tap feedback.","Share a room from the iPhone share sheet or copy the invite link to send it yourself.","Check your game version and see which optional items are active in your room under Connection details."]},{"title":"Changed","items":["Tap anywhere on a Race mode row to select it. The menu highlights your choice and shows how many races or laps to play.","Tap the question mark on the main menu for How to Play and item details. Joining a room also shows less text.","Laps has a wider finish line with larger racers on a plain background below the chequered strip.","Tap racers in Turn order to check abilities, effects and items. The countdown appears only in the final three seconds.","Roll sits beside your item when you have a single roll action. Item icons have more space around them.","Item icons, gift tiles and tile examples now have a flat look without shadows.","Single Race and Gauntlet tiles now run from 1 to 20. How to Play shows the chequered finish tile once.","Tap gift tile in All Items to see what it looks like. Grounded and Honey have shorter descriptions.","Honey replaces Banana. Land on a stack of puddles and they all count toward your next move.","Slow replaces Dizzy. Mud and Honey can slow you down together, but you always move at least one tile."]},{"title":"Fixed","items":["Penguin’s move choices show the same tile numbers as the board.","Fixed an issue that stopped iPhone app players from joining browser rooms."]},{"title":"Removed","items":["Bear, Fox and Dragon are taking a break while we rework their abilities."]}]},{"version":"1.0.0","groups":[{"title":"Added","items":["Play Solo against bots or invite up to nine friends with a room code.","Choose Single Race, Gauntlet or Laps and race on a board you design."]}]}] /* END_NEWS_DATA */
+const releaseEntries=/* NEWS_DATA */ [{"version":"Unreleased","groups":[{"title":"Added","items":["See who picked each character. Tap a bot to change its character in Solo or as the room host.","Choose Leave game in Settings to return to the main menu after confirming.","Find What’s New in Settings to catch up on recent changes.","Open Settings to adjust music, sound effects and motion separately. On iPhone, you can also turn off tap feedback.","Share a room from the iPhone share sheet or copy the invite link to send it yourself.","Open Advanced in Settings to check your game version, device type, connection details and active room items."]},{"title":"Changed","items":["Scroll through characters while the controls and ability preview stay visible, even on small phones. Buttons and links no longer show underlines.","Pick a track and turn items on or off in one screen. Use Edit track to change tiles or Choose items to pick what appears in gift boxes.","How to Play opens the first three sections and keeps Tutorial beside Close. Turn instructions are shorter and movement tiles explain which way to move and how far.","How to Play lists character abilities together and marks the first character as “Your character”.","Find the Tutorial in How to Play. Each step now uses the same title.","Tap the question mark on the main menu for How to Play and item details. Joining a room also shows less text.","Tap characters in Turn order to check abilities, effects and items. The countdown appears only in the final three seconds.","Roll sits beside your item when you have a single roll action. Item icons have more space around them.","Item icons, gift tiles and tile examples now have a flat look without shadows.","Single Race tiles now run from 1 to 20. How to Play shows the chequered finish tile once.","Tap gift tile in All Items to see what it looks like. Grounded and Honey have shorter descriptions.","Honey replaces Banana. Land on a stack of puddles and they all count toward your next move.","Slow replaces Dizzy. Mud and Honey can slow you down together, but you always move at least one tile."]},{"title":"Fixed","items":["The track editor remembers when items are off and disables Item box. Tap Save to keep track changes.","Skipping or finishing a Tutorial opened from How to Play takes you back to How to Play.","How to Play lines up the icons and text and labels your move “On your turn”.","Penguin’s move choices show the same tile numbers as the board.","Fixed an issue that stopped iPhone app players from joining browser rooms."]},{"title":"Removed","items":["Gauntlet and Laps are taking a break. All new games use Single Race.","Bear, Fox and Dragon are taking a break while we rework their abilities."]}]},{"version":"1.0.0","groups":[{"title":"Added","items":["Play Solo against bots or invite up to nine friends with a room code.","Choose Single Race, Gauntlet or Laps and race on a board you design."]}]}] /* END_NEWS_DATA */
 function openNews(){
  if(!featureEnabled('whats-new')||!$('newsPanel'))return
  const list=$('newsList')
@@ -4248,7 +4738,7 @@ function openNews(){
    if(!group.items.length)continue
    add(section,'h4',group.title)
    const ul=add(section,'ul','')
-   for(const item of group.items)add(ul,'li',item)
+   for(const item of group.items)add(ul,'li',characterCopy(item))
   }
  }
  $('newsPanel').showModal()
@@ -4271,6 +4761,7 @@ if(featureEnabled('advanced-settings')){
  $('preferences').querySelector('.primary').before(advanced)
 }
 function openSettings(){
+ $('leaveGame').hidden=!featureEnabled('settings-leave')||$('modal').matches('.picker[open]')
  if($('advancedSettings'))$('advancedSettings').open=false
  if($('newsButton'))$('newsButton').hidden=!featureEnabled('whats-new')
  $('prefMusic').checked=musicOn
@@ -4934,7 +5425,7 @@ function statusIcons(q){
  if(q.reroll)add('Reroll',itemIcon('Reroll'),items.Reroll)
  if(q.grounded)add('Grounded',itemIcon('Grounded'),items.Grounded)
  if(q.power)add('Power up',itemIcon('Power up'),'+'+modifier(q,1)+' movement each turn. '+countText(q.power,'turn')+' left.')
- if(q.bag?.length)add('Holding an item',giftIcon,'This racer can use their item on any turn.')
+ if(q.bag?.length)add('Holding an item',giftIcon,characterCopy('This racer can use their item on any turn.'))
  return icons.length?'<div class=statusIcons>'+icons.join('')+'</div>':''
 }
 
@@ -5423,7 +5914,7 @@ function tally(){
  const previous=new Map(series.results(0).map(q=>[q.id,q.total]))
  screen('Round scores','',
   `<section id="roundTally" aria-label="Round placements and game totals">
-   <div class="tallyRow tallyHead"><span>#</span><span>Racer</span><span class=earned>Earned</span><span>Total</span></div>
+   <div class="tallyRow tallyHead"><span>#</span><span>${characterCopy('Racer')}</span><span class=earned>Earned</span><span>Total</span></div>
    ${rows.map(q=>`<div class="tallyRow${q.id===me.id?' mine':''}">
     <span>${q.rank}</span><div>${face(q)}<span>${q.name}${q.id===me.id?'<small>You</small>':''}</span></div>
     <span class=earned><b>+${fmt(q.score)}</b></span><strong>${fmt(previous.get(q.id))}</strong>
@@ -5498,7 +5989,7 @@ function finalScores(revisit=false){
  const results=series.results(),first=results.filter(p=>p.rank===1)
  const title=first.length>1?'A shared victory!':first[0].id===me.id?'You win the series!':first[0].name+' wins the series!'
  const raceTable=series.limit===1?`<section class=finalTable>${results.map(q=>`<div class="roundBreak ${q.rank===1?'top':''}"><span>#${q.rank} ${face(q)}${q.name}${q.id===me.id?' (you)':''}</span><b>${player(q.id).place?'Finished':positionLabel(player(q.id))}</b></div>`).join('')}</section>`:null
- screen('Final standings',series.limit===1?title.replace('the series','the race'):title,raceTable??`<section class=finalTable><div class=roundBreak><span>Racer</span>${series.rounds.map((r,i)=>'<b>R'+(i+1)+'</b>').join('')}<strong>Total</strong></div>${results.map(q=>`<div class="roundBreak ${q.rank===1?'top':''}"><span>#${q.rank} ${face(q)}${q.name}${q.id===me.id?' (you)':''}</span>${q.scores.map(n=>'<b>'+fmt(n)+'</b>').join('')}<strong>${fmt(q.total)}</strong></div>`).join('')}</section>`,
+ screen('Final standings',series.limit===1?title.replace('the series','the race'):title,raceTable??`<section class=finalTable><div class=roundBreak><span>${characterCopy('Racer')}</span>${series.rounds.map((r,i)=>'<b>R'+(i+1)+'</b>').join('')}<strong>Total</strong></div>${results.map(q=>`<div class="roundBreak ${q.rank===1?'top':''}"><span>#${q.rank} ${face(q)}${q.name}${q.id===me.id?' (you)':''}</span>${q.scores.map(n=>'<b>'+fmt(n)+'</b>').join('')}<strong>${fmt(q.total)}</strong></div>`).join('')}</section>`,
  revisit?'<button class=primary onclick="allAwards()">Back to highlights</button>':'<button class=primary onclick="awardsScreen()">Show highlights →</button><button onclick="allAwards()">Skip to summary</button>')
  if(!revisit){
   const winner=results[0]
@@ -5525,7 +6016,7 @@ function awardsScreen(){
    <div class="portrait">${face(p)}</div>
    <strong>${p.name}${p.id===me.id?' · You':''}</strong>
    <div class="prize">
-   <h3>${a.title}</h3><p>${a.detail}</p></div></section>`
+   <h3>${a.title}</h3><p>${characterCopy(a.detail)}</p></div></section>`
   $('lineup').innerHTML=stars.map((q,i)=>`<span class="${i===index?'current':i>index?'waiting':''}">${face(q)}</span>`).join('')
   const poses=[
    ['translateX(40px) rotate(16deg)','translateX(-24px) rotate(-18deg)','translateX(6px) rotate(7deg)'],
@@ -5555,7 +6046,7 @@ function allAwards(){
   const a=p.award
   return `<article style="--racer:${racers[p.id][1]};--delay:${i*110}ms"><div>${face(p)}<b>${p.name}${p.id===me.id?' · You':''}</b></div>
 
-  <h3>${a.title}</h3><p>${a.detail}</p></article>`
+  <h3>${a.title}</h3><p>${characterCopy(a.detail)}</p></article>`
  }).join('')+'</div>',actions)
  updateRematch()
 }
@@ -5585,7 +6076,9 @@ function start(roster=null,unique=false){
  function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
  const fresh=!roster
  if(fresh){
-  const picks=unique?demoIds([0,1,2,3,4,5]):[who,...shuffle(playable.filter(id=>id!==who)).slice(0,soloBots)]
+  const picks=unique?demoIds([0,1,2,3,4,5]):characterGrid
+   ? [who,...soloCharacters.filter(id=>id!==who)]
+   : [who,...shuffle(playable.filter(id=>id!==who)).slice(0,soloBots)]
   // Allocate colours before randomising seats so the picker's colour stays yours.
   roster=shuffle(makeRoster(picks))
   if(!unique&&nickname)roster.find(p=>p.id===who).name=escapeName(nickname)
@@ -5677,7 +6170,7 @@ function draw(){
   const puddle=(frame?.puddles||g.puddles).filter(n=>n===x).length
   const honeyOnly=puddle&&!t&&x!==0
   const label=honeyOnly?itemIcon('Honey')+'<em>Honey</em>':g.laps&&!x?'':boardFace(x,t)
-  return `<button type=button ${cell?cell.style:''} data-x="${x}" aria-controls=tileInfo aria-expanded=false aria-label="Tile ${number} · ${tileDetails(x,t)[0]}${puddle?' · '+puddleLabel(puddle):''}${group.length?' · '+group.length+' racers.'+(protectedNames?' Bubble active · '+protectedNames+'.':'')+' Tap for details.':''}" class="tile ${honeyOnly?'honeyTile':g.laps&&!x?'flag':tileTone(x,t,g.laps)}">${cell?cell.arrow:connector(x)}<small>${number}</small><strong>${label}</strong>${puddleStack(puddle)}<span class=pack>${group.map(piece).join('')}</span></button>`
+  return `<button type=button ${cell?cell.style:''} data-x="${x}" aria-controls=tileInfo aria-expanded=false aria-label="Tile ${number} · ${tileDetails(x,t)[0]}${puddle?' · '+puddleLabel(puddle):''}${group.length?' · '+group.length+characterCopy(' racers.')+(protectedNames?' Bubble active · '+protectedNames+'.':'')+' Tap for details.':''}" class="tile ${honeyOnly?'honeyTile':g.laps&&!x?'flag':tileTone(x,t,g.laps)}">${cell?cell.arrow:connector(x)}<small>${number}</small><strong>${label}</strong>${puddleStack(puddle)}<span class=pack>${group.map(piece).join('')}</span></button>`
  }).join('')
  if(g.laps)$('track').insertAdjacentHTML('beforeend',`<div class=lapMeter><small>${user.place?'Finished':'Your lap'}</small><b>${Math.min(2,1+Math.floor(user.x/20))} / 2</b><span>${g.finish-user.x} tiles left</span></div>`)
  drawLinks($('track'),g.board)

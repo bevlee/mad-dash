@@ -1,15 +1,15 @@
 function presets(laps){return {'Classic':laps?lapClassicBoard:classicBoard,'Snakes & Ladders':laps?lapSnakesBoard:snakesBoard}}
-function savedBoard(key){
+function savedJSON(key){
  try{const raw=stored(key);if(raw)return JSON.parse(raw)}catch{}
 }
-let selectedBoard=savedBoard('selectedBoard')||cleanBoard()
+let selectedBoard=savedJSON('selectedBoard')||cleanBoard()
 function boardName(board){
  const laps=(online?.format??selectedFormat)==='laps'
  const levels=presets(laps),key=JSON.stringify(cleanBoard(board,laps))
  return Object.keys(levels).find(name=>JSON.stringify(levels[name])===key)||'Custom'
 }
 function boardOption(el,board,edit=true){
- el.innerHTML=`<div class=ruleLine><b>${edit?'Edit board':'View board'}</b><button type=button class=plain>${boardName(board)} ›</button></div>`
+ el.innerHTML=`<div class=ruleLine><b>${settingsPopup?'Edit track':edit?'Edit board':'View board'}</b><button type=button class=plain>${boardName(board)} ›</button></div>`
  el.querySelector('.ruleLine').onclick=()=>openLevel(board,edit)
 }
 // Five columns, seven rows. Start partway down the left edge so the
@@ -60,21 +60,39 @@ function previewCells(circuit,cellInfo){
   return `<button type=button ${cell?.style||''} class="tile ${line?'flag':tileTone(x,t,circuit)} ${extra}" data-x="${x}" aria-pressed="${selected}" aria-label="Tile ${tileNumber(x,circuit)}, ${label}" ${disabled?'disabled':''}>${cell?cell.arrow:connector(x)}<small>${tileNumber(x,circuit)}</small><strong>${line?'':tileFace(x,t)}</strong></button>`
  }).join('')
 }
+function saveTrack(board){
+ const name=boardName(board)
+ if(online){
+  if(online.host!==online.id||online.roundId!==undefined||!online.connected||!transmit({type:'settings',board}))return false
+ }
+ if(name==='Custom')remember('customBoard',JSON.stringify(board))
+ if(!online){
+  selectedBoard=board
+  updateOptions()
+  remember('selectedBoard',JSON.stringify(name==='Snakes & Ladders'?snakesBoard:board))
+  if(settingsPopup)syncGameSettings()
+  else boardOption($('boardOption'),board)
+ }
+ return true
+}
 function openLevel(board,edit){
  if(online&&(online.host!==online.id||online.roundId!==undefined))return
  const panel=$('levelEditor')
  const circuit=(online?.format??selectedFormat)==='laps'
  let draft=cleanBoard(board,circuit),selected=1,placing=null
- const custom=savedBoard('customBoard')
+ const custom=savedJSON('customBoard')
  const options=presets(circuit)
  if(custom)options.Custom=custom
  if(boardName(draft)==='Custom')options.Custom=draft
  const itemsOn=online?online.items.enabled:createItems.enabled
- panel.innerHTML=`<div class=bar><h2 id=levelTitle>${edit?'Level editor':'Board preview'}</h2><button class=plain id=cancelLevel>${edit?'Cancel':'Close'}</button></div>
+ const boxesOff=rememberItems&&!itemsOn
+ const visibleTile=x=>boxesOff&&draft[x]==='box'?undefined:draft[x]
+ panel.innerHTML=`<div class=bar><h2 id=levelTitle>${settingsPopup?(edit?'Track editor':'Track preview'):edit?'Level editor':'Board preview'}</h2><button class=plain id=cancelLevel>${edit?'Cancel':'Close'}</button></div>
  ${edit?'<div class=presets>'+Object.keys(options).map(name=>`<button>${name}</button>`).join('')+'</div>':''}
  <div class=board><div class=track id=levelGrid></div></div>
  <div id=levelTools></div><p id=levelHint role=status></p>
  ${edit?'<button id=saveLevel class=primary>Use board</button>':''}`
+ if(settingsPopup&&edit)$('saveLevel').textContent='Save'
  $('cancelLevel').onclick=()=>panel.close()
  const grid=$('levelGrid')
  grid.classList.toggle('circuit',circuit)
@@ -87,10 +105,10 @@ function openLevel(board,edit){
   return validLink(selected,x,circuit)&&(type==='ladder'?x>selected:x<selected)
  }
  function render(){
-  const t=draft[selected],name=boardName(draft)
+  const t=visibleTile(selected),name=boardName(draft)
   for(const button of panel.querySelectorAll('.presets button'))button.setAttribute('aria-pressed',button.textContent===name)
   grid.innerHTML=previewCells(circuit,x=>{
-   const v=draft[x],target=placing&&allowed(destination(x))
+   const v=visibleTile(x),target=placing&&allowed(destination(x))
    const disabled=placing?!target&&x!==selected:edit&&(x===0||!circuit&&x===finishTile)
    return {t:v,label:tileDetails(x,v,draft,itemsOn)[0],selected:selected===x,disabled,
     extra:(v==='box'&&!itemsOn?'inactive ':'')+(target?'validEnd':'')}
@@ -103,6 +121,7 @@ function openLevel(board,edit){
    effects.forEach(([label,value])=>{
     const button=document.createElement('button')
     button.textContent=label
+    if(value==='box'&&boxesOff)button.disabled=true
     button.className='tool '+tileTone(selected,value,circuit)
     if(value==='ladder'||value==='snake'){
      button.disabled=!Array.from({length:(circuit?20:finishTile)+1},(_,x)=>x).some(x=>allowed(x,value))
@@ -143,14 +162,7 @@ function openLevel(board,edit){
  if(edit)$('saveLevel').onclick=()=>{
   if(placing||online&&online.host!==online.id)return
   if(online&&!online.connected){$('levelHint').textContent='Reconnecting…';return}
-  if(boardName(draft)==='Custom')remember('customBoard',JSON.stringify(draft))
-  if(online)transmit({type:'settings',board:draft})
-  else{
-   selectedBoard=draft
-   updateOptions()
-   remember('selectedBoard',JSON.stringify(boardName(draft)==='Snakes & Ladders'?snakesBoard:draft))
-   boardOption($('boardOption'),draft)
-  }
+  if(!saveTrack(draft))return
   panel.close()
  }
  panel.showModal()
