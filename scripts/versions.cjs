@@ -1,12 +1,14 @@
+// @ts-check
 const fs=require('node:fs')
 const {local,fromPage,shared}=require('../game-version')
+/** @param {string} name @param {typeof shared | ReturnType<typeof local>} game */
 function print(name,game){
- console.log(name.padEnd(20),game.version,game.rules,game.id||game.fingerprint.slice(0,8))
+ console.log(name.padEnd(20),game.version,game.rules,'id' in game?game.id:game.fingerprint.slice(0,8))
 }
 async function main(){
  print('Latest shared',shared)
  print('Source',local())
- for(const [name,path] of [['Web bundle','index.html'],['iOS bundle','mobile/ios/App/App/public/index.html']]){
+ for(const [name,path] of Object.entries({'Web bundle':'index.html','iOS bundle':'mobile/ios/App/App/public/index.html'})){
   if(fs.existsSync(path))print(name,fromPage(fs.readFileSync(path,'utf8')))
   else console.log(name,'not built')
  }

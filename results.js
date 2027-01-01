@@ -17,6 +17,12 @@ function screen(title,subtitle,body,actions){
  window.scrollTo(0,0)
  $('results').querySelector('h2').focus({preventScroll:true})
 }
+function advanceScores(next,delay){
+ scoreTimer=setTimeout(function advance(){
+  if(document.hidden||$('modal').open)scoreTimer=setTimeout(advance,400)
+  else next()
+ },delay)
+}
 function onRoundEnd(){
  if(!series.record(game))return
  started=false
@@ -89,12 +95,7 @@ function finishTally(){
  const leaders=results.filter(p=>p.rank===1)
  $('credit').textContent=series.complete?'':(leaders.length===1?leaders[0].name+' leads overall':'Tied for first')+' · '+fmt(results[0].total)+' pts'
  $('results').querySelector('.actions').innerHTML=(scoreDemo?'<button onclick="tally()">Replay count</button>':'')+(series.complete?'<button class=primary onclick="finalScores()">Final standings'+actionArrow+'</button>':online?'':'<button class=primary onclick="nextRound()">Round '+(series.rounds.length+1)+''+actionArrow+'</button>')
- if(series.complete&&!scoreDemo){
-  scoreTimer=setTimeout(function showFinal(){
-   if(document.hidden||$('modal').open)scoreTimer=setTimeout(showFinal,400)
-   else finalScores()
-  },4000)
- }
+ if(series.complete&&!scoreDemo)advanceScores(finalScores,4000)
 }
 function nextRound(){
  if(online||series.complete||!game.over)return
@@ -112,10 +113,7 @@ function finalScores(revisit=false){
  if(!revisit){
   const winner=results[0]
   if(first.length===1)celebrate(winner)
-  scoreTimer=setTimeout(function proceed(){
-   if(document.hidden||$('modal').open)scoreTimer=setTimeout(proceed,400)
-   else awardsScreen()
-  },5500)
+  advanceScores(awardsScreen,5500)
  }
 }
 function awardsScreen(){
@@ -148,10 +146,7 @@ function awardsScreen(){
   if(!reducedMotion())$('spotlight').querySelector('svg').animate(['none',...poses[p.character%poses.length],'none'].map(transform=>({transform})),{duration:1050,easing:'ease-in-out'})
   index++
   $('nextAward').textContent=(index===stars.length?'All highlights':'Next highlight')+actionArrow
-  scoreTimer=setTimeout(()=>{if($('modal').open||document.hidden)scoreTimer=setTimeout(waitForReturn,300);else reveal()},3200)
- }
- function waitForReturn(){
-  scoreTimer=setTimeout($('modal').open||document.hidden?waitForReturn:reveal,600)
+  advanceScores(reveal,3200)
  }
  $('nextAward').onclick=reveal
  reveal()

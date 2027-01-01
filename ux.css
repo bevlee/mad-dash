@@ -766,7 +766,7 @@ header>.bar{flex:none;margin-left:auto}
  display:flex;align-items:center;justify-content:space-between;min-height:48px;
  list-style:none;padding:0;color:var(--ink);font-size:16px;font-weight:650
 }
-#advancedSettings summary::-webkit-details-marker,.formatMenu summary::-webkit-details-marker{display:none}
+#advancedSettings summary::-webkit-details-marker{display:none}
 #advancedSettings summary:after{content:'›';font-size:26px;color:#10685a;transform:rotate(90deg)}
 #advancedSettings[open] summary:after{transform:rotate(-90deg)}
 .technicalInfo{background:#edf3e9;border-radius:14px;padding:12px 14px;color:#455d54;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
@@ -778,33 +778,7 @@ header>.bar{flex:none;margin-left:auto}
 .formatLabel{display:flex;align-items:center}
 .formatLabel .helpButton{padding:0}
 .formatLabel svg{width:20px;height:20px}
-.formatMenu{position:relative;min-width:0}
-.raceFormat>.formatMenu>summary{
- display:flex;align-items:center;justify-content:space-between;gap:12px;
- min-height:44px;background:#fffef8;color:var(--ink);border:2px solid var(--ink);
- padding:8px 12px;border-radius:12px;font:inherit;list-style:none;text-decoration:none
-}
-.raceFormat>.formatMenu>summary:before{content:none}
-.formatMenu>summary:after{content:'';width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
-.formatMenu[open]>summary:after{transform:translateY(2px) rotate(225deg)}
-.formatMenu[open]>summary{background:#ddf6ed}
-.formatChoices{
- position:absolute;top:calc(100% + 5px);right:0;z-index:6;background:#fffef8;
- padding:5px;width:220px;border:2px solid var(--ink);border-radius:16px;box-shadow:0 3px var(--ink)
-}
-.formatMenu.openAbove .formatChoices{top:auto;bottom:calc(100% + 5px)}
-/* Keep the entire row stationary while pressed, including its corners. */
-.formatChoices button{display:block;width:100%;padding:0;border:0;border-radius:0;text-align:left;font-size:15px}
-.formatChoices button:active{transform:none}
-.formatChoices button span{display:flex;align-items:center;justify-content:space-between;min-height:46px;padding:9px 11px;border-radius:10px;pointer-events:none}
-.formatChoices button:is(:hover,:focus-visible) span{background:#ddf6ed}
-.formatChoices button[aria-pressed=true] span{background:var(--ink);color:white}
-.formatChoices button[aria-pressed=true] span:after{content:'✓';color:var(--sun);font-weight:900}
-@media(max-width:380px){.raceFormat:has(.formatMenu){font-size:14px}}
-@media(max-width:360px){
- .raceFormat:has(.helpButton){gap:2px;font-size:13px}
- .raceFormat:has(.helpButton)>.formatMenu>summary{padding-inline:7px;gap:6px}
-}
+@media(max-width:360px){.raceFormat:has(.helpButton){gap:2px;font-size:13px}}
 #guide .plainHeadings~details>summary{text-decoration:none;filter:none}
 .gameSettingsButton{margin:6px auto;padding:9px 15px;font-size:15px}
 .gameSettingsButton small{display:block;color:var(--muted);font-weight:500;margin-top:2px}
@@ -841,9 +815,6 @@ header>.bar{flex:none;margin-left:auto}
  #trackChoices label:not([hidden]){padding:9px;gap:8px}
  .trackSymbol{width:34px;height:34px}
 }
-#trackPanel .formatMenu{font-size:14px}
-#trackPanel .formatMenu.openAbove .formatChoices{top:calc(100% + 5px);bottom:auto}
-#trackPanel .formatMenu[open]{margin-bottom:155px}
 .noUnderlines :is(a,button,summary,.rollPlayer span,.rollTotal span,.slowedTerm[role=button],#lastRollButton,#leaveRace){text-decoration-line:none!important}
 .selectedAbility .guideRow>div{flex:1;min-width:0}
 .characterTag{float:right;margin:0 0 3px 6px;padding:3px 7px;border-radius:10px;background:var(--ink);color:white;font:700 11px/1.3 system-ui}

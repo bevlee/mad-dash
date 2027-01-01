@@ -240,3 +240,5 @@ button.doubleBadge:hover,button.doubleBadge[aria-expanded=true]{outline:2px soli
 .abilityCallout:is(.besideLeft,.besideRight){transform-origin:var(--tip) 50%}
 .abilityCallout.besideLeft:after{left:100%;top:50%;transform:translate(-1px,-50%) rotate(-90deg)}
 .abilityCallout.besideRight:after{left:0;top:50%;transform:translate(calc(-100% + 1px),-50%) rotate(90deg)}
+
+.tile .beeOdds{font-size:9px;padding:2px 3px}

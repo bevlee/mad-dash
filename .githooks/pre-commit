@@ -1,0 +1,36 @@
+#!/usr/bin/env node
+const fs=require('node:fs')
+const {execFileSync}=require('node:child_process')
+const {addNote,parse}=require('../release-notes')
+const git=(...args)=>execFileSync('git',args,{encoding:'utf8'})
+const file='CHANGELOG.md'
+const pending=text=>text.split(/^## \d/m)[0].split('\n').filter(line=>line.startsWith('- '))
+
+function record(){
+ const files=git('diff','--cached','--name-only','--no-renames','-z').split('\0')
+  .filter(path=>path&&!/^(CHANGELOG\.md$|index\.html$|releases\/)/.test(path))
+ if(!files.length||!git('ls-files','--',file))return
+ const staged=git('show',':'+file)
+ parse(staged)
+ if(git('diff','--cached','--diff-filter=A','--name-only','--',file))return
+ const before=git('show','HEAD:'+file)
+ const old=new Set(pending(before))
+ if(pending(staged).some(line=>!old.has(line)))return
+ // Preparing a release moves the pending notes to a numbered section.
+ if(staged.match(/^## \d.*$/m)?.[0]!==before.match(/^## \d.*$/m)?.[0])return
+
+ const id=git('rev-parse','--short','HEAD').trim()
+ const names=files.slice(0,4).map(path=>path.replace(/[^a-zA-Z0-9_.\/-]/g,'_').slice(0,80))
+ const item='Updated '+names.join(', ')+(files.length>4?' and '+(files.length-4)+' more files':'')+' (after '+id+').'
+ const next=addNote(staged,'Internal',item)
+ // Apply the same bullet separately so unstaged edits stay out of the commit.
+ const working=fs.readFileSync(file,'utf8')
+ parse(working)
+ const updated=pending(working).includes('- '+item)?working:addNote(working,'Internal',item)
+ const blob=execFileSync('git',['hash-object','-w','--stdin'],{input:next,encoding:'utf8'}).trim()
+ if(fs.readFileSync(file,'utf8')!==working)throw Error('Changelog changed during commit. Retry.')
+ fs.writeFileSync(file,updated)
+ git('update-index','--cacheinfo','100644',blob,file)
+ console.error('Added an Internal changelog note for this commit.')
+}
+record()

@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "strict": true,
+    "noEmit": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "allowJs": true,
+    "resolveJsonModule": true,
+    "module": "commonjs",
+    "types": ["node"]
+  },
+  "include": ["*.ts", "room-life.js", "game-version.js", "protocol.js", "build.js", "scripts/check-live.cjs", "scripts/versions.cjs", "release-notes.js"]
+}

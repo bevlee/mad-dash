@@ -46,9 +46,11 @@ for(const env of ['development','production']){
 
 const {playableIds,racers,maxPlayers}=require('./race')
 const available=env=>playableIds(name=>featureEnabled(name,env))
-assert.deepEqual(available('development'),[1,2,3,5,7,8,9,10,11,12,13,14,15,16])
-assert.ok(available('development').length>=maxPlayers)
 assert.deepEqual(available('production'),racers.map((_,id)=>id))
+require('./race').enableWildRacers()
+assert.deepEqual(available('development'),[1,2,3,5,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21])
+assert.ok(available('development').length>=maxPlayers)
+assert.equal(available('production').length,17)
 
 // Display numbers must not change board coordinates or the distance to finish.
 for(const env of ['development','production']){

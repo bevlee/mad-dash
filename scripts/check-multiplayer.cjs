@@ -15,7 +15,7 @@ async function seat(origin,request){
  clients.push(socket)
  await once(socket,'open')
  const reply=once(socket,'message',{signal:AbortSignal.timeout(7000)})
- socket.send(JSON.stringify({...request,simpleSlow,...require('../protocol').client,requestId:1}))
+ socket.send(JSON.stringify({...request,simpleSlow,wildRacers:require('../protocol').featureEnabled('wild-racers',environment),...require('../protocol').client,requestId:1}))
  const [raw]=await reply
  const msg=JSON.parse(raw)
  assert.equal(msg.type,'seat',msg.message||'Expected a seat')

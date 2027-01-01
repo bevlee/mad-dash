@@ -1,18 +1,12 @@
 let playback=new Playback(),demo=false
 function capture(msg,info={}){
+ if(info.pouch&&info.item==='Power up'&&choice!==null&&me.id===info.id&&me.power===3)choice++
  events.push({msg,actor:game.current.id,puddles:[...game.puddles],players:game.standings().map(p=>({...p,bag:p.bag?.slice()})),...info})
 }
 const clearRoll=featureEnabled('clear-roll')
 if(clearRoll)document.documentElement.classList.add('clearRoll')
 function announce(html){
  $('cue').innerHTML=html
-}
-const hopDuration=670
-function hopFrames(dx,dy,height,scale=1,unit=1){
- const pose=(t,lift,sx,sy)=>({offset:t,transform:`translate(${dx*(1-t)}px,${dy*(1-t)-lift}px) scale(${sx},${sy})`})
- return [pose(0,0,scale,scale),pose(.1,-4*unit,scale*1.28,scale*.68),pose(.26,height*.74,1.04,1.38),
-  pose(.46,height,1.32,1.32),pose(.58,height*.95,1.28,1.28),pose(.77,height*.32,.94,1.38),
-  pose(.84,-4*unit,1.37,.68),pose(.93,4*unit,.94,1.11),pose(1,0,1,1)]
 }
 function hop(ids,old){
  if(reducedMotion())return
@@ -22,8 +16,8 @@ function hop(ids,old){
   const b=token.getBoundingClientRect(),dx=a.left+a.width/2-b.left-b.width/2,dy=a.top+a.height/2-b.top-b.height/2
   const tile=token.closest('.tile')
   tile.style.zIndex=5
-  const duration=hopDuration
-  token.animate(hopFrames(dx,dy,Math.min(69,tile.clientHeight*.54),a.height/b.height),{duration})
+  const {frames,duration}=hopAnimation({kind:'board',dx,dy,height:Math.min(69,tile.clientHeight*.54),scale:a.height/b.height})
+  token.animate(frames,{duration})
   impact(token,frame.end?'#ffd636':'#fff6af',550,frame.end?10:5)
   tile.animate([{outline:'0px solid transparent'},{outline:'4px solid #ffe662',offset:.8},{outline:'2px solid #ffe662'}],{duration,fill:'forwards'})
  }
@@ -33,45 +27,46 @@ function clearItems(){
  itemChain=[]
  $('itemStage').replaceChildren()
 }
+function showTurn(){
+ clearItems()
+ if(online)left=(online.deadline-serverTime())/1000
+ announce(choice===null?'':resultHTML(me.id,choice,false))
+ draw()
+}
+// Only local games advance the simulation. Online frames arrive ready to render.
 function nextFrame(){
- $('itemStage').replaceChildren()
- const old=new Map([...$('track').querySelectorAll('[data-id]')].map(el=>[+el.dataset.id,el.getBoundingClientRect()]))
- if(!online&&frame?.kind==='skill'&&!events.length)events.push({...frame,kind:'explain',msg:'',description:frame.msg})
- if(!events.length&&!online)playback.resume()
- const landing=!online&&playback.hopping.length?frame?.time:0
+ if(frame?.kind==='skill'&&!events.length)events.push({...frame,kind:'explain',msg:'',description:frame.msg})
+ if(!events.length)playback.resume()
+ const landing=playback.hopping.length?frame?.time:0
  frame=events.shift()
- if(!online&&frame?.kind==='hop')playback.hopping=frame.ids
- if(!frame){
-  if(online)return
-  clearItems()
-  if(game.current.place&&!game.over){game.advance();choice=null;left=10;wait=1.5}
-  announce(choice===null?'':resultHTML(me.id,choice,false))
-  draw()
-  if(game.over){showWinner(game.standings()[0]);onRoundEnd()}
-  if(demo==='finish'){
-   started=false
-  }else if(demo){
-   const isolated=demo==='gravity'
-   demo=false;started=false
-   announce('')
-   $('focus').innerHTML=isolated?'Gravity':'Frog is '+slowedTerm+' · −3 next move.'
-
-  }
-  return
- }
- const {msg,kind,id,title,d,fixed,ids}=frame
+ if(frame?.kind==='hop')playback.hopping=frame.ids
+ if(frame)return renderFrame(landing)
+ if(game.current.place&&!game.over){game.advance();choice=null;left=10;wait=1.5}
+ showTurn()
+ if(game.over){showWinner(game.standings()[0]);onRoundEnd()}
+ if(!demo)return
+ started=false
+ if(demo==='finish')return
+ announce('')
+ $('focus').innerHTML=demo==='gravity'?'Gravity':'Frog is '+slowedTerm+' · −3 next move.'
+ demo=false
+}
+function renderFrame(landing=0){
+ $('itemStage').replaceChildren()
+ const old=frame.kind==='hop'?new Map([...$('track').querySelectorAll('[data-id]')].map(el=>[+el.dataset.id,el.getBoundingClientRect()])):null
+ const {msg,kind,id,title,fixed,ids}=frame
 
  draw()
  const caster=abilityCaster(frame)
  if(caster)abilityCallout(caster)
  raceSound(frame)
- frame.time=Math.max(landing||0,stepDuration(frame)/1000)
+ frame.time=Math.max(landing,stepDuration(frame)/1000)
  const item=kind==='honey'?'Honey':kind==='clear'?'Cleanse':kind==='item'?frame.item:null
  if(item){
   const p=player(id??frame.targets[0])
   const effect=itemSummary(item,p,changeMarkup)
   if(p===me&&positionalItem(item))highlightOrigin(p.x)
-  itemChain.push({p,item,effect})
+  itemChain.push({p,item,effect,pouch:frame.pouch})
   revealItem($('itemStage'),itemChain)
   if(kind==='honey')honeyCue(frame)
   else announce('')
@@ -82,6 +77,13 @@ function nextFrame(){
   showBlocks(frame.targets)
   announce('<div class=badge>'+itemIcon(frame.item||'Grounded')+msg+'</div>')
   break
+ case 'gamble':{
+  const bee=player(id),visitor=player(frame.targets[0])
+  const result=frame.fly?bee.name+' flies +2':visitor.name+' · Honey sticks'
+  announce(`<div class="badge skillCue">${frame.fly?face(bee):itemIcon('Honey')}<span><small>Honey Gamble · 50/50</small><strong>${result}</strong></span></div>`)
+  if(!reducedMotion())$('cue').querySelector('svg')?.animate([{transform:'rotateY(0)'},{transform:'rotateY(720deg)'}],{duration:550,easing:'ease-out'})
+  break
+ }
  case 'puddle':
   honeyCue(frame)
   break
@@ -113,32 +115,33 @@ function nextFrame(){
   }
   if(frame.pushedBy!==undefined&&ids.includes(me.id)){
    const n=Math.abs(frame.to-frame.from)
-   announce(`<div class=badge>${face(player(frame.pushedBy))}<span>${player(frame.pushedBy).name} pushed you back ${n} ${n===1?'tile':'tiles'}</span></div>`)
+   announce(`<div class=badge>${face(player(frame.pushedBy))}<span>${player(frame.pushedBy).name} pushed you ${frame.to>frame.from?'forward':'back'} ${n} ${n===1?'tile':'tiles'}</span></div>`)
   }
   hop(ids,old);break
  case 'land':break
  case 'gravityBonus':
-  gravityCount(id,frame.pulls,true)
+  if(wildRacers&&player(id).character===10)announce(`<div class=badge>${face(player(id))}Stampede ${movementNumber(frame.bonus)}</div>`)
+  else gravityCount(id,frame.pulls,true)
   break
  case 'pickup':
   if(id!==me.id){
    announce(`<div class=badge>${giftIcon}<span>${player(id).name} picked up an item</span></div>`)
    break
   }
-  const prize=frame.players.find(p=>p.id===id).bag[0]
-  const reel=[...game.availableItems(frame.players.find(p=>p.id===id)).filter(n=>n!==prize).slice(0,3),prize]
-  announce(`<div class="badge pickup"><i><span style="--steps:${reel.length-1}">${reel.map(itemIcon).join('')}</span></i><span><small>${id===me.id?'You':player(id).name} picked up</small><strong>${prize}</strong></span></div>`)
+  const recipient=frame.players.find(p=>p.id===id),prize=recipient.bag[0]
+  const reel=[...game.availableItems(recipient).filter(n=>n!==prize).slice(0,3),prize]
+  announce(`<div class="badge pickup"><i><span style="--steps:${reel.length-1}">${reel.map(itemIcon).join('')}</span></i><span><small>You picked up</small><strong>${prize}</strong></span></div>`)
   break
  case 'skill':
   announce(`<div class="badge skillCue">${face(player(id))}<span><small>${player(id).name} · Ability</small><strong>${effectKeyword(title,skillSummary(player(id).character))}</strong></span></div>`)
   break
  case 'explain':
   if(player(id).character===4)gravityField(id,false)
-  announce(`<div class=badge>${face(player(id))}<span><small>${title}${frame.targets.includes(me.id)?(me.grounded&&[0,4,10].includes(player(id).character)?' · You’re protected':' · Includes you'):''}</small>${frame.description}</span></div>`)
+  announce(`<div class=badge>${face(player(id))}<span><small>${title}${frame.targets.includes(me.id)?(me.grounded&&[0,4,7,9,10,12].includes(player(id).character)?' · You’re protected':' · Includes you'):''}</small>${frame.description}</span></div>`)
   break
  case 'push':
   const pushed=player(frame.targets[0])
-  announce(pushed.id===me.id?`<div class=badge>${face(player(frame.actor))}<span>${player(frame.actor).name} targets you · ${changeMarkup(pushed,-(frame.distance??1))}</span></div>`:pushed.character===6?'<div class=badge>'+face(pushed)+changeMarkup(pushed,-(frame.distance??1))+'</div>':'')
+  announce(pushed.id===me.id?`<div class=badge>${face(player(frame.pushedBy??frame.actor))}<span>${player(frame.pushedBy??frame.actor).name} targets you · ${changeMarkup(pushed,-(frame.distance??1))}</span></div>`:pushed.character===6?'<div class=badge>'+face(pushed)+changeMarkup(pushed,-(frame.distance??1))+'</div>':'')
   break
  case 'slowed':
   const target=$('track').querySelector('[data-id="'+frame.targets[0]+'"]')
@@ -167,9 +170,7 @@ function openRollDetails(){
  if(!lastRollDetails)return
  const guide=$('guide')
  guide.innerHTML=`<div class=guideHead><div class=bar><h2 id=guideTitle tabindex=-1>Move details</h2><button class=plain onclick="$('guide').close()">Close</button></div><div id=guideClock role=status></div></div>${lastRollDetails}`
- guide.showModal()
- $('guideTitle').focus({preventScroll:true})
- guide.scrollTop=0
+ showGuide()
  updateGuideClock()
 }
 const rollInfoIcon=`<svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
@@ -312,7 +313,7 @@ function focusLine(ps,actor,done){
   else if(actor.slowed)text='<b>Your turn</b><small>'+slowedTerm+' · −'+actor.slowed+' this move (min 1)</small>'
   else{
    const skill=actor.character
-   const hint=['Push others back 1 tile','Add 1','Choose 1–4 tiles','Keep or flip the die','Pull others closer','Leap 1 tile if you land on another player','Double movement from +/− tiles, items and pushes, except Catch up','Even rolls get +2',game.isAlone(actor)?'Alone · add 2':'Another player nearby · no bonus','Roll 1 or 2 to add 3','Push nearby players back 2 tiles','Add 2 if 3+ tiles behind',simpleSlow?'Push others on your tile back 2 tiles':'Slowed −3 for others on your tile','Add 4 to your first roll',clearRoll?'Your bonus grows by 1':actor.turnMoves?'Roll 1–4 and add '+actor.turnMoves:'Roll 1–4 · next turn +1','Roll 5 or 6 to add 3','Odd rolls get +2'][skill]
+   const hint=(wildRacers&&wildHints[skill])||['Push others back 1 tile','Add 1','Choose 1–4 tiles','Keep or flip the die','Pull others closer','Leap 1 tile if you land on another player','Double movement from +/− tiles, items and pushes, except Catch up','Even rolls get +2',game.isAlone(actor)?'Alone · add 2':'Another player nearby · no bonus','Roll 1 or 2 to add 3','Push nearby players back 2 tiles','Add 2 if 3+ tiles behind',simpleSlow?'Push others on your tile back 2 tiles':'Slowed −3 for others on your tile','Add 4 to your first roll',clearRoll?'Your bonus grows by 1':actor.turnMoves?'Roll 1–4 and add '+actor.turnMoves:'Roll 1–4 · next turn +1','Roll 5 or 6 to add 3','Odd rolls get +2'][skill]
    text=!hasAbility(skill)?'<b>Your turn</b><small>Roll to move</small>':`<b>Your turn</b><small>${timingKeyword(skill)} · ${effectText(hint)}</small>`
   }
  }else if(frame.kind==='hop'||frame.kind==='push'||frame.kind==='land'){
@@ -321,7 +322,7 @@ function focusLine(ps,actor,done){
   if(group.length===1)portrait=player(group[0])
   const name=portrait.id===me.id?'You':portrait.name
   if(gravity!==undefined)text=group.length>1?'Pulled toward '+actor.name:name+' → '+actor.name
-  else if(frame.kind==='push')text=name+' '+movementNumber(forward?1:-modifier(portrait,frame.distance??1))
+  else if(frame.kind==='push')text=name+' '+movementNumber(forward?1:modifier(portrait,-(frame.distance??1)))
   else text='<b>'+name+'</b> · '+movementNumber(to-from)+'<span class=routeDescription>'+moveCaption(from,to)+'</span>'
  }
  $('focus').classList.toggle('myTurn',!frame&&!done&&actor.id===me.id)
@@ -655,18 +656,11 @@ function rollBadge(text){
 }
 // Only promise a number before the roll when the ability is already active.
 function rollAbility(p){
- switch(p.character){
-  case 1:return '+1 bonus'
-  case 7:return 'Even +2'
-  case 8:return game.isAlone(p)?'+2 bonus':''
-  case 9:return '1–2 → +3'
-  case 11:return game.active()[0].x>=p.x+3?'+2 bonus':''
-  case 13:return p.stats.rolls===0?'+4 bonus':''
-  case 14:return '+'+p.turnMoves+' bonus'
-  case 15:return '5–6 → +3'
-  case 16:return 'Odd +2'
-  default:return ''
- }
+ if(wildRacers&&wildHints[p.character])return ""
+ const conditional={7:'Even +2',9:'1–2 → +3',15:'5–6 → +3',16:'Odd +2'}
+ if(conditional[p.character])return conditional[p.character]
+ const bonus=game.rollBonus(p)
+ return bonus||p.character===14?'+'+bonus+' bonus':''
 }
 function rollButton(inlineTimer=false){
  const sides=rollSides(me)
@@ -739,14 +733,13 @@ function highlightOrigin(x){
  const tile=$('track').querySelector('[data-x="'+game.space(x)+'"]')
  tile?.animate([{outline:'4px solid #ffbd18',outlineOffset:'-4px'},{outline:'4px solid transparent',outlineOffset:'-4px'}],900)
 }
+const slotCopy={
+ Honey:'1 tile behind you. −'+(simpleSlow?2:1)+' next turn.',
+ Bubble:'Block one slow or backward move.',Cleanse:'Clear Slowed.',
+ Grounded:'No pushes until your next turn.',Reroll:'Keep your roll or roll again once.'
+}
 function slotSummary(item,user){
- if(sideRoll){
-  if(item==='Honey')return simpleSlow?'1 tile behind you. −2 next turn.':'1 tile behind you. −1 next turn.'
-  if(item==='Bubble')return 'Block one slow or backward move.'
-  if(item==='Cleanse')return 'Clear Slowed.'
-  if(item==='Grounded')return 'No pushes until your next turn.'
-  if(item==='Reroll')return 'Keep your roll or roll again once.'
- }
+ if(sideRoll&&slotCopy[item])return slotCopy[item]
  return item==='Honey'?items.Honey:itemSummary(item,user,changeMarkup)
 }
 function renderItemSlot(user){

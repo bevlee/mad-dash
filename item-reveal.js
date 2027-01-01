@@ -5,12 +5,14 @@ function movementNumber(n){
  return `<i class="moveValue ${n<0?'backward':'forward'}">${signedMove(n)}</i>`
 }
 function changeText(p,n,result=modifier(p,n)){
+ if(ricochets(p)&&n<0)return signedMove(n)+' → '+signedMove(result)
  return result===n?signedMove(n):signedMove(n)+' × 2 → '+signedMove(result)
 }
 function doubleBadge(n){
  return `<button type="button" class="doubleBadge" data-base="${n}" aria-label="Double Trouble ×2. Show how ${signedMove(n)} becomes ${signedMove(2*n)}" aria-controls="effectHelp" aria-expanded="false"><i>${abilities[6]}</i>×2</button>`
 }
 function changeMarkup(p,n,result=modifier(p,n)){
+ if(ricochets(p)&&n<0)return signedMove(n)+' → '+movementNumber(result)
  if(result===n)return movementNumber(n)
  return '<span class="doubleMath">'+signedMove(n)+' '+doubleBadge(n)+' = '+movementNumber(result)+'</span>'
 }
@@ -52,13 +54,13 @@ function itemIcon(item){
  return `<i class="itemIcon" style="--itemTint:${color}" aria-hidden="true"><svg viewBox="0 0 48 48" stroke="#173331" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">${art}</svg></i>`
 }
 function revealItem(stage,chain){
- const {p,item,effect}=chain.at(-1)
+ const {p,item,effect,pouch}=chain.at(-1)
  const recent=chain.slice(-4,-1)
  stage.innerHTML=`<div class="itemFlash" style="--racer:${racers[p.id][1]}">
  <div class="flashRail"></div>
  <div class="flashBody">
  <div class="flashFace">${face(p)}</div>
- <div class="flashWords"><b>${p.name} · Item</b><strong>${item}</strong><span>${effect||itemSummary(item,p)}</span></div>
+ <div class="flashWords"><b>${p.name} · ${pouch?'Lucky Pouch':'Item'}</b><strong>${item}</strong><span>${effect||itemSummary(item,p)}</span></div>
  ${itemIcon(item)}
  </div>
  ${recent.length?`<div class="itemChain"><b>Chain ×${chain.length}</b>${recent.map(entry=>face(entry.p)+itemIcon(entry.item)+'<span>›</span>').join('')}${face(p)}${itemIcon(item)}</div>`:''}

@@ -913,3 +913,250 @@ for(const stacks of [1,2,3,4]){
  assert(!blocked.current.bubble&&!blocked.current.slowed)
  assert.deepEqual(blocked.puddles,[])
 }
+
+// The server and browser both opt into these rules at startup.
+{
+ require('./race').enableWildRacers()
+ const setup=(ids,board={})=>new Race(ids,()=>0,undefined,{enabled:true},board,false,true)
+ const flight=setup([1,18,2])
+ const [dog,bat,penguin]=flight.players
+ bat.x=2
+ flight.move(dog,7)
+ assert.equal(bat.x,3) // One long pass is still one pass.
+ flight.move(penguin,3)
+ assert.equal(bat.x,3)
+ flight.move(penguin,1)
+ assert.equal(bat.x,3) // Leaving a tie is not an overtake.
+ flight.move(dog,-6)
+ dog.bag.push('Boost')
+ flight.use(dog,0)
+ assert.equal(bat.x,6) // The second pass makes Bat land on Dog, triggering Good Boy.
+ assert.equal(dog.x,6)
+ const guard=setup([3,17,2])
+ guard.players[1].x=3
+ guard.move(guard.current,4)
+ assert.equal(guard.current.x,3)
+ guard.move(guard.players[2],6)
+ assert.equal(guard.players[2].x,5)
+ guard.advance()
+ guard.players[0].x=0
+ guard.move(guard.players[0],6)
+ assert.equal(guard.players[0].x,5)
+ guard.players[0].x=3
+ guard.move(guard.players[0],2)
+ assert.equal(guard.players[0].x,5) // Leaving a tie costs nothing.
+ const jump=setup([19,3,2],{2:-1,5:1})
+ jump.players[1].x=2
+ jump.players[2].x=5
+ jump.move(jump.current,2)
+ assert.equal(jump.current.x,4) // The backward tile leads to a plain tile, then Boost.
+ assert.equal(jump.current.stats.used,1)
+ {
+  const frames=[]
+  const r=new Race([19,2],()=>0,(_,f)=>frames.push(f),{enabled:false},{2:'box'})
+  const p=r.current
+  r.move(p,2) // Disabled boxes look and play like plain tiles.
+  assert.equal(p.x,5)
+  assert.equal(p.bag,undefined)
+  assert.deepEqual(r.itemPool,[])
+  assert.deepEqual(frames.filter(f=>f.pouch).map(f=>f.item),['Boost'])
+  r.move(p,1)
+  assert.equal(p.x,9)
+  assert.equal(p.stats.used,2)
+ }
+ {
+  const r=new Race([19,2],()=>0,undefined,{enabled:true,selected:['Feather']},{1:'box',2:'mud'})
+  const p=r.current
+  r.move(p,1)
+  r.move(p,1)
+  r.puddles.push(3)
+  r.move(p,1)
+  assert.equal(p.stats.used,0)
+  r.move(p,1)
+  assert.equal(p.x,5)
+  assert.deepEqual(p.bag,['Feather'])
+  r.move(p,-5)
+  assert.equal(p.stats.used,1)
+ }
+ {
+  const r=new Race([19,2],()=>0,undefined,{enabled:true,selected:['Bubble']},{})
+  r.draw(r.current)
+  r.use(r.current,0)
+  assert.equal(r.current.stats.used,1)
+  r.move(r.current,1)
+  assert.equal(r.current.stats.used,1) // No usable item in the pool.
+ }
+ const cat=setup([16,1],{2:'mud',4:-1})
+ cat.move(cat.current,2)
+ assert.equal(cat.current.x,2)
+ assert.equal(cat.current.slowed,2)
+ cat.move(cat.current,2)
+ assert.equal(cat.current.x,3) // Cat no longer skips hazards.
+ const scare=setup([2,16,3])
+ scare.players[1].x=4
+ scare.move(scare.current,4) // Passing through and landing alongside do not count.
+ assert.equal(scare.players[1].x,4)
+ scare.players[2].bag.push('Boost')
+ scare.use(scare.players[2],0)
+ assert.equal(scare.players[1].x,6)
+ scare.move(scare.current,1)
+ assert.equal(scare.players[1].x,8)
+ const chainCat=setup([2,16],{3:2,6:1})
+ chainCat.players[1].x=4
+ chainCat.play(3)
+ assert.deepEqual(chainCat.players.map(p=>p.x),[5,7])
+ const catFinish=setup([2,16])
+ catFinish.players[1].x=18
+ catFinish.players[0].x=15
+ catFinish.play(2)
+ assert.equal(catFinish.players[1].place,1)
+ const seal=setup([7,1],{2:2})
+ seal.move(seal.current,2)
+ assert.equal(seal.current.x,4) // No extra slide just for landing on +2.
+ const slide=setup([7,1,2])
+ slide.players[1].x=3
+ slide.players[2].x=2
+ slide.play(4)
+ assert.deepEqual(slide.players.map(p=>p.x),[6,3,1])
+ const response=setup([7,9],{6:2})
+ response.players[1].x=2
+ response.play(4)
+ assert.deepEqual(response.players.map(p=>p.x),[5,1]) // Slide to 6, tile to 8, then kick.
+ const finish=setup([7,9])
+ finish.current.x=14
+ finish.players[1].x=16
+ finish.play(3)
+ assert.equal(finish.players[0].place,1)
+ assert.equal(finish.players[1].stats.pushed,0)
+ // Record actual playback positions so identical final totals cannot hide wrong timing.
+ const ordered=(ids,positions,d,board={})=>{
+  const events=[]
+  const race=new Race(ids,()=>0,(_,frame)=>{
+   if(frame.kind==='skill')events.push([frame.id,...race.players.map(p=>p.x)])
+  },undefined,board,false,true)
+  race.players.forEach((p,i)=>p.x=positions[i])
+  race.play(d)
+  return events
+ }
+ assert.deepEqual(ordered([7,9,18],[0,2,3],4),[[7,4,2,3],[18,6,1,3],[9,6,1,4]])
+ assert.deepEqual(ordered([10,9,2],[0,2,3],4),[[10,4,2,3]])
+ assert.deepEqual(ordered([7,2,16],[0,3,5],4),[[7,4,3,5],[16,6,2,5]])
+ assert.deepEqual(ordered([12,5,2],[0,4,2],4),[[12,4,4,2],[5,4,2,2]])
+ // A single move can pass Bat twice via chained tiles. Both flights wait.
+ assert.deepEqual(ordered([3,18],[0,2],4,{4:-3,1:3}),[[18,4,2],[18,4,3]])
+ const stampede=setup([10,9])
+ stampede.players[1].x=2
+ stampede.play(4)
+ assert.deepEqual(stampede.players.map(p=>p.x),[5,3])
+ for(const protection of ['bubble','grounded']){
+  const blocked=setup([12,9])
+  blocked.players[1].x=4
+  blocked.players[1][protection]=true
+  blocked.play(4)
+  assert.deepEqual(blocked.players.map(p=>p.x),[4,4])
+ }
+ const hazard=setup([9,1],{4:-2})
+ hazard.players[1].x=5
+ hazard.play(4)
+ assert.deepEqual(hazard.players.map(p=>p.x),[2,5])
+ const kick=setup([9,1,2])
+ kick.players[1].x=6
+ kick.players[2].x=4
+ kick.play(kick.roll())
+ assert.deepEqual(kick.players.map(p=>p.x),[1,6,1])
+ const pack=setup([10,2,3,9])
+ pack.players[1].x=1
+ pack.players[2].x=1
+ pack.players[3].x=3
+ pack.players[3].grounded=true
+ pack.play(4)
+ assert.deepEqual(pack.players.map(p=>p.x),[6,2,2,3])
+ const friends=setup([2,1])
+ friends.players[1].x=3
+ friends.play(3)
+ assert.deepEqual(friends.players.map(p=>p.x),[5,5])
+ const splash=setup([8,13,20],{4:'mud'})
+ splash.puddles.push(4)
+ splash.current.bubble=true
+ splash.play(4)
+ assert.deepEqual(splash.players.map(p=>p.x),[7,1,0])
+ assert.equal(splash.players[0].slowed,0)
+ assert(splash.players[0].bubble)
+ assert.deepEqual(splash.puddles,[])
+ const bounce=setup([21,2],{2:-3})
+ bounce.move(bounce.current,2)
+ assert.equal(bounce.current.x,5)
+ bounce.current.bag.push('Backstep')
+ bounce.use(bounce.current,0)
+ assert.equal(bounce.current.x,6)
+ const snakeBounce=setup([21,2],{10:{to:4}})
+ snakeBounce.move(snakeBounce.current,10)
+ assert.equal(snakeBounce.current.x,16)
+ const turtle=setup([14,21])
+ assert.equal(turtle.roll(),1)
+ turtle.current.turnMoves=2
+ assert.equal(turtle.roll(),3)
+ const armor=setup([12,21])
+ armor.players[1].x=4
+ armor.play(4)
+ assert.deepEqual(armor.players.map(p=>p.x),[4,6])
+ // A turn starts with one drop, including the opening turn.
+ const trail=setup([20,2])
+ assert.deepEqual(trail.puddles,[1])
+ trail.play(4)
+ assert.deepEqual(trail.puddles,[1])
+ trail.play(4)
+ assert.deepEqual(trail.puddles,[1,2])
+ assert.deepEqual(trail.beeHoney,{1:20,2:20})
+ const collect=setup([20,2])
+ collect.play(1)
+ assert.equal(collect.players[0].x,3)
+ assert.equal(collect.players[0].slowed,0)
+ assert.deepEqual(collect.beeHoney,{})
+ for(const chance of [0,.49999,.5,.99999]){
+  const results=[]
+  const r=new Race([20,2],()=>0,(_,f)=>{if(f.kind==='gamble')results.push(f.fly)},undefined,{},false,true)
+  r.play(4)
+  r.random=()=>chance
+  r.move(r.current,1)
+  assert.deepEqual(results,[chance<.5])
+  assert.equal(r.current.slowed,chance<.5?0:2)
+  assert.equal(r.players[0].x,chance<.5?6:4)
+  assert.deepEqual(r.puddles,[])
+  assert.deepEqual(r.beeHoney,{})
+ }
+ const immune=setup([20,8])
+ immune.play(4)
+ immune.random=()=>{throw Error('Piglet should not flip a coin')}
+ immune.move(immune.current,1)
+ assert.deepEqual(immune.players.map(p=>p.x),[4,4])
+ const mud=setup([20,2],{1:'mud'})
+ mud.play(4)
+ mud.move(mud.current,1)
+ assert.equal(mud.current.slowed,2)
+ assert.equal(mud.players[0].x,6)
+ const shield=setup([20,2])
+ shield.play(4)
+ shield.random=()=>.5
+ shield.current.bubble=true
+ shield.move(shield.current,1)
+ assert(!shield.current.slowed&&!shield.current.bubble)
+ const normal=setup([20,2])
+ normal.play(4)
+ normal.dropHoney(normal.players[0])
+ normal.move(normal.current,3)
+ assert.equal(normal.current.slowed,2)
+ assert.equal(normal.players[0].x,4)
+ const full=setup([2,20])
+ full.puddles=Array.from({length:18},(_,i)=>i+1)
+ full.advance()
+ assert.equal(full.beeDrop,undefined)
+ assert.equal(full.puddles.length,18)
+ for(const id of [1,7,8,9,13,16]){
+  const r=setup([id,1])
+  for(let i=1;i<=6;i++){
+   r.random=()=>(i-.5)/6
+   assert.equal(r.roll(),i)
+  }
+ }
+}

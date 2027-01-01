@@ -2,12 +2,14 @@ const {createServer}=require('node:http')
 const {readFileSync}=require('node:fs')
 const {randomInt,randomBytes}=require('node:crypto')
 const {WebSocketServer}=require('ws')
-const {Race,enableTileNumbers,playableIds,removeGroupMoves,positionalItem,modifier,flippedRoll,racers,maxPlayers,cleanBoard,itemRules,Playback,stepDuration,escapeName}=require('./race')
+const {Race,enableWildRacers,enableTileNumbers,playableIds,removeGroupMoves,positionalItem,modifier,flippedRoll,racers,maxPlayers,cleanBoard,itemRules,Playback,stepDuration,escapeName}=require('./race')
 const {limits,identity,active,elect,presence,markAway,markHere}=require('./room-life')
 const {Series,ROUNDS}=require('./series')
 const lanHost=require('node:os').hostname().split('.')[0]+'.local'
 const environment=process.env.GAME_ENV||'production'
 const {client,enabled,effective,featureEnabled}=require('./protocol')
+const wildRacers=featureEnabled('wild-racers',environment)
+if(wildRacers)enableWildRacers()
 if(featureEnabled('remove-group-moves',environment))removeGroupMoves()
 if(featureEnabled('one-based-tiles',environment))enableTileNumbers()
 const playable=playableIds(featureEnabled)
@@ -139,7 +141,10 @@ function changed(r){
 }
 function updateControl(r,m){
  if(!r.game||r.busy||r.game.over||r.game.current.id!==m.id)return
- r.deadline=performance.now()+(botTurn(r)?1000:10000)
+ publishTurn(r,10000)
+}
+function publishTurn(r,remaining){
+ r.deadline=performance.now()+(botTurn(r)?1000:remaining)
  schedule(r)
  broadcast(r,{type:'turn',seq:r.seq,game:r.game,choice:r.choice,...timing(r)})
 }
@@ -186,8 +191,10 @@ function begin(r){
   r.series=new Series(roster.map(p=>p.id),r.limit)
  }else r.order.push(r.order.shift())
  r.game=new Race(r.order,Math.random,(msg,info={})=>{
+  if(info.pouch&&info.item==='Power up'&&r.choice!==null&&r.game.current.id===info.id&&r.game.current.power===3)r.choice++
   r.frames.push({msg,actor:r.game.current.id,puddles:[...r.game.puddles],players:structuredClone(r.game.standings()),...info})
  },roomItems(r),r.board,r.format==='laps',r.simpleSlow)
+ if(r.game.pouchPool)r.game.pouchPool=effective({enabled:true,selected:r.game.pouchPool},r.members,allowed).selected
  publishPicks(r)
  r.frames=[];r.itemBatch=null;r.playback=new Playback();r.choice=null;r.busy=false;r.seq++
  r.roundId=r.seq;r.nextRoundAt=0
@@ -267,9 +274,7 @@ function settle(r){
   return
  }
  if(g.current.place){g.advance();r.choice=null;r.remaining=10000}
- r.deadline=performance.now()+(botTurn(r)?1000:r.remaining)
- schedule(r)
- broadcast(r,{type:'turn',seq:r.seq,game:g,choice:r.choice,...timing(r)})
+ publishTurn(r,r.remaining)
 }
 function leave(ws,explicit){
  const {room:r,member:m}=ws
@@ -321,11 +326,11 @@ function enter(ws,a){
  const name=escapeName(a.name)
  if(a.type!=='resume'&&(!name||Array.from(a.name.trim()).length>24||!playable.includes(a.character)))return error(ws,(characterGrid?'Enter your nickname and choose a character.':'Enter your nickname and choose a racer.'))
  let r=rooms.get(a.code)
- if((a.simpleSlow===true)!==(r?.simpleSlow??simpleSlow))return error(ws,'Refresh Mad Dash to use the same race rules as this room.')
+ if((a.wildRacers===true)!==(r?.wildRacers??wildRacers)||(a.simpleSlow===true)!==(r?.simpleSlow??simpleSlow))return error(ws,'Refresh Mad Dash to use the same race rules as this room.')
  if(a.type==='create'){
   if(rooms.size>=500)return error(ws,'Room limit reached. Try again later.')
   const format=singleOnly?'single':['laps','gauntlet'].includes(a.format)?a.format:a.laps===true?'laps':'single'
-  r={code:newCode(),members:[],seq:0,format,simpleSlow,
+  r={code:newCode(),members:[],seq:0,format,wildRacers,simpleSlow,
    get limit(){return this.format==='gauntlet'?ROUNDS:1},board:cleanBoard(a.board,format==='laps'),items:itemRules(a.items)}
   rooms.set(r.code,r)
  }
@@ -348,7 +353,7 @@ function enter(ws,a){
   }
  }
  const features=client.features.filter(name=>Array.isArray(a.features)&&a.features.includes(name))
- if(r.game&&r.game.itemPool.some(name=>client.features.includes(name)&&!features.includes(name)))return error(ws,'Update Mad Dash to rejoin this race.')
+ if(r.game&&(r.game.pouchPool??r.game.itemPool).some(name=>client.features.includes(name)&&!features.includes(name)))return error(ws,'Update Mad Dash to rejoin this race.')
  m.features=features
  m.characterGrid=a.characterGrid===true
  if(m.ws)m.ws.close(4001,'Seat opened elsewhere')
@@ -372,6 +377,34 @@ function enter(ws,a){
   send(ws,state(r))
  }
  changed(r)
+}
+function hostAction(ws,r,a){
+ if(a.type==='settings'){
+  if(!singleOnly){
+   if(['single','gauntlet','laps'].includes(a.format))r.format=a.format
+   else if(typeof a.laps==='boolean')r.format=a.laps?'laps':'single'
+  }
+  r.board=cleanBoard(a.board===undefined?r.board:a.board,r.format==='laps')
+  if(a.items!==undefined)r.items=itemRules(a.items)
+ }else if(a.type==='addBot'){
+  const id=freeSeat(r)
+  if(id===undefined)return error(ws,'This room is full.')
+  const name=seatIds.map(n=>'Bot '+(n+1)).find(name=>!r.members.some(m=>m.name===name))
+  const free=playable.filter(i=>!r.members.some(m=>m.character===i))
+  r.members.push({id,name,character:free[randomInt(free.length)],bot:true})
+ }else if(a.type==='botCharacter'&&supportsBotSelection(r)){
+  const bot=r.members.find(q=>q.bot&&q.id===a.id)
+  if(!bot||!playable.includes(a.character))return error(ws,'Choose an available character.')
+  if(taken(ws,r,a.character,bot))return
+  bot.character=a.character
+ }else if(a.type==='removeBot'){
+  r.members=r.members.filter(q=>!q.bot||q.id!==a.id)
+ }else if(a.type==='start'){
+  // Keep reserved seats if someone briefly drops just as the host starts.
+  if(r.members.length<2)return error(ws,'Wait for another player.')
+  return begin(r)
+ }else return
+ lobby(r)
 }
 function handle(ws,a){
  if(closing||!a||typeof a.type!=='string')return
@@ -417,39 +450,7 @@ function handle(ws,a){
   changed(r)
   return
  }
- if(!r.game){
-  if(r.host!==m.id)return
-  if(a.type==='settings'){
-   if(!singleOnly){
-    if(['single','gauntlet','laps'].includes(a.format))r.format=a.format
-    else if(typeof a.laps==='boolean')r.format=a.laps?'laps':'single'
-   }
-   r.board=cleanBoard(a.board===undefined?r.board:a.board,r.format==='laps')
-   if(a.items!==undefined)r.items=itemRules(a.items)
-   lobby(r)
-  }else if(a.type==='addBot'){
-   const id=freeSeat(r)
-   if(id===undefined)return error(ws,'This room is full.')
-   const name=seatIds.map(n=>'Bot '+(n+1)).find(name=>!r.members.some(m=>m.name===name))
-   const free=playable.filter(i=>!r.members.some(m=>m.character===i))
-   r.members.push({id,name,character:free[randomInt(free.length)],bot:true})
-   lobby(r)
-  }else if(a.type==='botCharacter'&&supportsBotSelection(r)){
-   const bot=r.members.find(q=>q.bot&&q.id===a.id)
-   if(!bot||!playable.includes(a.character))return error(ws,'Choose an available character.')
-   if(taken(ws,r,a.character,bot))return
-   bot.character=a.character
-   lobby(r)
-  }else if(a.type==='removeBot'){
-   r.members=r.members.filter(q=>!q.bot||q.id!==a.id)
-   lobby(r)
-  }else if(a.type==='start'){
-   // Keep reserved seats if someone briefly drops just as the host starts.
-   if(r.members.length<2)return error(ws,'Wait for another player.')
-   begin(r)
-  }
-  return
- }
+ if(!r.game)return r.host===m.id?hostAction(ws,r,a):undefined
  if(r.deadline&&performance.now()>=r.deadline)advanceDue(r)
  if(a.roundId!==r.roundId)return
  // A burst of item reveals advances seq without advancing the underlying move.

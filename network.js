@@ -192,75 +192,17 @@ function changeBots(delta){
  updateOptions()
 }
 const singleOnly=featureEnabled('single-race-only')
+const raceMenu=!singleOnly&&featureEnabled('race-mode-menu')
+const raceHelp=raceMenu&&featureEnabled('race-mode-help')
 let selectedFormat='single'
-const formatLabels={single:'Single Race',gauntlet:'Gauntlet · 3 races',laps:'Laps · 2 laps'}
 function modePicker(format){
  if(singleOnly)return ''
- if(featureEnabled('race-mode-menu')){
-  const choices=Object.entries(formatLabels).map(([key,label])=>
-   `<button type=button value="${key}" aria-pressed="${format===key}" onclick="chooseFormat(this)"><span>${label}</span></button>`).join('')
-  const help=featureEnabled('race-mode-help')?helpButton('Explain race modes','explainRaceModes'):''
-  const title=`<div class=formatLabel><span id=formatTitle>Race mode</span>${help}</div>`
-  if(featureEnabled('touch-race-mode')&&matchMedia('(pointer: coarse)').matches){
-   return `<div class="raceFormat touchFormat">${title}
-    <select aria-labelledby=formatTitle onchange="setRaceFormat(this.value);tapFeedback()">
-    ${Object.entries(formatLabels).map(([key,label])=>`<option value="${key}" ${key===format?'selected':''}>${label}</option>`).join('')}
-    </select></div>`
-  }
-  return `<div class=raceFormat>${title}
-   <details class=formatMenu onkeydown="formatKeys(event,this)" ontoggle="positionFormats(this)">
-    <summary aria-labelledby="formatTitle formatValue"><span id=formatValue>${formatLabels[format]}</span></summary>
-    <div class=formatChoices role=group aria-labelledby=formatTitle>${choices}</div>
-   </details></div>`
- }
- return `<label class=raceFormat>Race mode <select onchange="setRaceFormat(this.value)">${Object.entries(formatLabels).map(([key,label])=>`<option value=${key} ${format===key?'selected':''}>${label}</option>`).join('')}</select></label>`
-}
-function positionFormats(menu){
- if(!menu.open)return
- const bounds=menu.closest('dialog').getBoundingClientRect()
- const field=menu.getBoundingClientRect()
- const footer=menu.closest('dialog').querySelector('.launchBar')?.getBoundingClientRect()
- const below=(footer?.top??bounds.bottom)-field.bottom
- const above=field.top-bounds.top
- menu.classList.toggle('openAbove',below<menu.querySelector('.formatChoices').offsetHeight+10&&above>below)
-}
-function chooseFormat(button){
- const menu=button.closest('details')
- const format=button.value
- const changed=format!==(online?.format??selectedFormat)
- if(changed){
-  setRaceFormat(format)
-  if(!online){
-   for(const option of menu.querySelectorAll('button'))option.setAttribute('aria-pressed',String(option.value===selectedFormat))
-   $('formatValue').textContent=formatLabels[selectedFormat]
-  }
- }
- menu.open=false
- menu.querySelector('summary').focus({preventScroll:true})
- if(changed)tapFeedback()
-}
-function formatKeys(event,menu){
- if(event.key==='Escape'&&menu.open){
-  event.preventDefault()
-  menu.open=false
-  menu.querySelector('summary').focus()
- }else if(['ArrowDown','ArrowUp','Home','End'].includes(event.key)){
-  event.preventDefault()
-  menu.open=true
-  const buttons=[...menu.querySelectorAll('button')]
-  const index=buttons.indexOf(event.target)
-  const next=event.key==='Home'?0:event.key==='End'?buttons.length-1:index<0?buttons.findIndex(b=>b.getAttribute('aria-pressed')==='true'):
-   (index+(event.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length
-  buttons[next].focus()
- }
-}
-if(featureEnabled('race-mode-menu')){
- function dismissFormat(event){
-  const menu=document.querySelector('dialog[open] .formatMenu[open]')
-  if(menu&&!menu.contains(event.target))menu.open=false
- }
- document.addEventListener('pointerdown',dismissFormat,true)
- document.addEventListener('focusin',dismissFormat)
+ const help=raceHelp?helpButton('Explain race modes','explainRaceModes'):''
+ const options=Object.entries(formatLabels).map(([key,label])=>
+  `<option value="${key}" ${key===format?'selected':''}>${label}</option>`).join('')
+ return `<div class="raceFormat${raceMenu?' touchFormat':''}">
+  <span class=formatLabel><label for=raceMode>Race mode</label>${help}</span>
+  <select id=raceMode onchange="setRaceFormat(this.value)${raceMenu?';tapFeedback()':''}">${options}</select></div>`
 }
 function setRaceFormat(format){
  if(singleOnly)return
@@ -355,7 +297,7 @@ function openGameSettings(){
  const panel=$('itemSettings'),rules=online?.items??createItems
  const ladder=`<svg viewBox="0 0 40 40" aria-hidden="true"><g transform="translate(10 34) rotate(-54)" stroke-linecap="round">${linkArt(true,34,6)}</g></svg>`
  const choice=(name,icon,copy)=>`<label ${name==='Custom'?'id=customChoice':''}>
-  <span class=trackSymbol aria-hidden=true>${icon}</span><span><b>${name}</b><small>${copy}</small></span>
+  ${clearTrackLabels?'':`<span class=trackSymbol aria-hidden=true>${icon}</span>`}<span><b>${name}</b><small>${copy}</small></span>
   <input type=radio name=trackChoice value="${name}"></label>`
  panel.innerHTML=`<div class="gameSettingsHead bar">
  <button class=plain id=backSettings aria-label="Back to Game settings" hidden>‹</button>
@@ -473,7 +415,7 @@ function refreshPicks(reset=false){
  if(online||!$('modal').open||!$('code'))return
  if(reset){markTaken([]);$('launch').disabled=false;$('problem').textContent=''}
  const code=$('code').value
- if(modeId!==2||!/^[BCDFGHJKLMNPQRSTVWXYZ]{4}$/.test(code)||stored('seat-'+code))return
+ if(modeId!==2||!roomCodePattern.test(code)||stored('seat-'+code))return
  const socket=pickSocket=new WebSocket(socketOrigin+'/picks/'+code)
  socket.onmessage=e=>{
   if(pickSocket!==socket||online)return
@@ -514,24 +456,9 @@ function mode(id){
  $('launch').textContent=['Start race','Create room','Join room'][id]+actionArrow
  $('problem').textContent=''
 }
-function stored(key){
- for(const storage of ['localStorage','sessionStorage']){
-  try{const value=window[storage].getItem(key);if(value)return value}catch{}
- }
-}
-function remember(key,value){
- for(const storage of ['localStorage','sessionStorage']){
-  try{if(value)window[storage].setItem(key,value);else window[storage].removeItem(key)}catch{}
- }
-}
-function forgetRoom(code){
- remember('seat-'+code,null)
- if(stored('lastRoom')===code)remember('lastRoom',null)
- try{sessionStorage.removeItem(code)}catch{}
-}
 function configurePicker(){
- const lastRoom=stored('lastRoom')
- if(!inviteCode()&&/^[BCDFGHJKLMNPQRSTVWXYZ]{4}$/.test(lastRoom)&&stored('seat-'+lastRoom)){
+ const invite=inviteCode(),lastRoom=stored('lastRoom')
+ if(!invite&&roomCodePattern.test(lastRoom)&&stored('seat-'+lastRoom)){
   const href=`/r/${lastRoom}${debugQuery}`
   if(featureEnabled('rejoin-button')){
    $('modes').insertAdjacentHTML('beforebegin',`<a class="rejoinGame" href="${href}">Rejoin game <span>${lastRoom}</span></a>`)
@@ -541,37 +468,34 @@ function configurePicker(){
  }
  $('modes').innerHTML=location.protocol==='file:'?'<a href="http://localhost:4173/">Open multiplayer</a>':['Solo','Create room','Join room'].map((label,i)=>`<button onclick="mode(${i})">${label}</button>`).join('')
  $('nick').value=nickname
- $('code').value=inviteCode()||''
+ $('code').value=invite||''
  $('code').oninput=e=>{
   const raw=e.target.value.toUpperCase()
   e.target.value=raw.match(/\/R\/([A-Z]{4})/)?.[1]||raw.replace(/[^A-Z]/g,'').slice(0,4)
   refreshPicks(true)
  }
  for(const input of [$('nick'),$('code')])input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('launch').click()}
- mode(inviteCode()?2:0)
+ mode(invite?2:0)
  choose(lockOccupied&&modeId===0&&soloCharacters.includes(who)?picked:who)
  $('launch').onclick=()=>{
   const name=$('nick').value.trim(),code=$('code').value
-  if(modeId&&!name){$('problem').textContent='Enter a nickname.';$('nick').focus();return}
-  if(Array.from(name).length>24){$('problem').textContent='Choose a name up to 24 characters.';return}
-  if(modeId===2&&!/^[BCDFGHJKLMNPQRSTVWXYZ]{4}$/.test(code)){
-   $('problem').textContent='Enter four consonants, like BCDF.';$('code').focus();return
+  const entry=roomEntry(modeId,{name,character:picked},
+   {format:selectedFormat,board:selectedBoard,items:createItems},code,modeId===2?stored('seat-'+code):undefined)
+  if(entry.type==='invalid'){
+   $('problem').textContent=entry.message
+   $(entry.field).focus()
+   return
   }
   nickname=name
   try{localStorage.setItem('nickname',name)}catch{}
   who=picked
-  if(!modeId){
-   if(inviteCode())history.replaceState(null,'','/'+debugQuery)
-   start()
-   if(!stored('quickTourSeen')){
-    rules(true)
-    remember('quickTourSeen','yes')
-   }
-   return
+  if(entry.type!=='solo')return connect(entry)
+  if(inviteCode())history.replaceState(null,'','/'+debugQuery)
+  start()
+  if(!stored('quickTourSeen')){
+   rules(true)
+   remember('quickTourSeen','yes')
   }
-  const token=modeId===2&&stored('seat-'+code)
-  if(token)return connect({type:'resume',code,token})
-  connect({type:modeId===1?'create':'join',code,name,character:who,format:modeId===1?selectedFormat:undefined,board:modeId===1?selectedBoard:undefined,items:modeId===1?createItems:undefined})
  }
 }
 function openInvite(){
@@ -602,17 +526,20 @@ setInterval(()=>{
  if(performance.now()-online.lastSeen>15000)return reconnect()
  sampleClock()
 },5000)
+function canResume(){
+ return online?.token&&online.canResume
+}
 function reconnect(){
- if(!online?.token||online.finished||online.handoff)return
+ if(!canResume())return
  const room=online
  clearTimeout(room.retry)
- room.connected=false
+ room.connection='retrying'
  $('connection').textContent='Reconnecting…'
  room.socket.close()
  connect({type:'resume',code:room.code,token:room.token})
 }
 function wake(){
- if(!online?.token||online.finished||online.handoff||document.hidden)return
+ if(document.hidden||!canResume())return
  if(!online.connected||online.socket.readyState!==1||performance.now()-online.lastSeen>10000)return reconnect()
  online.samples=[]
  sampleClock();transmit({type:'sync'})
@@ -655,14 +582,20 @@ async function copyRoomCode(){
   $('copyCode').classList.remove('copied')
  },1800)
 }
+function closeRoomEditors(){
+ $('levelEditor').close()
+ $('itemSettings').close()
+ $('profile').close()
+}
+function disconnect(room){
+ online=null
+ clearTimeout(room.retry)
+ stopOutageNotice(room)
+ room.socket.close()
+}
 function backToStart(){
- if(online){
-  stopOutageNotice(online)
-  clearTimeout(online.retry)
-  online.socket.close()
-  online=null
- }
- $('guide').close();$('levelEditor').close();$('itemSettings').close();$('profile').close()
+ if(online)disconnect(online)
+ $('guide').close();closeRoomEditors()
  $('roundStatus').hidden=true
  history.replaceState(null,'','/'+debugQuery)
  $('connection').textContent=''
@@ -680,7 +613,7 @@ function watchOutage(room){
  if(room.outage)return
  room.disconnectedAt=performance.now()
  room.outage=setTimeout(()=>{
-  if(online!==room||room.connected||room.handoff||series.complete)return
+  if(online!==room||room.connected||!room.canResume||series.complete)return
   showOutage()
   room.outage=setTimeout(()=>{
    if(online===room&&$('offline').open)showOutage()
@@ -705,9 +638,7 @@ function confirmLeave(fromSettings=false){
   if(!room||room.finished)return backToStart()
   transmit({type:'leave'})
   forgetRoom(room.code)
-  clearTimeout(room.retry)
-  room.socket.close()
-  online=null
+  disconnect(room)
   location.replace('/'+debugQuery)
  }
  prompt.showModal()
@@ -715,7 +646,7 @@ function confirmLeave(fromSettings=false){
 function connect(request){
  stopPicks()
  const socket=new WebSocket(socketOrigin+'/'+debugQuery)
- const room=online??={busy:true,requestId:0,attempt:0}
+ const room=online??=new RoomSession()
  if(request.type==='resume')Object.assign(room,{token:request.token,code:request.code})
  room.socket=socket
  if($('launch')){
@@ -725,7 +656,7 @@ function connect(request){
  const timeout=setTimeout(()=>{if(!room.connected)socket.close()},7000)
  socket.onopen=async()=>{
   const build=bundledIOS?await iosBuild:undefined
-  if(online?.socket===socket)transmit({...request,...clientProtocol,characterGrid,simpleSlow,key:stored('playerKey'),iosBuild:build})
+  if(online?.socket===socket)transmit({...request,...clientProtocol,characterGrid,simpleSlow,wildRacers,key:stored('playerKey'),iosBuild:build})
  }
  function closed(unavailable){
   stopOutageNotice(room)
@@ -735,14 +666,14 @@ function connect(request){
   if(room.code)forgetRoom(room.code)
   $('connection').textContent=''
   if(room.roundId!==undefined&&series.complete){
-   room.connected=false;room.finished=true
+   room.connection='closed'
    updateRematch()
    return
   }
   online=null
   started=false
   $('roundStatus').hidden=true
-  clearResults();clearItems();$('levelEditor').close();$('itemSettings').close();$('profile').close()
+  clearResults();clearItems();closeRoomEditors()
   $('confetti').replaceChildren()
   popup(`<div class=brand><i></i>Mad Dash</div>
    <h2>${unavailable?'Server unavailable':'This room has closed'}</h2>
@@ -753,13 +684,11 @@ function connect(request){
  }
  function fail(message,expired=false){
   showRoomTools()
-  stopOutageNotice(room)
-  online=null
-  socket.close()
+  disconnect(room)
   if(expired)forgetRoom(request.code)
   if(!$('launch')){
    $('roundStatus').hidden=true
-   started=false;clearResults();$('levelEditor').close();$('itemSettings').close();$('profile').close()
+   started=false;clearResults();closeRoomEditors()
    popup('<h2>Room closed</h2><p id=failedRoom></p><a href="/">Back to start</a>')
    $('failedRoom').textContent=message
    $('modal').oncancel=e=>e.preventDefault()
@@ -778,15 +707,15 @@ function connect(request){
   if(e.code===4004){forgetRoom(room.code);return fail('You were removed from the lobby.')}
   if(e.code===4003){
    started=false;clearTimeout(scoreTimer)
-   room.connected=false;room.handoff=true
-   $('guide').close();$('levelEditor').close();$('itemSettings').close();$('profile').close()
+   room.connection='handoff'
+   $('guide').close();closeRoomEditors()
    popup('<h2>A bot took over</h2><p>Rejoin anytime to take back control.</p><button class=primary id=reclaim>Rejoin race</button><button class=plain onclick="confirmLeave()">Leave</button>')
    $('modal').className='lobby'
-   $('reclaim').onclick=()=>{room.handoff=false;reconnect()}
+   $('reclaim').onclick=()=>{room.connection='retrying';reconnect()}
    return
   }
   if(!room.token)return navigator.onLine?closed(true):fail('You’re offline. Check your connection and try again.')
-  room.connected=false
+  room.connection='retrying'
   $('connection').textContent='Reconnecting…'
   if($('lobbyStatus'))$('lobbyStatus').textContent='Reconnecting…'
   if($('startRoom'))$('startRoom').disabled=true
@@ -828,7 +757,7 @@ function connect(request){
   case 'seat':
    stopOutageNotice(room)
    clearTimeout(timeout)
-   Object.assign(room,data,{connected:true,requestId:data.lastRequest,attempt:0,samples:[],offset:undefined})
+   Object.assign(room,data,{connection:'connected',requestId:data.lastRequest,attempt:0,samples:[],offset:undefined})
    sampleClock()
    remember('playerKey',room.key)
    remember('seat-'+room.code,room.token)
@@ -852,10 +781,10 @@ function connect(request){
    showItemRejection(data.reason==='moved')
    break
   case 'turn':
-   if(data.seq===room.seq){
+   if(data.seq===room.seq&&room.unlock(data.deadline)){
     frame=null;events=[]
     setOnlineGame(data)
-    unlockTurn(data)
+    showTurn()
    }
    break
   }
@@ -936,12 +865,13 @@ function lobbyPreview(board,rules,format,previous){
 }
 function showLobby({members,host,format,items:rules,board,seq,characterGrid:supported}){
  online.characterGrid=characterGrid&&supported===true
- if(online.roundId!==undefined)$('guide').close()
  if(online.roundId!==undefined){
+  $('guide').close()
   clearResults();clearItems();$('profile').close()
  }
  started=false
- Object.assign(online,{members,host,items:rules,board,format,roundId:undefined,seq,nextRoundAt:0})
+ online.lobby()
+ Object.assign(online,{members,host,items:rules,board,format,seq,nextRoundAt:0})
  if($('profile').open&&$('repick'))refreshRepick()
  $('roundStatus').hidden=true
  const mine=host===online.id,enough=members.length>=2
@@ -981,9 +911,7 @@ function showLobby({members,host,format,items:rules,board,seq,characterGrid:supp
    <div class=seats>${guests.map(m=>`<div>${face(m)}<b>${m.name}<small>${racers[m.character][0]}</small></b>${seatAction(m)}</div>`).join('')}</div>
   </details>`:''}
   ${!online.characterGrid&&members.length<maxPlayers?'<button id=addRoomBot>+ Add bot</button>':''}
-  ${settingsPopup?gameSettingsButton(true):`<details class=options id=options><summary>Game settings</summary>
-   ${modePicker(format)}<div id=lobbyBoard></div><div id=lobbyRules></div>
-  </details>`}</div>`:''}
+  ${gameSettings(true)}</div>`:''}
  </div>
  <section class=roomPreview aria-label="Race preview">
   <div class="roomViews${settingsPopup?' trackViews':''}">
@@ -1035,13 +963,14 @@ function setOnlineGame(s){
 function receiveState(s){
  const joining=!started||online.seq===undefined
  const first=s.roundId!==online.roundId||s.rounds.length!==series.rounds.length
- if(first){resetRollDetails();lastTurn=null;$('profile').close();$('guide').close()}
+ if(first){resetRollDetails();lastTurn=null;lastDrop=null;$('profile').close();$('guide').close()}
  if(first||$('modal').classList.contains('lobby')||$('launch')){
   $('levelEditor').close();$('itemSettings').close();clearItems();clearResults();closeDialog();$('modal').replaceChildren()
   $('confetti').replaceChildren();demo=false;scoreDemo=false
  }
  online.offset??=s.serverTime-performance.now()
- Object.assign(online,{roundId:s.roundId,host:s.host,members:s.members,seq:s.seq,busy:s.busy,nextRoundAt:s.nextRoundAt})
+ online.sync(s)
+ Object.assign(online,{host:s.host,members:s.members,seq:s.seq,nextRoundAt:s.nextRoundAt})
  updateRoundStatus()
  setOnlineGame(s)
  series=new Series(game.players.map(p=>p.id),s.limit)
@@ -1056,7 +985,8 @@ function receiveState(s){
   // Seek only animations created by this step. The server sends the next
   // position even if this tab can't finish rendering the current one.
   const previous=new Set(document.getAnimations())
-  nextFrame()
+  frame=events.shift()
+  renderFrame()
   const elapsed=Math.max(0,serverTime()-step.startsAt)
   for(const animation of document.getAnimations()){
    if(!previous.has(animation))animation.currentTime=elapsed
@@ -1071,18 +1001,10 @@ function receiveState(s){
   draw();showWinner(game.standings()[0])
   clearTimeout(scoreTimer)
   scoreTimer=setTimeout(showTally,3000)
- }else unlockTurn(s)
-}
-function unlockTurn(s){
- clearItems()
- online.busy=false;online.deadline=s.deadline
- left=(s.deadline-serverTime())/1000
- announce(choice===null?'':resultHTML(me.id,choice,false))
- draw()
+ }else showTurn()
 }
 function onlineRoll(flip,steady,retry=false){
- if(!online.connected||online.busy||game.current!==me)return
- online.busy=true
+ if(game.current!==me||!online.beginRoll())return
  transmit({type:'roll',flip,steady,retry})
  draw()
 }

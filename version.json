@@ -7,10 +7,10 @@
   "development": {
     "version": "1.1.0-dev",
     "rules": "Honey & Slow",
-    "fingerprint": "60407dd71f3aa8105da8804d82055f7b5433b6748065b3c917d92c5cdac7a3ee"
+    "fingerprint": "f27a0569b9da2254bb4536035f06f068dea928c3d973ad165cdb4d3d1d6e1fcf"
   },
   "ios": {
     "version": "1.1.0",
-    "build": 5
+    "build": 7
   }
 }

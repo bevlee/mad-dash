@@ -4,7 +4,7 @@
   "scripts": {
     "versions": "node scripts/versions.cjs",
     "start": "node build.js && GAME_ENV=${GAME_ENV:-development} node server.js",
-    "test": "node flags.test.js && node release-notes.test.js && node --check network.js && node test.js && node rooms.test.js",
+    "test": "node room-entry.test.js && node client-state.test.js && node flags.test.js && node release-notes.test.js && node --check network.js && node test.js && node rooms.test.js",
     "build": "node build.js",
     "ios:sync": "npm run sync --prefix mobile",
     "ios:build": "npm run ios:sync && bash scripts/ios.sh build",
@@ -21,12 +21,19 @@
     "notes:history": "node release-notes.js history",
     "notes:prepare": "node release-notes.js prepare",
     "notes:tag": "node release-notes.js tag",
-    "notes:check": "node release-notes.js check"
+    "notes:check": "node release-notes.js check",
+    "lint": "tsc && oxlint *.js *.ts scripts/*.cjs",
+    "pretest": "npm run lint"
   },
   "dependencies": {
     "@fontsource-variable/rubik": "^6.0.0",
     "@fontsource/archivo-black": "^5.3.1",
     "@fontsource/lilita-one": "^5.3.1",
     "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "oxlint": "1.100.0",
+    "typescript": "5.9.3"
   }
 }

@@ -1,3 +1,4 @@
+// @ts-check
 // A successful socket connection alone cannot detect incompatible race snapshots.
 const fs=require('node:fs')
 const {execFileSync}=require('node:child_process')

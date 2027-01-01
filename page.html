@@ -89,6 +89,7 @@
 /* ENGINE */
 /* SERIES */
 </script><script>
+if(featureEnabled('wild-racers'))enableWildRacers()
 if(featureEnabled('remove-group-moves'))removeGroupMoves()
 const $=id=>document.getElementById(id)
 if(featureEnabled('one-based-tiles'))enableTileNumbers()
@@ -167,14 +168,21 @@ if(alignedGuide)document.documentElement.classList.add('alignedGuide')
 function helpButton(label,action){
  return `<button class="plain helpButton" aria-label="${label}" title="${label}" aria-haspopup="dialog" onclick="${action}()"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4.5 2.6Q12 12.4 12 14M12 17h.01"/></svg></button>`
 }
-const settingsPopup=featureEnabled('game-settings-popup')
-const topSettings=settingsPopup&&featureEnabled('top-game-settings')
+const settingsLayout=!featureEnabled('game-settings-popup')?'inline':featureEnabled('top-game-settings')?'top':'popup'
+const settingsPopup=settingsLayout!=='inline'
+const topSettings=settingsLayout==='top'
 const botControls=`<div id=soloBotsRow>
  <button id=removeBot aria-label="Remove bot" onclick="changeBots(-1)">−</button>
  <b id=botCount aria-live=polite></b>
  <button id=addBot onclick="changeBots(1)">+ Add bot</button></div>`
-function gameSettingsButton(lobby=false){
- return `<button type=button id=options class=gameSettingsButton aria-haspopup=dialog onclick="openGameSettings()">Game settings${lobby?'':'<small id=optionInfo></small>'}</button>`
+function gameSettings(lobby=false){
+ const summary=lobby?'':' <small id=optionInfo></small>'
+ if(!settingsPopup){
+  const controls=lobby?modePicker(online.format)+'<div id=lobbyBoard></div><div id=lobbyRules></div>'
+   :botControls+'<div id=boardOption></div><div id=createRules hidden></div>'
+  return `<details id=options class=options><summary>Game settings${summary}</summary>${controls}</details>`
+ }
+ return `<button type=button id=options class=gameSettingsButton aria-haspopup=dialog onclick="openGameSettings()">Game settings${summary}</button>`
 }
 function setup(initial=false){
  if(online)return confirmLeave()
@@ -184,17 +192,13 @@ function setup(initial=false){
   : `<button class=plain id=itemGuideButton onclick="browseItems()">${giftIcon}Items</button><button class=plain onclick="rules()">How to play</button>`}</div></div>
  <div class=raceGoal id=pickerGoal>${raceGoal}</div>
  <div class=modes id=modes></div>
- ${topSettings?gameSettingsButton():modePicker(selectedFormat)}
+ ${topSettings?gameSettings():modePicker(selectedFormat)}
  <div class=identity><label>Nickname <span id=optional>(optional)</span><input id=nick autocomplete=nickname placeholder="Your name"></label>
  <label hidden>Room code<input id=code autocapitalize=characters autocomplete=off placeholder="BCDF"></label></div>`
  popup(`${scrollRacers?`<div class=pickerFields>${fields}</div>`:fields}
  ${characterGrid?'<div class=characterHeading><h2 tabindex="-1" autofocus>Pick your character</h2><button id=botCountButton class=botCountButton onclick="openBots()"></button></div>':'<h2 tabindex="-1" autofocus>Pick your racer</h2>'}
  <div class=picks>${playable.map(id=>characterCard(id,`selectCharacter(${id})`)).join('')}</div>
- ${topSettings?'':settingsPopup?gameSettingsButton():`<details id=options class=options><summary>Game settings <small id=optionInfo></small></summary>
- ${botControls}
- <div id=boardOption></div>
- <div id=createRules hidden></div>
- </details>`}
+ ${topSettings?'':gameSettings()}
  <div class=launchBar>
  <small id=pickNotice role=status></small><div id=ability aria-live=polite></div>
  <small role=alert id=problem></small><button class=primary id=launch></button></div>
@@ -217,7 +221,10 @@ if(simpleSlow){
  items.Honey='Drop Honey 1 tile behind you. The next player to land there is Slowed (−2 tiles next turn). One puddle per tile.'
  racers[12][2]='Push everyone else on your tile back 2 tiles.'
 }
-const mudHelp=simpleSlow?slowDescription+' Mud stays here.':'Move 2 fewer tiles next turn. Mud stays here.'
+const clearTrackLabels=featureEnabled('clear-track-labels')
+const mudHelp=clearTrackLabels
+ ? `On your next turn, move ${mudPenalty} fewer tiles. You still move at least 1 tile.`
+ : (simpleSlow?slowDescription:'Move 2 fewer tiles next turn.')+' Mud stays here.'
 function honeyHelp(n){return simpleSlow?slowDescription+' Landing clears the Honey.':'Move '+n+' fewer '+(n===1?'tile':'tiles')+' next turn. Landing clears all Honey here.'}
 function slowedHelp(){return simpleSlow?'Move 2 fewer tiles next turn, but always at least 1. Mud and Honey don’t stack.':'Move fewer tiles on your next turn, after bonuses. You always move at least 1 tile.'}
 function effectText(text){return text.replaceAll('Slowed',slowedTerm)}
@@ -442,7 +449,7 @@ function start(roster=null,unique=false){
  }
  game=new Race(roster,Math.random,capture,unique?undefined:createItems,unique?undefined:selectedBoard,!unique&&selectedFormat==='laps',simpleSlow)
  if(fresh)series=new Series(game.players.map(p=>p.id),!unique&&selectedFormat==='gauntlet'?ROUNDS:1)
- me=game.players.find(p=>p.id===who);left=10;wait=1;choice=null;events=[];frame=null;started=true;closeDialog();draw()
+ me=game.players.find(p=>p.id===who);lastDrop=null;left=10;wait=1;choice=null;events=[];frame=null;started=true;closeDialog();draw()
 }
 let selectedTile=null
 function tileDetails(x,t,board=game.board,itemsOn=game.itemPool.length){
@@ -480,11 +487,16 @@ function showTileInfo(x){
  const puddle=(frame?.puddles||game.puddles).filter(n=>n===x).length
  const honeyOnly=puddle&&!t&&x!==0
  const muddyHoney=simpleSlow&&t==='mud'&&puddle
- const [title,help]=muddyHoney?['Mud + '+puddleLabel(puddle),slowDescription+' Honey clears. Mud stays.']:honeyOnly?[puddleLabel(puddle),honeyHelp(puddle)]:tileDetails(x,doubled?modifier(me,t):t)
+ const harvest=wildRacers&&me.character===20&&puddle
+ const gamble=puddle&&activeBeeDrop(game,x)
+ const scramble=wildRacers&&me.character===8&&(t==='mud'||puddle)
+ const bounce=ricochets(me)&&(t<0||t?.to<x)
+ const honeyCopy=gamble?'50/50 chance of being Slowed or letting Bee fly forward 2 tiles.':''
+ const [title,help]=harvest?['Honey Gamble','Fly forward 2 tiles instead of slowing down.']:scramble?[abilities[8],'Jump forward 3 tiles instead of slowing down.']:gamble&&honeyOnly?['Bee Honey',honeyCopy]:gamble&&muddyHoney?['Mud + Bee Honey',honeyCopy+' Mud still slows you.']:bounce?[abilities[21],'Bounce forward '+(t<0?-t:x-t.to)+' tiles.']:muddyHoney?['Mud + '+puddleLabel(puddle),slowDescription+' Honey clears. Mud stays.']:honeyOnly?[puddleLabel(puddle),honeyHelp(puddle)]:tileDetails(x,doubled?modifier(me,t):t)
  if(selectedTile!==x||info.dataset.puddle!==String(puddle)){
   const symbol=honeyOnly?itemIcon('Honey'):t&&tileFace(x,t)||tileNumber(x,game.laps)
   info.style.setProperty('--tileTone',getComputedStyle(tile).backgroundColor)
-  $('tileText').innerHTML=`<span class=tileBadge aria-hidden=true>${symbol}</span><div><b>Tile ${tileNumber(x,game.laps)} · ${doubled?'Double Trouble · ':''}${effectText(title)}</b><p>${effectText(help)}</p>${puddle&&!honeyOnly&&!muddyHoney?'<p><b>'+puddleLabel(puddle)+'</b> · '+(t==='mud'?'Move '+(mudPenalty+puddle)+' fewer tiles in total. Landing clears all Honey.':honeyHelp(puddle))+'</p>':''}</div>`
+  $('tileText').innerHTML=`<span class=tileBadge aria-hidden=true>${symbol}</span><div><b>Tile ${tileNumber(x,game.laps)} · ${doubled?'Double Trouble · ':''}${effectText(title)}</b><p>${effectText(help)}</p>${puddle&&!harvest&&!scramble&&!honeyOnly&&!muddyHoney?'<p><b>'+puddleLabel(puddle)+'</b> · '+(t==='mud'?'Move '+(mudPenalty+puddle)+' fewer tiles in total. Landing clears all Honey.':honeyCopy||honeyHelp(puddle))+'</p>':''}</div>`
   info.dataset.puddle=String(puddle)
  }
  const group=(frame?.players||game.players).filter(p=>game.space(p.x)===x)
@@ -515,6 +527,11 @@ document.addEventListener('click',e=>{
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&selectedTile!==null&&!document.querySelector('dialog[open]'))hideTileInfo(true)
 })
+function activeBeeDrop(g,x){
+ const id=g.beeHoney?.[x]
+ return id!==undefined&&g.players.some(q=>q.id===id&&!q.place)
+}
+let lastDrop=null
 function draw(){
  const focused=document.activeElement?.dataset.x
  const g=game,ps=frame?.players||g.standings(),done=g.over&&!online?.busy&&!frame&&!events.length,p=frame?ps.find(q=>q.id===frame.actor):g.current,user=ps.find(q=>q.id===me.id)
@@ -526,12 +543,24 @@ function draw(){
   const group=ps.filter(q=>g.space(q.x)===x).sort((a,b)=>a.i-b.i)
   const protectedNames=group.filter(hasBubble).map(q=>q.name).join(', ')
   const puddle=(frame?.puddles||g.puddles).filter(n=>n===x).length
+  const gamble=puddle&&activeBeeDrop(g,x)
   const honeyOnly=puddle&&!t&&x!==0
   const label=honeyOnly?itemIcon('Honey')+'<em>Honey</em>':g.laps&&!x?'':boardFace(x,t)
-  return `<button type=button ${cell?cell.style:''} data-x="${x}" aria-controls=tileInfo aria-expanded=false aria-label="Tile ${number} · ${tileDetails(x,t)[0]}${puddle?' · '+puddleLabel(puddle):''}${group.length?' · '+group.length+characterCopy(' racers.')+(protectedNames?' Bubble active · '+protectedNames+'.':'')+' Tap for details.':''}" class="tile ${honeyOnly?'honeyTile':g.laps&&!x?'flag':tileTone(x,t,g.laps)}">${cell?cell.arrow:connector(x)}<small>${number}</small><strong>${label}</strong>${puddleStack(puddle)}<span class=pack>${group.map(piece).join('')}</span></button>`
+  return `<button type=button ${cell?cell.style:''} data-x="${x}" aria-controls=tileInfo aria-expanded=false aria-label="Tile ${number} · ${tileDetails(x,t)[0]}${gamble?' · Bee Honey 50/50':puddle?' · '+puddleLabel(puddle):''}${group.length?' · '+group.length+characterCopy(' racers.')+(protectedNames?' Bubble active · '+protectedNames+'.':'')+' Tap for details.':''}" class="tile ${honeyOnly?'honeyTile':g.laps&&!x?'flag':tileTone(x,t,g.laps)}">${cell?cell.arrow:connector(x)}<small>${number}</small><strong>${label}</strong>${puddleStack(puddle)}${gamble?'<span class="puddleCount beeOdds">50/50</span>':''}<span class=pack>${group.map(piece).join('')}</span></button>`
  }).join('')
  if(g.laps)$('track').insertAdjacentHTML('beforeend',`<div class=lapMeter><small>${user.place?'Finished':'Your lap'}</small><b>${Math.min(2,1+Math.floor(user.x/20))} / 2</b><span>${g.finish-user.x} tiles left</span></div>`)
  drawLinks($('track'),g.board)
+ if(!frame&&g.beeDrop!==undefined&&lastDrop!==g.moves&&activeBeeDrop(g,g.beeDrop)){
+  lastDrop=g.moves
+  const target=$('track').querySelector('[data-x="'+g.beeDrop+'"] .honeyCoating')
+  const bee=$('track').querySelector('.piece[data-id="'+p.id+'"]')
+  if(target&&bee&&!reducedMotion()){
+   const a=bee.getBoundingClientRect(),b=target.getBoundingClientRect()
+   const dx=a.left+a.width/2-b.left-b.width/2,dy=a.top+a.height/2-b.top-b.height/2
+   target.animate([{transform:`translate(${dx}px,${dy}px) scale(.2)`},{transform:`translate(${dx/2}px,${dy/2-24}px) scale(.55)`},{transform:'none'}],{duration:560,easing:'ease-out'})
+  }
+ }
+ if(g.beeDrop===undefined)lastDrop=null
  showRoute(frame)
  if(focused!==undefined)$('track').querySelector(`[data-x="${focused}"]`)?.focus({preventScroll:true})
  if(selectedTile!==null)showTileInfo(selectedTile)

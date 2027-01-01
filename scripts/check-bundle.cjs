@@ -1,6 +1,7 @@
 const fs=require('node:fs')
 const assert=require('node:assert/strict')
 const {createHash}=require('node:crypto')
+assert.notEqual(require('../game-version').local().version,'unversioned','Register the current rules in version.json before distributing')
 const app='mobile/ios/App/App'
 const config=require('../mobile/capacitor.config.json')
 const installed=JSON.parse(fs.readFileSync(app+'/capacitor.config.json'))

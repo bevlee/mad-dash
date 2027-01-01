@@ -13,7 +13,10 @@ if(process.argv[2]==='test-server'){
  Object.assign(require('./room-life').limits,{host:180,bot:400,round:650,shutdown:1800})
  const engine=require('./race')
  const duration=engine.stepDuration
- let started=false
+ // Predictable first drop on index 3, roll 1, then a flight on the 50/50.
+ const development=process.env.GAME_ENV==='development'
+ if(development)Math.random=()=>.12
+ let started=development
  engine.stepDuration=frame=>{
   if(frame.kind==='hop'&&frame.players.some(p=>p.bag?.[0]==='Honey'))return 180
   if(!started&&frame.kind==='land')started=true
@@ -62,7 +65,7 @@ async function test(){
    inbox.push(msg)
   })
   const send=data=>{
-   const packet={simpleSlow:address!=='127.0.0.1:'+port,requestId:++requestId,roundId,...require('./protocol').client,...data}
+   const packet={wildRacers:address!=='127.0.0.1:'+port,simpleSlow:address!=='127.0.0.1:'+port,requestId:++requestId,roundId,...require('./protocol').client,...data}
    ws.send(JSON.stringify(packet))
    return packet
   }
@@ -86,6 +89,50 @@ async function test(){
  try{
   const [devPort]=await once(dev,'message')
   address='127.0.0.1:'+devPort
+  const bee=await connect({type:'create',character:20,name:'Bee',board:{}})
+  const beeCode=(await bee.read('seat')).code
+  const guest=await connect({...pick,type:'join',code:beeCode})
+  await guest.read('seat')
+  const peers=[bee,guest]
+  bee.send({type:'start'})
+  const firstDrop=await step(peers)
+  assert.deepEqual(firstDrop.game.beeHoney,{3:bee.id})
+  bee.send({type:'roll',seq:firstDrop.seq})
+  const guestTurn=await finishAction(peers,await step(peers))
+  guest.send({type:'roll',steady:3,seq:guestTurn.seq})
+  let outcome=await step(peers),flips=0
+  while(outcome.busy){
+   if(outcome.events[0].kind==='gamble'){
+    flips++
+    assert.equal(outcome.events[0].fly,true)
+   }
+   outcome=await step(peers)
+  }
+  assert.equal(flips,1)
+  assert.equal(outcome.game.players[0].x,3)
+  assert.equal(outcome.game.players[1].slowed,0)
+  for(const peer of peers)peer.ws.close()
+  const roo=await connect({type:'create',character:19,name:'Roo',items:{enabled:false},board:{}})
+  const rooCode=(await roo.read('seat')).code
+  const peer=await connect({...pick,type:'join',code:rooCode})
+  await peer.read('seat')
+  const duo=[roo,peer]
+  roo.send({type:'start'})
+  const opening=await step(duo)
+  roo.send({type:'roll',seq:opening.seq})
+  let after=await step(duo),bonuses=0
+  while(after.busy){
+   if(after.events[0].pouch){
+    assert.equal(after.events[0].item,'Power up')
+    bonuses++
+   }
+   after=await step(duo)
+  }
+  assert.equal(bonuses,1)
+  assert.equal(after.game.players[0].x,1)
+  assert.equal(after.game.players[0].power,3)
+  assert.equal(after.game.players[0].bag,undefined)
+  for(const client of duo)client.ws.close()
   const host=await connect({...pick,type:'create',format:'gauntlet'})
   assert.equal((await host.read('lobby')).format,'single')
   for(const settings of [{format:'laps'},{laps:true},{format:'gauntlet'}]){
@@ -101,6 +148,9 @@ async function test(){
   const incompatible=await connect({type:'join',code,name:'Old',character:3,simpleSlow:false})
   assert.match((await incompatible.read('error')).message,/race rules/)
   incompatible.ws.close()
+  const stale=await connect({type:'join',code,name:'Old',character:3,wildRacers:false})
+  assert.match((await stale.read('error')).message,/race rules/)
+  stale.ws.close()
   const visitor=await connect({type:'join',code,name:'Guest',character:3,characterGrid:true})
   await owner.read('lobby')
   owner.send({type:'addBot'})

@@ -1,3 +1,9 @@
+function showGuide(){
+ const guide=$('guide')
+ if(!guide.open)guide.showModal()
+ $('guideTitle').focus({preventScroll:true})
+ guide.scrollTop=0
+}
 function guideRow(icon,title,copy){
  return `<div class=guideRow>${icon}<div>${title?`<b>${title}</b>`:''}<p>${copy}</p></div></div>`
 }
@@ -28,9 +34,7 @@ function browseItems(){
  ${concise?'':`<p>${slowedTerm} · ${slowedHelp()}</p>`}
  <p>${modeId===2?'The host chooses which items are available.':picked===6?'Dragon doubles movement items except Catch up. Slowed is never doubled.':''}</p>
  ${sections.map(([title,names])=>`<section class=itemGroup><h3>${title}</h3>${names.map(n=>guideRow(itemIcon(n),effectText(n)+(disabled(n)?' <small class=offItem>Off</small>':''),effectText(description(n)))).join('')}</section>`).join('')}`
- guide.showModal()
- $('guideTitle').focus({preventScroll:true})
- guide.scrollTop=0
+ showGuide()
 }
 function tourAbility(id){
  const [name,,effect]=racers[id]
@@ -44,15 +48,13 @@ function tourAbility(id){
  return guideRow(portrait,`<span class=tourAbilityLabel>${label}:</span> ${abilities[id]}`,effectText(copy))
 }
 function explainRaceModes(){
- if(singleOnly||!featureEnabled('race-mode-help'))return
+ if(!raceHelp)return
  const guide=$('guide')
  guide.innerHTML=`<div class=bar><h2 id=guideTitle tabindex=-1>Race modes</h2><button class=plain onclick="$('guide').close()">Close</button></div>
  <h3>Single Race</h3><p>Race to the finish tile. ${characterCopy('The first racer there wins.')}</p>
  <h3>Gauntlet</h3><p>Play three races. The higher you finish in each race, the more points you earn. ${characterCopy('The racer with the most points wins.')}</p>
  <h3>Laps</h3><p>Race around a loop. Be the first to cross the finish line twice. Moving backwards across the line can cost you a lap.</p>`
- guide.showModal()
- $('guideTitle').focus({preventScroll:true})
- guide.scrollTop=0
+ showGuide()
 }
 $('guide').addEventListener('cancel',e=>{
  const skip=$('tourSkip')
@@ -110,8 +112,9 @@ function rules(tour=false,fromHelp=false){
    let copy
    if(type==='up'||type==='down'){
     const n=modifier(racer,Math.abs(t))
-    copy=`Move ${t>0?'forward':'back'} ${n} tile${n===1?'':'s'}.`
-   }else if(type==='mud')copy=effectText(mudHelp)
+    copy=`Move ${t>0||ricochets(racer)?'forward':'back'} ${n} tile${n===1?'':'s'}.`
+   }else if(type==='mud')copy=wildRacers&&character===8?'Jump forward 3 tiles.':effectText(mudHelp)
+   else if(type==='snake'&&ricochets(racer))copy='Bounce forward by the length of the snake.'
    else copy=type==='ladder'?'Climb the ladder.':'Slide down the snake.'
    effects.push(row(preview(x),copy))
   }
@@ -138,9 +141,7 @@ function rules(tour=false,fromHelp=false){
    $('tourSkip').onclick=finishTutorial
    if(fromHelp&&returnToParent)$('tourSkip').dataset.fromHelp=''
    $('tourNext').onclick=last?finishTutorial:()=>showStep(i+1)
-   if(!guide.open)guide.showModal()
-   $('guideTitle').focus({preventScroll:true})
-   guide.scrollTop=0
+   showGuide()
   }
   return showStep(0)
  }
@@ -164,6 +165,7 @@ function rules(tour=false,fromHelp=false){
  ${numberedFromOne?'':topic(tile('check','<svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 22V3h14l-4 5 4 5H5"/></svg>'),gauntlet?'Round finish':'Race finish',finishRule)}
  ${featureEnabled('character-abilities')
   ? `<details><summary>Character abilities</summary>
+     ${wildRacers?'<p>Each character finishes their ability before others react. Reactions happen in the order they were triggered. Seal slides before Donkey kicks back.</p>':''}
      <div class=selectedAbility aria-current=true>${hero(character)}</div>${otherAbilities}</details>`
   : `<details><summary>Your ability · ${abilities[character]}</summary>${hero(character)}</details>
      <details><summary>${characterCopy('Other racers')}</summary>${otherAbilities}</details>`}
@@ -183,9 +185,7 @@ function rules(tour=false,fromHelp=false){
   guide.querySelector('.guideHead .bar button').before(tutorial)
   if(accordions)for(const panel of guide.querySelectorAll(':scope > details:nth-of-type(-n+3)'))panel.open=true
  }
- guide.showModal()
- $('guideTitle').focus({preventScroll:true})
- guide.scrollTop=0
+ showGuide()
  updateGuideClock()
 }
 function updateGuideClock(){
