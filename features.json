@@ -17,6 +17,7 @@
     "clear-kick-and-slide": true,
     "clear-roll": true,
     "clear-track-labels": true,
+    "compact-focus": true,
     "compact-turns": true,
     "direct-ability-copy": true,
     "direct-tile-help": true,

@@ -39,7 +39,7 @@
 - Look for Cat and Fox crossing the chequered finish line on the new Mad Dash app icon.
 
 ### Fixed
-- Tapping controls on a phone no longer leaves a blue outline or selects button text. Keyboard navigation still shows focus.
+- Phone taps no longer flash blue or select button text. Focus rings stay inside fields and buttons.
 - Character names stay on one line in the picker, lobby and bot editor. The desktop picker fits seven characters per row.
 - Reduce Motion starts off and remembers your choice independently of device settings.
 - Done returns to the previous screen in Choose items and bot character selection. Saving a nickname keeps the character card open, and dismissing the Tutorial returns to How to Play.

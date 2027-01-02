@@ -985,6 +985,9 @@ html:has(#modal.scrollRacers[open]),body:has(#modal.scrollRacers[open]){overflow
 .touchControls :is(input:not([type=checkbox],[type=radio]),select):focus{border-color:#146451;box-shadow:0 0 0 1px #146451}
 :where(.touchControls) :focus-visible{outline-color:#10685a}
 :where(.touchFocus) :focus-visible{outline:none}
+/* Keep focus inside tightly spaced controls, including inline help and track tiles. */
+.compactFocus :focus-visible,.compactFocus button.tile:is(:focus-visible,[aria-expanded=true]),.compactFocus #turnQueue:focus-visible{outline-width:2px;outline-offset:-2px}
+.compactFocus.touchControls :is(input:not([type=checkbox],[type=radio]),select):focus{box-shadow:inset 0 0 0 1px #146451}
 @media(hover:none){
  .touchControls :is(button,summary):hover:not(:active){filter:none}
 }

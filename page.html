@@ -161,6 +161,7 @@ const simpleActions=featureEnabled('simple-actions')
 const actionArrow=simpleActions?'':' →'
 if(simpleActions)document.documentElement.classList.add('simpleActions')
 const iconMenu=featureEnabled('icon-menu')
+if(featureEnabled('compact-focus'))document.documentElement.classList.add('compactFocus')
 if(featureEnabled('touch-controls')){
  const root=document.documentElement
  root.classList.add('touchControls')
