@@ -314,7 +314,7 @@ function focusLine(ps,actor,done){
   else{
    const skill=actor.character
    const hint=beginnerCopy&&skill===14?'Roll 1–4'+(actor.turnMoves?' and add '+actor.turnMoves:''):(wildRacers&&wildHints[skill])||['Push others back 1 tile','Add 1','Choose 1–4 tiles','Keep or flip the die','Pull others closer','Leap 1 tile if you land on another player','Double movement from +/− tiles, items and pushes, except Catch up','Even rolls get +2',game.isAlone(actor)?'Alone · add 2':'Another player nearby · no bonus','Roll 1 or 2 to add 3','Push nearby players back 2 tiles','Add 2 if 3+ tiles behind',simpleSlow?'Push others on your tile back 2 tiles':'Slowed −3 for others on your tile','Add 4 to your first roll',clearRoll?'Your bonus grows by 1':actor.turnMoves?'Roll 1–4 and add '+actor.turnMoves:'Roll 1–4 · next turn +1','Roll 5 or 6 to add 3','Odd rolls get +2'][skill]
-   text=!hasAbility(skill)?'<b>Your turn</b><small>Roll to move</small>':`<b>Your turn</b><small>${timingKeyword(skill)} · ${effectText(hint)}</small>`
+   text=!hasAbility(skill)?'<b>Your turn</b><small>Roll to move</small>':`<b>Your turn</b><small>${timingKeyword(skill,' · ')}${effectText(hint)}</small>`
   }
  }else if(frame.kind==='hop'||frame.kind==='push'||frame.kind==='land'){
   const {ids,targets,from,to,gravity,forward}=frame
@@ -735,7 +735,7 @@ function highlightOrigin(x){
 }
 const slotCopy={
  Honey:'1 tile behind you. −'+(simpleSlow?2:1)+' next turn.',
- Bubble:'Block one slow or backward move.',Cleanse:'Clear Slowed.',
+ Bubble:dryTracks?'Block one backward move.':'Block one slow or backward move.',Cleanse:'Clear Slowed.',
  Grounded:'No pushes until your next turn.',Reroll:'Keep your roll or roll again once.'
 }
 function slotSummary(item,user){

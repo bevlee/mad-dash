@@ -100,6 +100,8 @@ const compactTurns=featureEnabled('compact-turns')
 if(compactTurns)document.documentElement.classList.add('compactTurns')
 const sideRoll=featureEnabled('side-roll')
 if(sideRoll)document.documentElement.classList.add('sideRoll')
+if(featureEnabled('dry-tracks'))enableDryTracks()
+if(featureEnabled('limit-catch-up'))enableCatchUpLimit()
 const playable=playableIds(featureEnabled)
 const characterGrid=featureEnabled('character-grid')
 if(featureEnabled('single-line-characters'))document.documentElement.classList.add('fitCharacters')
@@ -110,7 +112,7 @@ if(characterGrid){
  for(const entry of racers)entry[2]=characterCopy(entry[2])
  $('turnQueue').setAttribute('aria-label',characterCopy($('turnQueue').getAttribute('aria-label')))
 }
-function demoIds(ids){return ids.map(id=>playable.includes(id)?id:id===0?7:8)}
+function demoIds(ids){return ids.map(id=>playable.includes(id)?id:id===0?7:dryTracks?9:8)}
 let who=playable[0],soloBots=1,game,me,started=false,left=10,choice=null,wait=0,events=[],frame=null,last=performance.now()
 function player(id){return game.players.find(p=>p.id===id)}
 function face(p,board=false){
@@ -232,7 +234,7 @@ function slowedHelp(){return simpleSlow?'Move 2 fewer tiles next turn, but alway
 function effectText(text){return text.replaceAll('Slowed',slowedTerm)}
 if(beginnerCopy){
  items.Cleanse='Only available when Slowed. Use before moving to clear the penalty.'
- items['Catch up']='Move forward 5 tiles. Only available to the last three players still racing.'
+ items['Catch up']=limitCatchUp?'Move forward 5 tiles.':'Move forward 5 tiles. Only available to the last three players still racing.'
  racers[2][2]='Choose to move 1, 2, 3 or 4 tiles instead of rolling.'
  racers[3][2]='Keep your roll or flip the die to the opposite side. A 2 flips to a 5.'
  racers[5][2]='Land on another player to leap 1 tile forward and skip the tile’s effect.'
@@ -245,7 +247,7 @@ if(beginnerCopy){
   racers[8][2]='Land on Mud or Honey to jump forward 3 tiles.'
   racers[9][2]='On a 1 or 2, kick the nearest player ahead of you back 3 tiles. If someone pushes you back, kick them back 3 tiles.'
   racers[10][2]='Push each player you pass forward 1 tile. Move 1 extra tile for each player you push.'
-  racers[13][2]='Surf forward 1 tile whenever another player lands on Mud or Honey.'
+  if(!dryTracks)racers[13][2]='Surf forward 1 tile whenever another player lands on Mud or Honey.'
   racers[16][2]='Jump forward 2 tiles when another player lands exactly 1 tile behind you.'
   racers[17][2]='Anyone who passes you moves 1 fewer tile.'
   racers[18][2]='Fly forward 1 tile each time another player passes you.'
@@ -255,10 +257,19 @@ if(beginnerCopy){
  }
  if(groupMovesRemoved)racers[6][2]='Double the distance of + and − tiles, pushes and movement items except Catch up.'
 }
+if(scenePreviews){
+ racers[3][2]='Keep your roll or swap it for its partner. The pairs are 1 and 6, 2 and 5, 3 and 4.'
+ if(wildRacers)racers[16][2]='Jump forward 2 tiles when another player lands 1 tile behind you.'
+}
+if(plainCatTrigger)racers[16][2]='When another player lands on the tile behind you, jump forward 2 tiles.'
+if(clearKickAndSlide){
+ racers[7][2]='Bump the first player you pass back 1 tile, then slide forward 2 tiles.'
+ racers[9][2]='Kick the nearest player ahead of you back 3 tiles. If a player pushes you back, also kick them back 3 tiles.'
+}
 function abilityText(text){
  if(!beginnerCopy)return effectText(text)
  const terms={
-  'regular tile':'A tile with no special effect. Look for a tile with just a number and no Honey.',
+  'regular tile':dryTracks?'A tile with just a number and no special effect.':'A tile with no special effect. Look for a tile with just a number and no Honey.',
   'Catch up':items['Catch up'],
   Honey:'A sticky puddle. Land on it to clear it. It normally makes you move 2 fewer tiles next turn.',
   Mud:mudHelp
@@ -430,7 +441,12 @@ function openNews(){
  $('newsPanel').showModal()
  $('newsPanel').scrollTop=0
 }
-if(featureEnabled('advanced-settings')){
+const simpleVersion=featureEnabled('simple-version')
+if(simpleVersion){
+ const version=$('gameVersion')
+ version.textContent="__VERSION_NUMBER__"
+ version.closest('footer').replaceChildren(version)
+}else if(featureEnabled('advanced-settings')){
  const footer=$('preferences').querySelector('footer')
  const advanced=footer.querySelector('details')
  advanced.id='advancedSettings'
@@ -458,11 +474,14 @@ function openSettings(){
  updateRoomFeatures()
  $('preferences').showModal()
 }
-$('platformInfo').textContent=capabilities.platform
-if(iosBuild)iosBuild.then(n=>{if(n)$('platformInfo').append(' · Build '+n)})
-$('protocolInfo').textContent='Protocol '+clientProtocol.protocol
+if(!simpleVersion){
+ $('platformInfo').textContent=capabilities.platform
+ if(iosBuild)iosBuild.then(n=>{if(n)$('platformInfo').append(' · Build '+n)})
+ $('protocolInfo').textContent='Protocol '+clientProtocol.protocol
+}
 
 function updateRoomFeatures(){
+ if(simpleVersion)return
  const pool=online?.roundId!==undefined?game.itemPool:online?.items?.enabled?online.items.selected:[]
  $('roomFeatures').textContent=online?clientProtocol.features.map(name=>name+' '+(pool.includes(name)?'on':'off')).join(' · '):''
 }
@@ -569,6 +588,18 @@ function activeBeeDrop(g,x){
  const id=g.beeHoney?.[x]
  return id!==undefined&&g.players.some(q=>q.id===id&&!q.place)
 }
+const tileBars=featureEnabled('tile-effect-bars')
+const honeyDrop=`<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2C17 11 6 17 6 25a14 14 0 0 0 28 0C34 17 23 11 20 2Z" fill="#ffb208" stroke="#703709" stroke-width="3" stroke-linejoin="round"/><path d="M9 27Q20 36 31 23Q31 35 20 36Q11 35 9 27" fill="#e77904"/><path d="M13 24Q13 20 18 16" stroke="#fff9cb" fill="none" stroke-width="4" stroke-linecap="round"/></svg>`
+function tileBar(number,t,puddle,bee,occupied,honeyOnly,label){
+ const name=t==='box'?'Gift':t==='mud'?'Mud':honeyOnly?'Honey':''
+ const base=t==='box'?giftIcon:t==='mud'?mudIcon:typeof t==='number'?movementNumber(t):''
+ const honey=puddle?`<span class="honeyCoating">${honeyDrop}</span>`:''
+ const badge=bee?'<span class="beeMark">'+face({id:20})+'</span>':''
+ const title=occupied?base:name
+ const top=`<span class="tileBar" aria-hidden="true"><small>${number}</small>${title?'<strong>'+title+'</strong>':''}${badge}${honeyOnly&&!occupied?'':honey}</span>`
+ if(occupied)return top
+ return top+'<strong>'+(honeyOnly?honey:name?base:label)+'</strong>'
+}
 let lastDrop=null
 function draw(){
  const focused=document.activeElement?.dataset.x
@@ -584,7 +615,10 @@ function draw(){
   const gamble=puddle&&activeBeeDrop(g,x)
   const honeyOnly=puddle&&!t&&x!==0
   const label=honeyOnly?itemIcon('Honey')+'<em>Honey</em>':g.laps&&!x?'':boardFace(x,t)
-  return `<button type=button ${cell?cell.style:''} data-x="${x}" aria-controls=tileInfo aria-expanded=false aria-label="Tile ${number} · ${tileDetails(x,t)[0]}${gamble&&beginnerCopy?' · Bee Honey. Tap for details.':gamble?' · Bee Honey 50/50':puddle?' · '+puddleLabel(puddle):''}${group.length?' · '+group.length+characterCopy(' racers.')+(protectedNames?' Bubble active · '+protectedNames+'.':'')+' Tap for details.':''}" class="tile ${honeyOnly?'honeyTile':g.laps&&!x?'flag':tileTone(x,t,g.laps)}">${cell?cell.arrow:connector(x)}<small>${number}</small><strong>${label}</strong>${puddleStack(puddle)}${gamble?'<span class="puddleCount beeOdds">'+(beginnerCopy?'Bee':'50/50')+'</span>':''}<span class=pack>${group.map(piece).join('')}</span></button>`
+  const bar=tileBars&&simpleSlow&&(t==='box'||t==='mud'||puddle)
+  const content=bar?tileBar(number,t,puddle,gamble,group.length,honeyOnly,label)
+   :`<small>${number}</small><strong>${label}</strong>${puddleStack(puddle)}${gamble?'<span class="puddleCount beeOdds">'+(beginnerCopy?'Bee':'50/50')+'</span>':''}`
+  return `<button type=button ${cell?cell.style:''} data-x="${x}" aria-controls=tileInfo aria-expanded=false aria-label="Tile ${number} · ${bar&&t==='box'?'Gift tile':tileDetails(x,t)[0]}${gamble&&beginnerCopy?' · Bee Honey. Tap for details.':gamble?' · Bee Honey 50/50':puddle?' · '+puddleLabel(puddle):''}${group.length?' · '+group.length+characterCopy(' racers.')+(protectedNames?' Bubble active · '+protectedNames+'.':'')+' Tap for details.':''}" class="tile ${bar?'barTile ':''}${honeyOnly?'honeyTile':g.laps&&!x?'flag':tileTone(x,t,g.laps)}">${cell?cell.arrow:connector(x)}${content}<span class=pack>${group.map(piece).join('')}</span></button>`
  }).join('')
  if(g.laps)$('track').insertAdjacentHTML('beforeend',`<div class=lapMeter><small>${user.place?'Finished':'Your lap'}</small><b>${Math.min(2,1+Math.floor(user.x/20))} / 2</b><span>${g.finish-user.x} tiles left</span></div>`)
  drawLinks($('track'),g.board)

@@ -18,6 +18,7 @@ function changeMarkup(p,n,result=modifier(p,n)){
 }
 function bubbleDescription(board){
  const snake=Object.entries(board).some(([x,t])=>t?.to<Number(x))
+ if(dryTracks)return snake?'Block one forced backward move, including a backward tile or snake.':items.Bubble
  return snake?'Block one Slowed hit or forced backward move, including a backward tile or snake.':items.Bubble
 }
 function itemSummary(item,p,format=changeText){

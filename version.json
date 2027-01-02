@@ -6,8 +6,8 @@
   },
   "development": {
     "version": "1.1.0-dev",
-    "rules": "Honey & Slow",
-    "fingerprint": "9d7984952fa18ef50f2def7d61163e62856c4d5da5524759b32e6f7a18803e14"
+    "rules": "Dry tracks",
+    "fingerprint": "a22b525945fe8955ff06b880d221f807d4e3b7dd30d17047b4d5e752fbf1f18a"
   },
   "ios": {
     "version": "1.1.0",

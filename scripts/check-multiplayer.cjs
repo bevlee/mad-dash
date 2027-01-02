@@ -5,6 +5,8 @@ const {once}=require('node:events')
 const {server}=require('../mobile/capacitor.config.json')
 const base=new URL(process.argv[2]||'https://race.bevsoft.com')
 const environment=['dev.race.bevsoft.com','localhost','127.0.0.1'].includes(base.hostname)?'development':'production'
+const limitCatchUp=require('../protocol').featureEnabled('limit-catch-up',environment)
+const dryTracks=require('../protocol').featureEnabled('dry-tracks',environment)
 const simpleSlow=require('../protocol').featureEnabled('simple-slow',environment)
 const endpoint=new URL('/',base)
 endpoint.protocol=base.protocol==='https:'?'wss:':'ws:'
@@ -15,7 +17,7 @@ async function seat(origin,request){
  clients.push(socket)
  await once(socket,'open')
  const reply=once(socket,'message',{signal:AbortSignal.timeout(7000)})
- socket.send(JSON.stringify({...request,simpleSlow,wildRacers:require('../protocol').featureEnabled('wild-racers',environment),...require('../protocol').client,requestId:1}))
+ socket.send(JSON.stringify({...request,limitCatchUp,dryTracks,simpleSlow,wildRacers:require('../protocol').featureEnabled('wild-racers',environment),...require('../protocol').client,requestId:1}))
  const [raw]=await reply
  const msg=JSON.parse(raw)
  assert.equal(msg.type,'seat',msg.message||'Expected a seat')

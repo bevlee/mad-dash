@@ -1,14 +1,14 @@
 const hopDuration=670
 type Hop =
  | {kind:'board', dx:number, dy:number, height:number, scale:number}
- | {kind:'preview', dx:number, steps:number, beat:number}
+ | {kind:'preview', dx:number, steps:number, beat:number, dy?:number, height?:number}
 
 // Each step starts one tile further from the final position.
 function hopAnimation(hop:Hop){
  const {dx}=hop
  const {dy,height,scale,unit,steps,beat}=hop.kind==='board'
   ? {...hop,unit:1,steps:1,beat:0}
-  : {...hop,dy:0,height:13,scale:1,unit:.45}
+  : {dy:0,height:13,...hop,scale:1,unit:.45}
  const duration=beat*(steps-1)+hopDuration
  const frames:Keyframe[]=[]
  for(let i=0;i<steps;i++){

@@ -17,7 +17,8 @@ if(process.argv[2]==='test-server'){
  // Exercise legacy three-round rooms independently of the deployed feature set.
  const development=process.argv[3]!=='legacy'
  if(!development)policy.featureEnabled=()=>false
- if(development)Math.random=()=>.12
+ // Keep the pouch draw on Power up with the smaller two-player pool.
+ if(development)Math.random=()=>policy.featureEnabled('limit-catch-up')?0.16:0.12
  let started=development
  engine.stepDuration=frame=>{
   if(frame.kind==='hop'&&frame.players.some(p=>p.bag?.[0]==='Honey'))return 180
@@ -55,6 +56,7 @@ async function test(){
  const iosOrigin='capacitor://'+require('./mobile/capacitor.config.json').server.hostname
  const denied=new WebSocket('ws://'+address+'/',{origin:iosOrigin+'.invalid'})
  await assert.rejects(once(denied,'open'),/Unexpected server response: 401/)
+ let dryTracks=false
  async function connect(request,debug=false,origin='http://'+address){
   const ws=new WebSocket('ws://'+address+(debug?'/?debug':'/'),{origin})
   const inbox=[]
@@ -67,7 +69,7 @@ async function test(){
    inbox.push(msg)
   })
   const send=data=>{
-   const packet={wildRacers:address!=='127.0.0.1:'+port,simpleSlow:address!=='127.0.0.1:'+port,requestId:++requestId,roundId,...require('./protocol').client,...data}
+   const packet={limitCatchUp:dryTracks,dryTracks,wildRacers:address!=='127.0.0.1:'+port,simpleSlow:address!=='127.0.0.1:'+port,requestId:++requestId,roundId,...require('./protocol').client,...data}
    ws.send(JSON.stringify(packet))
    return packet
   }
@@ -92,29 +94,56 @@ async function test(){
  try{
   const [devPort]=await once(dev,'message')
   address='127.0.0.1:'+devPort
-  const bee=await connect({type:'create',character:20,name:'Bee',board:{}})
-  const beeCode=(await bee.read('seat')).code
-  const guest=await connect({...pick,type:'join',code:beeCode})
-  await guest.read('seat')
-  const peers=[bee,guest]
-  bee.send({type:'start'})
-  const firstDrop=await step(peers)
-  assert.deepEqual(firstDrop.game.beeHoney,{3:bee.id})
-  bee.send({type:'roll',seq:firstDrop.seq})
-  const guestTurn=await finishAction(peers,await step(peers))
-  guest.send({type:'roll',steady:3,seq:guestTurn.seq})
-  let outcome=await step(peers),flips=0
-  while(outcome.busy){
-   if(outcome.events[0].kind==='gamble'){
-    flips++
-    assert.equal(outcome.events[0].fly,true)
+  dryTracks=policy.featureEnabled('dry-tracks',environment)
+  if(dryTracks){
+   for(const character of [8,13,20]){
+    const retired=await connect({...pick,type:'create',character})
+    await retired.read('error')
+    retired.ws.close()
    }
-   outcome=await step(peers)
+   const dry=await connect({...pick,type:'create',items:{enabled:true,selected:['Honey','Cleanse','Boost']},board:{2:'mud',3:-1}})
+   const {code}=await dry.read('seat')
+   const lobby=await dry.read('lobby')
+   assert.deepEqual(lobby.items.selected,['Boost'])
+   assert.deepEqual(lobby.board,{3:-1})
+   const stale=await connect({type:'join',code,name:'Old',character:3,dryTracks:false})
+   assert.match((await stale.read('error')).message,/race rules/)
+   stale.ws.close()
+   const incompatible=await connect({type:'join',code,name:'Old',character:3,limitCatchUp:false})
+   assert.match((await incompatible.read('error')).message,/race rules/)
+   incompatible.ws.close()
+   const friend=await connect({type:'join',code,name:'Guest',character:3})
+   await friend.read('seat')
+   dry.send({type:'settings',items:{enabled:true,selected:['Catch up','Boost']}})
+   dry.send({type:'start'})
+   assert.deepEqual((await dry.read('state')).game.itemPool,['Boost'])
+   friend.ws.close()
+   dry.ws.close()
+  }else{
+   const bee=await connect({type:'create',character:20,name:'Bee',board:{}})
+   const beeCode=(await bee.read('seat')).code
+   const guest=await connect({...pick,type:'join',code:beeCode})
+   await guest.read('seat')
+   const peers=[bee,guest]
+   bee.send({type:'start'})
+   const firstDrop=await step(peers)
+   assert.deepEqual(firstDrop.game.beeHoney,{3:bee.id})
+   bee.send({type:'roll',seq:firstDrop.seq})
+   const guestTurn=await finishAction(peers,await step(peers))
+   guest.send({type:'roll',steady:3,seq:guestTurn.seq})
+   let outcome=await step(peers),flips=0
+   while(outcome.busy){
+    if(outcome.events[0].kind==='gamble'){
+     flips++
+     assert.equal(outcome.events[0].fly,true)
+    }
+    outcome=await step(peers)
+   }
+   assert.equal(flips,1)
+   assert.equal(outcome.game.players[0].x,3)
+   assert.equal(outcome.game.players[1].slowed,0)
+   for(const peer of peers)peer.ws.close()
   }
-  assert.equal(flips,1)
-  assert.equal(outcome.game.players[0].x,3)
-  assert.equal(outcome.game.players[1].slowed,0)
-  for(const peer of peers)peer.ws.close()
   const roo=await connect({type:'create',character:19,name:'Roo',items:{enabled:false},board:{}})
   const rooCode=(await roo.read('seat')).code
   const peer=await connect({...pick,type:'join',code:rooCode})
@@ -171,7 +200,7 @@ async function test(){
   owner.send(change)
   const swapped=await owner.read('lobby')
   assert.equal(swapped.members.find(m=>m.bot).character,change.character)
-  const legacy=await connect({type:'join',code,name:'Legacy',character:8})
+  const legacy=await connect({type:'join',code,name:'Legacy',character:dryTracks?11:8})
   assert.equal((await owner.read('lobby')).characterGrid,false)
   owner.send({...change,character:bot.character})
   owner.send({type:'start'})
@@ -180,6 +209,7 @@ async function test(){
   assert.equal(started.game.players.find(p=>p.id===bot.id).character,change.character)
   for(const client of [legacy,visitor,owner])client.ws.close()
  }finally{
+  dryTracks=false
   dev.kill('SIGKILL')
   address='127.0.0.1:'+port
  }

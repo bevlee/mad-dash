@@ -216,11 +216,17 @@ function setRaceFormat(format){
  updateOptions()
 }
 const rememberItems=featureEnabled('remember-items')
+function setupSize(){
+ return online?online.members.length:modeId===0?soloBots+1:undefined
+}
+function setupItems(rules=online?.items??createItems){
+ return limitCatchUp?itemRules(rules,setupSize()):rules
+}
 let createItems=itemRules((rememberItems&&savedJSON('gameItems'))||{enabled:true})
 function updateOptions(){
  const info=$('optionInfo')
  if(!info)return
- const rules=online?.items||createItems
+ const rules=setupItems()
  const count=modeId===0&&!online&&!characterGrid?soloBots+(soloBots===1?' bot · ':' bots · '):''
  const goal=$('pickerGoal')
  if(goal){
@@ -273,7 +279,8 @@ function showItemList(open){
  target.focus({preventScroll:true})
 }
 function syncGameSettings(){
- const rules=online?.items??createItems
+ const rules=setupItems()
+ const available=raceItems(itemNames,setupSize())
  const board=online?.board??selectedBoard
  if(!singleOnly&&online&&$('trackPanel').dataset.format!==online.format){
   $('trackPanel').dataset.format=online.format
@@ -293,10 +300,13 @@ function syncGameSettings(){
   ? !rules.enabled?(boxes?'Turn on to add gift tiles where players can collect items.':'Turn on Items, then add gift tiles in Edit track.')
    : boxes?'Pass or land on a gift tile to collect a random item.':'Choose Edit track to add gift tiles where players can collect items.'
   : !boxes?'Add a gift tile in Edit track to use items.':rules.enabled?'Pass or land on a gift tile to collect an item.':'Gift tiles act like regular tiles.'
- $('itemCount').textContent=rules.enabled?count+' of '+itemNames.length:''
- $('enabledCount').textContent=count+' of '+itemNames.length+' enabled'
- $('selectAll').disabled=count===itemNames.length
- for(const box of $('itemsPanel').querySelectorAll('input'))box.checked=rules.selected.includes(box.value)
+ $('itemCount').textContent=rules.enabled?count+' of '+available.length:''
+ $('enabledCount').textContent=count+' of '+available.length+' enabled'
+ $('selectAll').disabled=count===available.length
+ for(const box of $('itemsPanel').querySelectorAll('input')){
+  box.closest('label').hidden=!available.includes(box.value)
+  box.checked=rules.selected.includes(box.value)
+ }
  if(!rules.enabled&&!$('itemsPanel').hidden)showItemList(false)
 }
 function openGameSettings(){
@@ -314,7 +324,7 @@ function openGameSettings(){
  ${online||topSettings?modePicker(online?.format??selectedFormat):''}
  <div class="bar trackHeading"><h3 id=trackHeading>Track</h3><button class=plain id=editTrack>Edit track${simpleActions?'':' <span aria-hidden=true>›</span>'}</button></div>
  <div id=trackChoices role=radiogroup aria-labelledby=trackHeading>
- ${choice('Classic','+2',beginnerCopy?'Move ahead on + tiles, back on − tiles. Mud slows you down.':'Move ahead, slide back and dodge mud.')}
+ ${choice('Classic','+2',dryTracks?'Move ahead on + tiles and back on − tiles.':beginnerCopy?'Move ahead on + tiles, back on − tiles. Mud slows you down.':'Move ahead, slide back and dodge mud.')}
  ${choice('Snakes &amp; Ladders',ladder,beginnerCopy?'Land on a ladder to climb ahead or a snake to slide back.':'Climb ladders and slide down snakes.')}
  ${choice('Custom','✎','Play on your saved track.')}
  </div>
@@ -340,6 +350,10 @@ function openGameSettings(){
   if(!board||!saveTrack(cleanBoard(board,laps)))syncGameSettings()
  }
  function apply(enabled,selected){
+  // Keep preferences for items that return when more racers join.
+  const available=raceItems(itemNames,setupSize())
+  const hidden=(online?.items??createItems).selected.filter(name=>!available.includes(name))
+  selected=[...raceItems(selected,setupSize()),...hidden]
   saveItems({enabled,selected})
   if(!online||!online.connected)syncGameSettings()
  }
@@ -663,7 +677,7 @@ function connect(request){
  const timeout=setTimeout(()=>{if(!room.connected)socket.close()},7000)
  socket.onopen=async()=>{
   const build=bundledIOS?await iosBuild:undefined
-  if(online?.socket===socket)transmit({...request,...clientProtocol,characterGrid,simpleSlow,wildRacers,key:stored('playerKey'),iosBuild:build})
+  if(online?.socket===socket)transmit({...request,...clientProtocol,characterGrid,simpleSlow,wildRacers,dryTracks,limitCatchUp,key:stored('playerKey'),iosBuild:build})
  }
  function closed(unavailable){
   stopOutageNotice(room)
@@ -879,6 +893,7 @@ function showLobby({members,host,format,items:rules,board,seq,characterGrid:supp
  started=false
  online.lobby()
  Object.assign(online,{members,host,items:rules,board,format,seq,nextRoundAt:0})
+ rules=setupItems(rules)
  if($('profile').open&&$('repick'))refreshRepick()
  $('roundStatus').hidden=true
  const mine=host===online.id,enough=members.length>=2

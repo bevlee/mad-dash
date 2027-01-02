@@ -2,7 +2,7 @@ const {createServer}=require('node:http')
 const {readFileSync}=require('node:fs')
 const {randomInt,randomBytes}=require('node:crypto')
 const {WebSocketServer}=require('ws')
-const {Race,enableWildRacers,enableTileNumbers,playableIds,removeGroupMoves,positionalItem,modifier,flippedRoll,racers,maxPlayers,cleanBoard,itemRules,Playback,stepDuration,escapeName}=require('./race')
+const {Race,enableCatchUpLimit,enableDryTracks,enableWildRacers,enableTileNumbers,playableIds,removeGroupMoves,positionalItem,modifier,flippedRoll,racers,maxPlayers,cleanBoard,itemRules,Playback,stepDuration,escapeName}=require('./race')
 const {limits,identity,active,elect,presence,markAway,markHere}=require('./room-life')
 const {Series,ROUNDS}=require('./series')
 const lanHost=require('node:os').hostname().split('.')[0]+'.local'
@@ -12,6 +12,10 @@ const wildRacers=featureEnabled('wild-racers',environment)
 if(wildRacers)enableWildRacers()
 if(featureEnabled('remove-group-moves',environment))removeGroupMoves()
 if(featureEnabled('one-based-tiles',environment))enableTileNumbers()
+const dryTracks=featureEnabled('dry-tracks',environment)
+if(dryTracks)enableDryTracks()
+const limitCatchUp=featureEnabled('limit-catch-up',environment)
+if(limitCatchUp)enableCatchUpLimit()
 const playable=playableIds(featureEnabled)
 const template=readFileSync(__dirname+'/index.html','utf8')
 const characterGrid=featureEnabled('character-grid',environment)
@@ -326,11 +330,11 @@ function enter(ws,a){
  const name=escapeName(a.name)
  if(a.type!=='resume'&&(!name||Array.from(a.name.trim()).length>24||!playable.includes(a.character)))return error(ws,(characterGrid?'Enter your nickname and choose a character.':'Enter your nickname and choose a racer.'))
  let r=rooms.get(a.code)
- if((a.wildRacers===true)!==(r?.wildRacers??wildRacers)||(a.simpleSlow===true)!==(r?.simpleSlow??simpleSlow))return error(ws,'Refresh Mad Dash to use the same race rules as this room.')
+ if((a.limitCatchUp===true)!==(r?.limitCatchUp??limitCatchUp)||(a.dryTracks===true)!==(r?.dryTracks??dryTracks)||(a.wildRacers===true)!==(r?.wildRacers??wildRacers)||(a.simpleSlow===true)!==(r?.simpleSlow??simpleSlow))return error(ws,'Refresh Mad Dash to use the same race rules as this room.')
  if(a.type==='create'){
   if(rooms.size>=500)return error(ws,'Room limit reached. Try again later.')
   const format=singleOnly?'single':['laps','gauntlet'].includes(a.format)?a.format:a.laps===true?'laps':'single'
-  r={code:newCode(),members:[],seq:0,format,wildRacers,simpleSlow,
+  r={code:newCode(),members:[],seq:0,format,wildRacers,simpleSlow,dryTracks,limitCatchUp,
    get limit(){return this.format==='gauntlet'?ROUNDS:1},board:cleanBoard(a.board,format==='laps'),items:itemRules(a.items)}
   rooms.set(r.code,r)
  }

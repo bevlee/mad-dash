@@ -44,14 +44,14 @@ for(const env of ['development','production']){
  }
 }
 
-// Both hosted games use the same roster. Also check the original roster with flags off.
+// Check each hosted roster. Also check the original roster with flags off.
 for(const env of ['development','production']){
  const engine=require('node:fs').readFileSync('race.js','utf8')
  const {playableIds,enableWildRacers,maxPlayers}=vm.runInNewContext(engine+';({playableIds,enableWildRacers,maxPlayers})')
  assert.equal(playableIds(()=>false).length,17)
  if(featureEnabled('wild-racers',env))enableWildRacers()
  const available=Array.from(playableIds(name=>featureEnabled(name,env)))
- assert.deepEqual(available,[1,2,3,5,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21])
+ assert.deepEqual(available,[1,2,3,5,7,9,10,11,12,14,15,16,17,18,19,21])
  assert.ok(available.length>=maxPlayers)
 }
 
@@ -70,4 +70,35 @@ for(const env of ['development','production']){
  race.move(race.current,2)
  assert.equal(race.current.x,4)
  assert.ok(messages.some(msg=>msg.endsWith('→ tile '+(4+offset))))
+}
+
+// A saved track and item selection cannot restore retired effects.
+{
+ const source=require('node:fs').readFileSync('race.js','utf8')
+ const Race=vm.runInNewContext(source+';enableWildRacers();enableDryTracks();Race')
+ const game=new Race([2,13,19],()=>0,undefined,{enabled:true},{1:'mud',2:'slowed',3:'dizzy',4:-1},false,true)
+ assert.deepEqual(Object.keys(game.board),['4'])
+ assert.ok(!game.itemPool.includes('Honey')&&!game.itemPool.includes('Cleanse'))
+ game.move(game.current,4)
+ assert.equal(game.players[1].x,0) // Even a legacy Beaver cannot surf on minus tiles.
+ const plain=new Race([19,2],()=>0,undefined,undefined,undefined,false,true)
+ assert.ok(!Object.values(plain.board).includes('mud'))
+ assert.ok(!plain.pouchPool.includes('Honey')&&!plain.pouchPool.includes('Cleanse'))
+}
+
+// Count racers at the start, including bots, for both gifts and Lucky Pouch.
+{
+ const source=require('node:fs').readFileSync('race.js','utf8')
+ const Race=vm.runInNewContext(source+';enableWildRacers();enableCatchUpLimit();Race')
+ const rules={enabled:true,selected:['Catch up','Boost']}
+ const duo=new Race([19,2],()=>0,undefined,rules)
+ assert.deepEqual(Array.from(duo.itemPool),['Boost'])
+ const only=new Race([2,3],()=>0,undefined,{enabled:true,selected:['Catch up']})
+ assert.equal(only.tile(3),undefined)
+ for(const ids of [[19,2],[19,2,3]]){
+  const race=new Race(ids,()=>0,undefined,rules)
+  const pouch=new Race(ids)
+  assert.equal(race.itemPool.includes('Catch up'),ids.length>=3)
+  assert.equal(pouch.pouchPool.includes('Catch up'),ids.length>=3)
+ }
 }

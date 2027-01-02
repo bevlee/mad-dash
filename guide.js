@@ -11,13 +11,14 @@ function giftKeyword(){
  return effectKeyword('gift tile','Look for a wrapped present. Pass or land on it in either direction to collect a random item. You can hold one item at a time.','gift')
 }
 function browseItems(){
+ const available=raceItems(itemNames,setupSize())
  const guide=$('guide')
  const sections=[
   ['Movement',['Feather','Backstep','Boost','Catch up']],
   ['Your rolls',['Power up','Reroll']],
   ['Defence',['Bubble','Grounded','Cleanse']],
   ['Disruption',['Honey']]
- ].map(([title,names])=>[title,names.filter(name=>itemNames.includes(name))]).filter(([,names])=>names.length)
+ ].map(([title,names])=>[title,names.filter(name=>available.includes(name))]).filter(([,names])=>names.length)
  const selected={character:picked}
  const concise=featureEnabled('clear-item-guide')
  const intro=beginnerCopy
@@ -32,7 +33,7 @@ function browseItems(){
  }
  const disabled=n=>modeId!==2&&(!createItems.enabled||!createItems.selected.includes(n))
  const grouped=sections.flatMap(([,names])=>names)
- const extra=itemNames.filter(n=>!grouped.includes(n))
+ const extra=available.filter(n=>!grouped.includes(n))
  if(extra.length)sections.push(['Other',extra])
  guide.innerHTML=`<div class=guideHead><div class=bar><h2 id=guideTitle tabindex=-1>All items</h2><button class=plain onclick="$('guide').close()">Close</button></div><div id=guideClock role=status></div></div>
  <p class=itemIntro>${intro}</p>
@@ -46,7 +47,9 @@ function tourAbility(id){
  const portrait=`<span class=tourRacer>${face({id})}<b>${name}</b></span>`
  if(!hasAbility(id))return guideRow(portrait,abilities[id],effect)
  // Keep the trigger in the sentence when the effect doesn't already explain it.
- const copy=id===0?'When your turn ends, push all other players back 1 tile.':skillTiming(id)==='At the end of your turn'
+ const copy=clearKickAndSlide&&(id===7||id===9)
+  ?skillTiming(id)+', '+effect[0].toLowerCase()+effect.slice(1)
+  :id===0?'When your turn ends, push all other players back 1 tile.':skillTiming(id)==='At the end of your turn'
   ?'When your turn ends, '+effect[0].toLowerCase()+effect.slice(1)
   :effect
  const label=effectKeyword('Ability',(groupMovesRemoved?'':characterCopy('Each racer has a special power. '))+skillSummary(id))
@@ -82,8 +85,8 @@ function rules(tour=false,fromHelp=false){
  const gauntlet=playing?series.limit>1:format==='gauntlet'&&(lobby||modeId!==2)
  const cut=Math.ceil(size/2)
  const unknown=picker&&modeId===2
- const pool=playing?game.itemPool:unknown?itemNames:(lobby?online.items:createItems).selected
- const enabled=playing?pool.length>0:unknown||(lobby?online.items:createItems).enabled
+ const pool=playing?game.itemPool:unknown?itemNames:setupItems().selected
+ const enabled=playing?pool.length>0:unknown||setupItems().enabled
  const board=playing?game.board:lobby?online.board:selectedBoard
  const pickups=enabled&&(unknown||Object.values(board).includes('box'))
  const showItems=beginnerCopy?pickups:enabled
@@ -97,7 +100,7 @@ function rules(tour=false,fromHelp=false){
  const finishIcon='<span class="tile tourTile flag" aria-hidden="true"></span>'
  const finishRule=gauntlet?finish:finish.replaceAll('round ends','race ends').replaceAll('the round','the race')
  const scoring=size>=2?'<div class=pointStrip>'+Array.from({length:size},(_,i)=>`<span>#${i+1}<b>${points(size,i+1)}</b></span>`).join('')+'</div>':characterCopy('A higher finish earns more points. Check here once another racer joins for the exact scores.')
- const action=character===14&&beginnerCopy?racers[14][2]:character===14?'Roll 1–4. Add 0 on your first turn, 1 on your second, 2 on your third, and so on. The bonus resets each round.':character===2?'Pick a move of 1–4 tiles or roll a die for 1–6.':character===3?'Roll 1–6, then keep the roll or flip it. For example, a 2 flips to 5.':'Roll 1–6 and move forward by that many tiles.'
+ const action=character===14&&beginnerCopy?racers[14][2]:character===14?'Roll 1–4. Add 0 on your first turn, 1 on your second, 2 on your third, and so on. The bonus resets each round.':character===2?'Pick a move of 1–4 tiles or roll a die for 1–6.':character===3&&scenePreviews?racers[3][2]:character===3?'Roll 1–6, then keep the roll or flip it. For example, a 2 flips to 5.':'Roll 1–6 and move forward by that many tiles.'
  if(tour){
   const goal=laps?'Cross the line twice to win.':unknown&&!singleOnly?'The host chooses the race mode.':gauntlet?'Reach the finishing tile each round. Most points after three rounds wins.':beginnerCopy?'Be first to reach the finish.':'Reach the finish as quick as possible.'
   const turn=beginnerCopy?action:character===2?'Choose 1–4 tiles or roll a die.':character===3?'Roll a die, then keep or flip the result.':'Roll a die and move forward that many tiles.'
@@ -158,7 +161,7 @@ function rules(tour=false,fromHelp=false){
  const topic=(icon,title,copy)=>accordions?section(title,guideRow(icon,'',copy)):guideRow(icon,title,copy)
  const landingIntro=beginnerCopy
   ? 'Regular tiles have no extra effect. Land on a + or − tile to move again. If you land on another special tile, follow its effect too.'+
-    (character===5?' Frog skips the tile’s effect when leaping. '+abilityText('Honey')+(showItems?' and gift tiles still work.':' still works.'):'')
+    (character===5?' Frog skips the tile’s effect when leaping.'+(dryTracks?(showItems?' Gift tiles still work.':''):' '+abilityText('Honey')+(showItems?' and gift tiles still work.':' still works.')):'')
   : 'Land on a tile at the end of any move to trigger it. Follow the yellow path to your destination. A bonus move can trigger another tile.'+(character===5?' Leap Frog skips landing effects when you leap. Boxes and puddles still work.':'')
  const landing=`
  <p>${landingIntro}</p>
@@ -187,7 +190,7 @@ function rules(tour=false,fromHelp=false){
  <p>${characterCopy('Tap a tile or racer for details. Tap a crowd to pick a racer.')}</p>
  ${unknown||Object.values(board).some(t=>t?.to!==undefined)?'<p>Snakes and ladders skip straight to their destination. Landing effects still apply.</p>':''}
  <p>${beginnerCopy?'If a move brings you back to a tile you already landed on during that move, its effect won’t repeat.':'Landing on the same tile twice ends the chain.'}</p>
- ${showItems&&beginnerCopy?'<p>Gift tiles can be used again. If you use Honey or a movement item while moving, it takes effect when you land.</p>':enabled&&!beginnerCopy?'<p>Item boxes stay active. Items reset each round. Grounded blocks a push'+(groupMovesRemoved?'':' or pull')+' if you use it before it moves you.</p>':''}
+ ${showItems&&beginnerCopy?'<p>Gift tiles can be used again. If you use '+(dryTracks?'':'Honey or ')+'a movement item while moving, it takes effect when you land.</p>':enabled&&!beginnerCopy?'<p>Item boxes stay active. Items reset each round. Grounded blocks a push'+(groupMovesRemoved?'':' or pull')+' if you use it before it moves you.</p>':''}
  </details>`
  if(accordions)guide.querySelector('.guideHead').classList.add('plainHeadings')
  if(helpLayout){

@@ -56,6 +56,7 @@ function hasAbility(id){return !groupMovesRemoved||id!==0&&id!==4}
 // Keep character and seat IDs stable while racers sit out.
 function playableIds(featureEnabled){
  const paused=featureEnabled('rest-fox-bear-dragon')?[0,4,6]:[]
+ if(featureEnabled('dry-tracks'))paused.push(8,13,20)
  return racers.map((_,id)=>id).filter(id=>!paused.includes(id)&&(id<17||featureEnabled("wild-racers")))
 }
 const maxPlayers=10
@@ -93,15 +94,32 @@ const items={
  Reroll:'On your next roll, keep the result or roll again once.'
 }
 const itemNames=Object.keys(items)
-function itemRules(input){
+let limitCatchUp=false
+function enableCatchUpLimit(){limitCatchUp=true}
+function raceItems(names,size){
+ return limitCatchUp&&size<3?names.filter(name=>name!=='Catch up'):names
+}
+function itemRules(input,size){
  const saved=Array.isArray(input?.selected)?input.selected.map(n=>n==='Banana'?'Honey':n):null
- const selected=saved?itemNames.filter(n=>saved.includes(n)):itemNames.slice()
+ const selected=raceItems(saved?itemNames.filter(n=>saved.includes(n)):itemNames.slice(),size)
  return {enabled:input?.enabled===true&&selected.length>0,selected}
 }
 const classicBoard={...track,3:'box',8:'box',13:'box',17:'box'}
 const snakesBoard={...classicBoard,1:{to:10},4:{to:12},15:{to:13},18:{to:8}}
 const lapClassicBoard={...classicBoard,19:-2}
 const lapSnakesBoard={...snakesBoard,19:-2,1:{to:12},4:{to:10}}
+let dryTracks=false
+function enableDryTracks(){
+ dryTracks=true
+ for(const board of [track,classicBoard,snakesBoard,lapClassicBoard,lapSnakesBoard]){
+  for(const x of Object.keys(board))if(board[x]==='mud')delete board[x]
+ }
+ for(const name of ['Honey','Cleanse']){
+  const index=itemNames.indexOf(name)
+  if(index>=0)itemNames.splice(index,1)
+ }
+ items.Bubble='Block one forced backward move, including a backward tile.'
+}
 // Rows count upward from zero. The lap line (0/20) is on the left edge.
 function boardRow(x,laps=false){
  if(!laps)return Math.floor(x/5)
@@ -116,7 +134,7 @@ function cleanBoard(input,laps=false){
  const board={}
  for(let x=1;x<(laps?20:finishTile);x++){
   const t=['dizzy','slowed'].includes(input[x])?'mud':input[x]
-  if(t==='box'||t==='mud'||Number.isInteger(t)&&t!==0&&Math.abs(t)<=3)board[x]=t
+  if(t==='box'||(!dryTracks&&t==='mud')||Number.isInteger(t)&&t!==0&&Math.abs(t)<=3)board[x]=t
   else {
    // Redirect old finish links only when they still cross a row.
    const to=!laps&&t?.to===20?finishTile:t?.to
@@ -275,13 +293,13 @@ class Race{
   this.laps=laps===true
   this.finish=this.laps?40:finishTile
   this.board=cleanBoard(board,this.laps)
-  const {enabled,selected}=itemRules(rules)
+  const {enabled,selected}=itemRules(rules,ids.length)
   this.itemPool=enabled?selected:[]
   this.random=random; this.emit=emit; this.puddles=[]
   this.players=makeRoster(ids).map((player,i)=>({...player,i,x:0,turnMoves:0,stats:{rolls:0,rollSum:0,ones:0,sixes:0,forward:0,back:0,pushed:0,pulled:0,dizzyHits:0,hits:0,used:0,pickups:0,leaps:0,cleanses:0,dizzyLoss:0,maxForward:0,maxBack:0,maxGain:0,maxTargets:0,maxChain:0,noProgress:0,badTiles:0,forcedBack:0,targeted:0},...(enabled?{bag:[],itemIds:[],power:0}:{}),slowed:0,grounded:false,place:0}))
   this.cut=Math.ceil(ids.length/2);this.finished=0;this.turn=0;this.moves=0
   if(wildRacers){
-   if(!enabled&&this.players.some(p=>p.character===19))this.pouchPool=itemNames.slice()
+   if(!enabled&&this.players.some(p=>p.character===19))this.pouchPool=raceItems(itemNames.slice(),ids.length)
    this.beeHoney={}
    this.#scatterHoney()
   }
@@ -891,4 +909,4 @@ class Race{
   if(wildRacers)this.#scatterHoney()
  }
 }
-if(typeof module!=='undefined')module.exports={Race,enableWildRacers,enableTileNumbers,tileNumber,playableIds,removeGroupMoves,positionalItem,modifier,movementRoute,flippedRoll,racers,maxPlayers,itemRules,itemNames,Playback,stepDuration,points,track,cleanBoard,classicBoard,snakesBoard,lapSnakesBoard,makeRoster,escapeName}
+if(typeof module!=='undefined')module.exports={Race,enableCatchUpLimit,enableDryTracks,enableWildRacers,enableTileNumbers,tileNumber,playableIds,removeGroupMoves,positionalItem,modifier,movementRoute,flippedRoll,racers,maxPlayers,itemRules,itemNames,Playback,stepDuration,points,track,cleanBoard,classicBoard,snakesBoard,lapSnakesBoard,makeRoster,escapeName}

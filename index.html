@@ -814,6 +814,7 @@ dialog,.row span,#results,#cue,#focus,.skill{overflow-wrap:anywhere}
 .masterRule{margin-top:12px;padding:12px;border-radius:14px;background:#dcece2}
 #enabledCount,.itemOptions small{color:var(--muted)}
 .itemOptions{background:#fffef8;border:1px solid #d8ded4;border-radius:16px}
+.itemOptions label[hidden]{display:none}
 .itemOptions label{padding:11px 12px;min-height:62px}
 .itemOptions label+label{border-top:1px solid #e2e5da}
 .itemOptions span{flex:1}
@@ -2009,6 +2010,65 @@ html:has(#modal.scrollRacers[open]),body:has(#modal.scrollRacers[open]){overflow
  .alignedMenus .pickerFields :is(.gameSettingsButton,.identity label),.alignedMenus .characterHeading h2{font-size:14px}
 }
 
+/* Ability examples share a tile row. Static poses show the result with motion off. */
+.skillScene .routeLabel{display:grid;white-space:nowrap;font-size:11px}
+.routeLabel>span{grid-area:1/1;margin:0}
+.routeLabel>span:first-child,.pouchGift{opacity:0}
+.routeDemo{display:grid;grid-template-columns:repeat(var(--cells),1fr);gap:2px}
+.routeCell,.routePiece{grid-row:1;display:grid;place-items:center;min-width:0}
+.routeCell{grid-template-columns:100%;background:#fffdf4;border-radius:5px;box-shadow:0 2px var(--ink);align-items:start;padding-top:2px;color:#a33226;font:900 11px/16px system-ui}
+.routePiece{align-self:end;z-index:1;margin-bottom:1px;grid-template-columns:100%}
+.routePiece.upper{align-self:start;margin:2px 0 0}
+.routePiece svg{width:20px;max-width:none}
+.routeCell>*{grid-area:1/1}
+.routeCell .itemIcon,.routeCell .dieFace,.routeCell svg,.routeCell .giftIcon{width:17px;height:17px;border-width:1px;box-shadow:none}
+.routeCell .itemIcon svg{width:100%;height:100%}
+.pouchGift{position:relative}
+.pouchGift b{position:absolute;inset:1px 0 0;color:#132e27;font:1000 15px/16px system-ui;text-shadow:0 1px white,1px 0 white,-1px 0 white,0 -1px white}
+.skillScene .flipPairs{display:flex;align-items:center;justify-content:space-evenly}
+.flipPairs b{font:800 14px/1.1 system-ui;background:#fffdf4;border-radius:5px;padding:2px 5px}
+.flipPairs i{display:block;color:#236850;font:900 11px/1 system-ui}
+
+/* Tile number, printed effect, then any Honey added during play. */
+#track .tile.barTile{
+ --barHeight:clamp(18px,4cqw,23px);
+ --barColor:#ffcf50;
+ padding-top:var(--barHeight);
+}
+#track .barTile.box,#track .barTile.mud,#track .barTile.honeyTile{background:#fffcee}
+#track .barTile.mud{--barColor:#8b4d30}
+#track .barTile.honeyTile{--barColor:#ffdc80}
+#track .barTile.up{--barColor:#70d69b}
+#track .barTile.down{--barColor:#ff876e}
+.tileBar{
+ position:absolute;inset:0 0 auto;height:var(--barHeight);border-radius:inherit;
+ border-bottom-left-radius:0;border-bottom-right-radius:0;
+ display:flex;align-items:center;gap:1px;padding:0 4px;
+ color:#173331;background:var(--barColor);z-index:3;pointer-events:none
+}
+.mud .tileBar{color:#fff}
+#track .tileBar small{color:inherit;margin-right:auto;font:800 10px/1 Rubik,system-ui}
+.tileBar strong{font:800 clamp(10px,2.1cqw,13px)/1 Rubik,system-ui;letter-spacing:0}
+#track .tileBar .mudIcon{stroke:#fff1cb}
+#track .tileBar strong{flex-shrink:0}
+#track .tileBar :is(.beeMark,.honeyCoating){flex:0 1 var(--barHeight);width:var(--barHeight)}
+.tileBar strong,.tileBar .beeMark,#track .barTile .honeyCoating{display:grid;place-items:center;min-width:0}
+#track .barTile .honeyCoating{position:static;overflow:visible}
+#track .barTile .tileBar svg{display:block;width:calc(var(--barHeight) - 2px);max-width:100%;height:calc(var(--barHeight) - 2px);margin:0}
+#track .barTile .tileBar .moveValue{font-size:13px;color:inherit}
+#track .tile.barTile:not(:has(.piece))>strong{margin:0;padding:0}
+#track .barTile>strong svg{width:clamp(24px,6.5cqw,36px);height:auto}
+#track .barTile .pack:not(:empty){margin:auto 0;align-items:center}
+#track .barTile .pack .piece:only-child{max-width:min(72%,46px)}
+@media(max-width:550px){
+ .tileBar{padding:0 3px}
+ #track .barTile .pack .piece:only-child{max-width:clamp(24px,calc(22svh - 99px),39px)}
+ #track .barTile .pack:has(.piece:nth-child(4)){grid-template-columns:repeat(3,minmax(0,1fr));display:grid;gap:1px;margin:auto 0}
+ #track .barTile .pack:has(.piece:nth-child(7)){grid-template-columns:repeat(4,minmax(0,1fr))}
+ #track .barTile .pack:has(.piece:nth-child(4)) .piece{width:100%;margin:0;max-width:clamp(12px,2.1svh,17px)}
+ #track .barTile .pack:has(.piece:nth-child(7)) .piece{max-width:clamp(9px,1.5svh,13px)}
+}
+
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <radialGradient id="bubbleGlass" cx="45%" cy="40%" r="60%">
@@ -2062,7 +2122,7 @@ html:has(#modal.scrollRacers[open]),body:has(#modal.scrollRacers[open]){overflow
  <!-- NEWS_START --><button id=newsButton hidden class=plain onclick="openNews()" aria-haspopup="dialog">What’s New <span aria-hidden="true">›</span></button><!-- NEWS_END -->
  <button id=leaveGame hidden class=plain aria-haspopup=dialog onclick="confirmLeave(true)">Leave game</button>
  <button class=primary onclick="$('preferences').close()">Done</button>
- <footer><b id=gameVersion>v1.1.0-dev · Honey & Slow · 9d798495</b><span id=platformInfo></span>
+ <footer><b id=gameVersion>v1.1.0-dev · Dry tracks · a22b5259</b><span id=platformInfo></span>
  <details><summary>Connection details</summary><div id=protocolInfo></div><div id=roomFeatures></div></details></footer>
 </dialog>
 <!-- NEWS_START -->
@@ -2147,6 +2207,7 @@ function hasAbility(id){return !groupMovesRemoved||id!==0&&id!==4}
 // Keep character and seat IDs stable while racers sit out.
 function playableIds(featureEnabled){
  const paused=featureEnabled('rest-fox-bear-dragon')?[0,4,6]:[]
+ if(featureEnabled('dry-tracks'))paused.push(8,13,20)
  return racers.map((_,id)=>id).filter(id=>!paused.includes(id)&&(id<17||featureEnabled("wild-racers")))
 }
 const maxPlayers=10
@@ -2184,15 +2245,32 @@ const items={
  Reroll:'On your next roll, keep the result or roll again once.'
 }
 const itemNames=Object.keys(items)
-function itemRules(input){
+let limitCatchUp=false
+function enableCatchUpLimit(){limitCatchUp=true}
+function raceItems(names,size){
+ return limitCatchUp&&size<3?names.filter(name=>name!=='Catch up'):names
+}
+function itemRules(input,size){
  const saved=Array.isArray(input?.selected)?input.selected.map(n=>n==='Banana'?'Honey':n):null
- const selected=saved?itemNames.filter(n=>saved.includes(n)):itemNames.slice()
+ const selected=raceItems(saved?itemNames.filter(n=>saved.includes(n)):itemNames.slice(),size)
  return {enabled:input?.enabled===true&&selected.length>0,selected}
 }
 const classicBoard={...track,3:'box',8:'box',13:'box',17:'box'}
 const snakesBoard={...classicBoard,1:{to:10},4:{to:12},15:{to:13},18:{to:8}}
 const lapClassicBoard={...classicBoard,19:-2}
 const lapSnakesBoard={...snakesBoard,19:-2,1:{to:12},4:{to:10}}
+let dryTracks=false
+function enableDryTracks(){
+ dryTracks=true
+ for(const board of [track,classicBoard,snakesBoard,lapClassicBoard,lapSnakesBoard]){
+  for(const x of Object.keys(board))if(board[x]==='mud')delete board[x]
+ }
+ for(const name of ['Honey','Cleanse']){
+  const index=itemNames.indexOf(name)
+  if(index>=0)itemNames.splice(index,1)
+ }
+ items.Bubble='Block one forced backward move, including a backward tile.'
+}
 // Rows count upward from zero. The lap line (0/20) is on the left edge.
 function boardRow(x,laps=false){
  if(!laps)return Math.floor(x/5)
@@ -2207,7 +2285,7 @@ function cleanBoard(input,laps=false){
  const board={}
  for(let x=1;x<(laps?20:finishTile);x++){
   const t=['dizzy','slowed'].includes(input[x])?'mud':input[x]
-  if(t==='box'||t==='mud'||Number.isInteger(t)&&t!==0&&Math.abs(t)<=3)board[x]=t
+  if(t==='box'||(!dryTracks&&t==='mud')||Number.isInteger(t)&&t!==0&&Math.abs(t)<=3)board[x]=t
   else {
    // Redirect old finish links only when they still cross a row.
    const to=!laps&&t?.to===20?finishTile:t?.to
@@ -2366,13 +2444,13 @@ class Race{
   this.laps=laps===true
   this.finish=this.laps?40:finishTile
   this.board=cleanBoard(board,this.laps)
-  const {enabled,selected}=itemRules(rules)
+  const {enabled,selected}=itemRules(rules,ids.length)
   this.itemPool=enabled?selected:[]
   this.random=random; this.emit=emit; this.puddles=[]
   this.players=makeRoster(ids).map((player,i)=>({...player,i,x:0,turnMoves:0,stats:{rolls:0,rollSum:0,ones:0,sixes:0,forward:0,back:0,pushed:0,pulled:0,dizzyHits:0,hits:0,used:0,pickups:0,leaps:0,cleanses:0,dizzyLoss:0,maxForward:0,maxBack:0,maxGain:0,maxTargets:0,maxChain:0,noProgress:0,badTiles:0,forcedBack:0,targeted:0},...(enabled?{bag:[],itemIds:[],power:0}:{}),slowed:0,grounded:false,place:0}))
   this.cut=Math.ceil(ids.length/2);this.finished=0;this.turn=0;this.moves=0
   if(wildRacers){
-   if(!enabled&&this.players.some(p=>p.character===19))this.pouchPool=itemNames.slice()
+   if(!enabled&&this.players.some(p=>p.character===19))this.pouchPool=raceItems(itemNames.slice(),ids.length)
    this.beeHoney={}
    this.#scatterHoney()
   }
@@ -2982,7 +3060,7 @@ class Race{
   if(wildRacers)this.#scatterHoney()
  }
 }
-if(typeof module!=='undefined')module.exports={Race,enableWildRacers,enableTileNumbers,tileNumber,playableIds,removeGroupMoves,positionalItem,modifier,movementRoute,flippedRoll,racers,maxPlayers,itemRules,itemNames,Playback,stepDuration,points,track,cleanBoard,classicBoard,snakesBoard,lapSnakesBoard,makeRoster,escapeName}
+if(typeof module!=='undefined')module.exports={Race,enableCatchUpLimit,enableDryTracks,enableWildRacers,enableTileNumbers,tileNumber,playableIds,removeGroupMoves,positionalItem,modifier,movementRoute,flippedRoll,racers,maxPlayers,itemRules,itemNames,Playback,stepDuration,points,track,cleanBoard,classicBoard,snakesBoard,lapSnakesBoard,makeRoster,escapeName}
 
 const ROUNDS=3
 const peaks=new Set(['maxForward','maxBack','maxGain','maxTargets','maxChain','noProgress'])
@@ -3140,7 +3218,7 @@ if(typeof module!=='undefined')module.exports={Series,highlights,ROUNDS}
 </script><script>
 const gameEnvironment=['dev.race.bevsoft.com','dev.maddash.bevsoft.com','localhost','127.0.0.1','[::1]'].includes(location.hostname)?'development':'production'
 const featureEnabled=(name)=>flagValue(name,gameEnvironment,gameFlags)
-const gameFlags={"development":{"whats-new":true,"Honey":true,"Reroll":true},"production":{"Honey":true,"Reroll":true,"advanced-settings":true,"aligned-guide":true,"bot-count-badge":true,"character-abilities":true,"character-grid":true,"clear-item-guide":true,"clear-roll":true,"clear-track-labels":true,"compact-turns":true,"first-race-copy":true,"flat-item-tiles":true,"game-settings-popup":true,"help-accordions":true,"help-layout":true,"icon-menu":true,"independent-motion":true,"keep-bot-list":true,"live-ability-previews":true,"lock-occupied-characters":true,"menu-alignment":true,"no-underlines":true,"one-based-tiles":true,"rejoin-button":true,"remember-items":true,"remove-group-moves":true,"rest-fox-bear-dragon":true,"return-to-parent":true,"scroll-racers":true,"settings-leave":true,"short-catch-up":true,"side-roll":true,"simple-actions":true,"simple-slow":true,"single-line-characters":true,"single-race-only":true,"top-game-settings":true,"touch-controls":true,"tutorial-label":true,"tutorial-return":true,"wild-racers":true,"whats-new":false}}
+const gameFlags={"development":{"whats-new":true,"Honey":false,"Reroll":true},"production":{"Honey":false,"Reroll":true,"ability-scenes":true,"advanced-settings":true,"aligned-guide":true,"bot-count-badge":true,"character-abilities":true,"character-grid":true,"clear-item-guide":true,"clear-kick-and-slide":true,"clear-roll":true,"clear-track-labels":true,"compact-turns":true,"dry-tracks":true,"first-race-copy":true,"flat-item-tiles":true,"game-settings-popup":true,"help-accordions":true,"help-layout":true,"icon-menu":true,"independent-motion":true,"keep-bot-list":true,"limit-catch-up":true,"live-ability-previews":true,"lock-occupied-characters":true,"menu-alignment":true,"no-underlines":true,"one-based-tiles":true,"plain-cat-trigger":true,"plain-dog-trigger":true,"rejoin-button":true,"remember-items":true,"remove-group-moves":true,"rest-fox-bear-dragon":true,"return-to-parent":true,"scroll-racers":true,"settings-leave":true,"short-catch-up":true,"side-roll":true,"simple-actions":true,"simple-slow":true,"simple-version":true,"single-line-characters":true,"single-race-only":true,"sting-arrival":true,"tile-effect-bars":true,"top-game-settings":true,"touch-controls":true,"tutorial-label":true,"tutorial-return":true,"whats-new":false,"wild-racers":true}}
 function flagValue(name,environment,settings){
  if(environment!=='development'&&environment!=='production')throw Error('Invalid game environment')
  const flags=settings[environment]
@@ -3165,6 +3243,8 @@ const compactTurns=featureEnabled('compact-turns')
 if(compactTurns)document.documentElement.classList.add('compactTurns')
 const sideRoll=featureEnabled('side-roll')
 if(sideRoll)document.documentElement.classList.add('sideRoll')
+if(featureEnabled('dry-tracks'))enableDryTracks()
+if(featureEnabled('limit-catch-up'))enableCatchUpLimit()
 const playable=playableIds(featureEnabled)
 const characterGrid=featureEnabled('character-grid')
 if(featureEnabled('single-line-characters'))document.documentElement.classList.add('fitCharacters')
@@ -3175,7 +3255,7 @@ if(characterGrid){
  for(const entry of racers)entry[2]=characterCopy(entry[2])
  $('turnQueue').setAttribute('aria-label',characterCopy($('turnQueue').getAttribute('aria-label')))
 }
-function demoIds(ids){return ids.map(id=>playable.includes(id)?id:id===0?7:8)}
+function demoIds(ids){return ids.map(id=>playable.includes(id)?id:id===0?7:dryTracks?9:8)}
 let who=playable[0],soloBots=1,game,me,started=false,left=10,choice=null,wait=0,events=[],frame=null,last=performance.now()
 function player(id){return game.players.find(p=>p.id===id)}
 function face(p,board=false){
@@ -3255,24 +3335,106 @@ if(beginnerCopy&&wildRacers){
  timingHelp['At turn start']='Look for the Bee label on your Honey. When another player lands there, the game picks one of two equally likely outcomes. You fly 2 tiles or that player gets Slowed.'
  timingHelp['On any turn']='For example, landing on +3 moves you forward 6 tiles. Your die roll stays the same.'
 }
+if(dryTracks){
+ timingHelp['On a regular tile']='Your pouch uses one item per move, even if the item moves you again. It works without gift tiles.'
+ timingHelp['When moving back']='A −3 tile sends you forward 3 tiles.'
+}
+const clearKickAndSlide=wildRacers&&featureEnabled('clear-kick-and-slide')
+if(clearKickAndSlide){
+ abilityTiming[7]='Once per turn'
+ timingHelp[abilityTiming[7]]='On your turn, start behind a player and move past them. Landing on their tile doesn’t count.'
+ abilityTiming[9]='On rolling a 1 or 2'
+ timingHelp[abilityTiming[9]]='Move first, then kick. If a player pushes you back, kick them after their ability ends. A blocked push doesn’t trigger a kick.'
+}
+const plainCatTrigger=wildRacers&&featureEnabled('plain-cat-trigger')
+if(plainCatTrigger){
+ abilityTiming[16]=''
+ wildHints[16]='Jump 2 tiles if a player lands 1 tile behind you'
+}
+if(wildRacers&&featureEnabled('plain-dog-trigger')){
+ abilityTiming[1]=''
+ wildHints[1]='If someone lands on your tile, you both run 2 tiles'
+}
 function skillTiming(id){
  return hasAbility(id)?abilityTiming[id]??'After rolling':''
 }
-function timingKeyword(id){
+function timingKeyword(id,suffix=''){
  const label=skillTiming(id)
  if(!label)return ''
- return `<button type="button" class="skillWhen" aria-label="${label}" aria-controls="effectHelp" aria-expanded="false" data-help="${timingHelp[label]}">${label}</button>`
+ return `<button type="button" class="skillWhen" aria-label="${label}" aria-controls="effectHelp" aria-expanded="false" data-help="${timingHelp[label]}">${label}</button>${suffix}`
 }
 function skillSummary(id){
- return (hasAbility(id)?skillTiming(id)+' · ':'')+racers[id][2]
+ const timing=skillTiming(id)
+ return (timing?timing+' · ':'')+racers[id][2]
 }
 // One example roll per character. Classic and animated previews share the engine result.
 const exampleRolls={
  1:[3,'Roll'],7:[4,'Even roll','Even'],8:[3,'Alone'],9:[2,'Low roll'],11:[3,'3 tiles behind'],
  13:[6,'First roll','First roll · +4'],14:[2,'Turn 3','Turn 3 · +2'],15:[5,'High roll'],16:[3,'Odd roll','Odd']
 }
+// Positions are local to the preview. Pauses separate the landing from the reaction.
+const scenePreviews=featureEnabled('ability-scenes')
+const previewRoutes={
+ 1:{title:'Player joins',result:'Both run +2',count:4,actor:[1,1,1,2,3],other:[0,1,1,2,3],impact:1},
+ 7:{title:'Pass a player',result:'Bump & slide',count:5,actor:[0,1,2,2,2,3,4],other:[1,1,1,1,0,0,0],impact:3},
+ 8:{title:'Land on Mud',result:'Jump +3',count:5,actor:[0,1,1,2,3,4],impact:1,mark:1},
+ 9:{title:'Roll a 1',result:'Kick back 3',count:4,actor:[1,2,2,2,2,2],other:[3,3,3,2,1,0],impact:2,mark:0},
+ 10:{title:'Pass a player',result:'Push +1, run +1',count:4,actor:[0,1,2,2,2,3],other:[1,1,1,1,2,2],impact:2},
+ 16:{title:'1 tile behind',result:'Jump +2',count:5,actor:[2,2,2,3,4],other:[0,1,1,1,1],impact:1},
+ 17:{title:'Roll a 3',result:'Move 2 instead',count:4,actor:[1,1,1,1],other:[0,1,2,2],impact:1,mark:3},
+ 18:{title:'Player passes',result:'Fly +1',count:3,actor:[1,1,1,1,2],other:[0,1,2,2,2],impact:2},
+ 19:{title:'Random item',result:'Boost +3',count:5,actor:[0,1,1,1,1,2,3,4],impact:3,mark:1},
+ 21:{title:'Land on −2',result:'Bounce +2',count:4,actor:[0,1,1,2,3],impact:1,mark:1}
+}
+function routeExample(id){
+ const route=previewRoutes[id]
+ const piece=(who,path,top)=>`<div class="routePiece ${top?'upper':''}" style="grid-column:${path.at(-1)+1}">${face({id:who})}</div>`
+ const mark=id===17?'−1':id===8?mudIcon:id===9?dieFace(1):id===21?'−2':id===19?
+  `<i class=pouchGift>${giftIcon}<b>?</b></i>${itemIcon('Boost')}`:''
+ return demoScene(`<small class=routeLabel><span>${route.title}</span><span>${route.result}</span></small>
+  <div class=routeDemo data-scene="${id}" style="--cells:${route.count}">
+   ${Array.from({length:route.count},(_,i)=>`<div class=routeCell style="grid-column:${i+1}">${i===route.mark?mark:''}</div>`).join('')}
+   ${piece(id,route.actor,!!route.other)}${route.other?piece(15,route.other,false):''}
+  </div>`)
+}
+function animateRoute(track){
+ const route=previewRoutes[track.dataset.scene]
+ const cells=track.querySelectorAll('.routeCell')
+ const stride=cells[1].getBoundingClientRect().left-cells[0].getBoundingClientRect().left
+ const beat=440,delay=350,impact=delay+route.impact*beat
+ const duration=beat*(route.actor.length-1)
+ const pieces=track.querySelectorAll('.routePiece')
+ for(const [index,piece] of pieces.entries()){
+  const path=index?route.other:route.actor
+  const frames=[]
+  for(let i=1;i<path.length;i++){
+   const dx=(path[i-1]-path[i])*stride
+   const end=(path[i]-path.at(-1))*stride
+   const poses=dx?hopAnimation({kind:'preview',steps:1,dx,height:piece.classList.contains('upper')?3:8,beat}).frames:
+    [{offset:0,transform:'none'},{offset:1,transform:'none'}]
+   for(const pose of poses)frames.push({
+    offset:(i-1+pose.offset)/(path.length-1),
+    transform:'translateX('+end+'px)'+(dx?' '+pose.transform:'')
+   })
+  }
+  piece.animate(frames,{duration,delay,fill:'backwards'})
+ }
+ const flash=cells[route.other?route.other[route.impact]:route.mark]
+ flash.animate([{background:'#ffe16a',outline:'2px solid #f4ae29'},{background:'#fffdf4',outline:'0 solid transparent'}],{delay:impact-60,duration:540})
+ const [before,after]=track.previousElementSibling.children
+ before.animate([{opacity:1},{opacity:0}],{delay:impact-90,duration:90,fill:'backwards'})
+ after.animate([{opacity:0,transform:'scale(.85)'},{opacity:1,transform:'scale(1)'}],{delay:impact,duration:170,fill:'backwards'})
+ const gift=track.querySelector('.pouchGift')
+ if(gift){
+  gift.animate([{opacity:0,transform:'scale(.3)'},{opacity:1,transform:'scale(1.15)',offset:.22},{opacity:1,transform:'scale(1)',offset:.85},{opacity:0,transform:'scale(.5)'}],{delay:delay+beat,duration:2*beat})
+  track.querySelector('.itemIcon').animate([{opacity:0,transform:'scale(.5)'},{opacity:1,transform:'scale(1)'}],{delay:impact,duration:180,fill:'backwards'})
+ }
+}
+
 // Each vignette shows a single legal example, independent of race state.
 function skillPreview(id){
+ if(scenePreviews&&wildRacers&&previewRoutes[id])return routeExample(id)
+ if(scenePreviews&&id===3)return demoScene(`<small>Flip pairs</small><div class=flipPairs>${[1,2,3].map(n=>`<b>${n}<i>↕</i>${7-n}</b>`).join('')}</div>`)
  if(wildRacers&&wildHints[id]){
   const [label,before,after]={
    7:['Bump & slide', '−1', '+2'],9:['Kick back',face({id:10}),'−3'],1:['Both run',face({id:1}),'+2'],8:['Mud or Honey',itemIcon('Honey'),'+3'],
@@ -3329,11 +3491,11 @@ function demoScene(demo){
 }
 function movementExample(id){
  const leap=id===5,steps=leap?1:2
- // Elephant pushes a target from two spaces ahead onto its own tile. Sting starts on a shared tile.
+ // Elephant pushes a target from two spaces ahead onto its own tile. Sting ends with Scorpion on the tile it just entered.
  const actorTile=id===12?2:0
  const portrait=(who,tile,moving)=>`<div class="demoPiece ${moving?'mover':'caster'}" style="grid-column:${tile+1}">${face({id:who})}</div>`
  return `<small>${leap?'Leap 1 tile':'Push back 2'}</small>
-  <div class=demoTrack data-steps="${steps}">
+  <div class=demoTrack data-steps="${steps}"${id===12&&featureEnabled('sting-arrival')?' data-sting':''}>
    <i class=demoDirection>${leap?'→':'←'}</i>
    ${Array.from({length:steps+1},(_,i)=>`<div class=demoSpace style="grid-column:${i+1}"></div>`).join('')}
    ${portrait(leap?1:id,actorTile,false)}${portrait(leap?id:1,leap?1:0,true)}
@@ -3346,23 +3508,32 @@ function abilityExample(id){
  return ''
 }
 function animateAbility(ability){
- const track=ability.querySelector('.demoTrack')
+ const track=ability.querySelector('.demoTrack,.routeDemo')
  if(!track)return
- const mover=track.querySelector('.mover svg')
- for(const animation of track.getAnimations({subtree:true}))animation.cancel()
+ for(const animation of (track.dataset.scene?track.parentElement:track).getAnimations({subtree:true}))animation.cancel()
  if(reducedMotion())return
+ if(track.dataset.scene)return animateRoute(track)
  const steps=Number(track.dataset.steps)
  const spaces=track.querySelectorAll('.demoSpace')
  const stride=spaces[1].getBoundingClientRect().left-spaces[0].getBoundingClientRect().left
  const beat=stepDuration({kind:'hop',end:false})
- const delay=450
+ let delay=450
+ if(track.hasAttribute('data-sting')){
+  // Hop from the middle into the upper seat, leaving the lower seat for the target.
+  const arrival=hopAnimation({kind:'preview',dx:-stride,dy:10,height:6,steps:1,beat})
+  const landing=delay+arrival.duration
+  track.querySelector('.caster svg').animate(arrival.frames,{delay,duration:arrival.duration,fill:'backwards'})
+  track.querySelector('.demoDirection').animate([{opacity:0},{opacity:1}],{delay:landing,duration:140,fill:'backwards'})
+  spaces[2].animate([{outline:'2px solid #ffe662'},{outline:'0px solid transparent'}],{delay:landing-100,duration:400})
+  delay=landing+320
+ }
  const {frames,duration}=hopAnimation({kind:'preview',dx:steps===1?-stride:stride,steps,beat})
  for(let i=0;i<steps;i++){
   const destination=spaces[steps===1?1:steps-1-i]
   destination.animate([{outline:'0px solid transparent'},{outline:'2px solid #ffe662',offset:.8},{outline:'1px solid #ffe662'}],
    {delay:delay+i*beat,duration:hopDuration})
  }
- mover.animate(frames,{duration,delay,fill:'backwards'})
+ track.querySelector('.mover svg').animate(frames,{duration,delay,fill:'backwards'})
 }
 
 function choose(id){
@@ -3469,7 +3640,7 @@ function slowedHelp(){return simpleSlow?'Move 2 fewer tiles next turn, but alway
 function effectText(text){return text.replaceAll('Slowed',slowedTerm)}
 if(beginnerCopy){
  items.Cleanse='Only available when Slowed. Use before moving to clear the penalty.'
- items['Catch up']='Move forward 5 tiles. Only available to the last three players still racing.'
+ items['Catch up']=limitCatchUp?'Move forward 5 tiles.':'Move forward 5 tiles. Only available to the last three players still racing.'
  racers[2][2]='Choose to move 1, 2, 3 or 4 tiles instead of rolling.'
  racers[3][2]='Keep your roll or flip the die to the opposite side. A 2 flips to a 5.'
  racers[5][2]='Land on another player to leap 1 tile forward and skip the tile’s effect.'
@@ -3482,7 +3653,7 @@ if(beginnerCopy){
   racers[8][2]='Land on Mud or Honey to jump forward 3 tiles.'
   racers[9][2]='On a 1 or 2, kick the nearest player ahead of you back 3 tiles. If someone pushes you back, kick them back 3 tiles.'
   racers[10][2]='Push each player you pass forward 1 tile. Move 1 extra tile for each player you push.'
-  racers[13][2]='Surf forward 1 tile whenever another player lands on Mud or Honey.'
+  if(!dryTracks)racers[13][2]='Surf forward 1 tile whenever another player lands on Mud or Honey.'
   racers[16][2]='Jump forward 2 tiles when another player lands exactly 1 tile behind you.'
   racers[17][2]='Anyone who passes you moves 1 fewer tile.'
   racers[18][2]='Fly forward 1 tile each time another player passes you.'
@@ -3492,10 +3663,19 @@ if(beginnerCopy){
  }
  if(groupMovesRemoved)racers[6][2]='Double the distance of + and − tiles, pushes and movement items except Catch up.'
 }
+if(scenePreviews){
+ racers[3][2]='Keep your roll or swap it for its partner. The pairs are 1 and 6, 2 and 5, 3 and 4.'
+ if(wildRacers)racers[16][2]='Jump forward 2 tiles when another player lands 1 tile behind you.'
+}
+if(plainCatTrigger)racers[16][2]='When another player lands on the tile behind you, jump forward 2 tiles.'
+if(clearKickAndSlide){
+ racers[7][2]='Bump the first player you pass back 1 tile, then slide forward 2 tiles.'
+ racers[9][2]='Kick the nearest player ahead of you back 3 tiles. If a player pushes you back, also kick them back 3 tiles.'
+}
 function abilityText(text){
  if(!beginnerCopy)return effectText(text)
  const terms={
-  'regular tile':'A tile with no special effect. Look for a tile with just a number and no Honey.',
+  'regular tile':dryTracks?'A tile with just a number and no special effect.':'A tile with no special effect. Look for a tile with just a number and no Honey.',
   'Catch up':items['Catch up'],
   Honey:'A sticky puddle. Land on it to clear it. It normally makes you move 2 fewer tiles next turn.',
   Mud:mudHelp
@@ -3516,13 +3696,14 @@ function giftKeyword(){
  return effectKeyword('gift tile','Look for a wrapped present. Pass or land on it in either direction to collect a random item. You can hold one item at a time.','gift')
 }
 function browseItems(){
+ const available=raceItems(itemNames,setupSize())
  const guide=$('guide')
  const sections=[
   ['Movement',['Feather','Backstep','Boost','Catch up']],
   ['Your rolls',['Power up','Reroll']],
   ['Defence',['Bubble','Grounded','Cleanse']],
   ['Disruption',['Honey']]
- ].map(([title,names])=>[title,names.filter(name=>itemNames.includes(name))]).filter(([,names])=>names.length)
+ ].map(([title,names])=>[title,names.filter(name=>available.includes(name))]).filter(([,names])=>names.length)
  const selected={character:picked}
  const concise=featureEnabled('clear-item-guide')
  const intro=beginnerCopy
@@ -3537,7 +3718,7 @@ function browseItems(){
  }
  const disabled=n=>modeId!==2&&(!createItems.enabled||!createItems.selected.includes(n))
  const grouped=sections.flatMap(([,names])=>names)
- const extra=itemNames.filter(n=>!grouped.includes(n))
+ const extra=available.filter(n=>!grouped.includes(n))
  if(extra.length)sections.push(['Other',extra])
  guide.innerHTML=`<div class=guideHead><div class=bar><h2 id=guideTitle tabindex=-1>All items</h2><button class=plain onclick="$('guide').close()">Close</button></div><div id=guideClock role=status></div></div>
  <p class=itemIntro>${intro}</p>
@@ -3551,7 +3732,9 @@ function tourAbility(id){
  const portrait=`<span class=tourRacer>${face({id})}<b>${name}</b></span>`
  if(!hasAbility(id))return guideRow(portrait,abilities[id],effect)
  // Keep the trigger in the sentence when the effect doesn't already explain it.
- const copy=id===0?'When your turn ends, push all other players back 1 tile.':skillTiming(id)==='At the end of your turn'
+ const copy=clearKickAndSlide&&(id===7||id===9)
+  ?skillTiming(id)+', '+effect[0].toLowerCase()+effect.slice(1)
+  :id===0?'When your turn ends, push all other players back 1 tile.':skillTiming(id)==='At the end of your turn'
   ?'When your turn ends, '+effect[0].toLowerCase()+effect.slice(1)
   :effect
  const label=effectKeyword('Ability',(groupMovesRemoved?'':characterCopy('Each racer has a special power. '))+skillSummary(id))
@@ -3587,8 +3770,8 @@ function rules(tour=false,fromHelp=false){
  const gauntlet=playing?series.limit>1:format==='gauntlet'&&(lobby||modeId!==2)
  const cut=Math.ceil(size/2)
  const unknown=picker&&modeId===2
- const pool=playing?game.itemPool:unknown?itemNames:(lobby?online.items:createItems).selected
- const enabled=playing?pool.length>0:unknown||(lobby?online.items:createItems).enabled
+ const pool=playing?game.itemPool:unknown?itemNames:setupItems().selected
+ const enabled=playing?pool.length>0:unknown||setupItems().enabled
  const board=playing?game.board:lobby?online.board:selectedBoard
  const pickups=enabled&&(unknown||Object.values(board).includes('box'))
  const showItems=beginnerCopy?pickups:enabled
@@ -3602,7 +3785,7 @@ function rules(tour=false,fromHelp=false){
  const finishIcon='<span class="tile tourTile flag" aria-hidden="true"></span>'
  const finishRule=gauntlet?finish:finish.replaceAll('round ends','race ends').replaceAll('the round','the race')
  const scoring=size>=2?'<div class=pointStrip>'+Array.from({length:size},(_,i)=>`<span>#${i+1}<b>${points(size,i+1)}</b></span>`).join('')+'</div>':characterCopy('A higher finish earns more points. Check here once another racer joins for the exact scores.')
- const action=character===14&&beginnerCopy?racers[14][2]:character===14?'Roll 1–4. Add 0 on your first turn, 1 on your second, 2 on your third, and so on. The bonus resets each round.':character===2?'Pick a move of 1–4 tiles or roll a die for 1–6.':character===3?'Roll 1–6, then keep the roll or flip it. For example, a 2 flips to 5.':'Roll 1–6 and move forward by that many tiles.'
+ const action=character===14&&beginnerCopy?racers[14][2]:character===14?'Roll 1–4. Add 0 on your first turn, 1 on your second, 2 on your third, and so on. The bonus resets each round.':character===2?'Pick a move of 1–4 tiles or roll a die for 1–6.':character===3&&scenePreviews?racers[3][2]:character===3?'Roll 1–6, then keep the roll or flip it. For example, a 2 flips to 5.':'Roll 1–6 and move forward by that many tiles.'
  if(tour){
   const goal=laps?'Cross the line twice to win.':unknown&&!singleOnly?'The host chooses the race mode.':gauntlet?'Reach the finishing tile each round. Most points after three rounds wins.':beginnerCopy?'Be first to reach the finish.':'Reach the finish as quick as possible.'
   const turn=beginnerCopy?action:character===2?'Choose 1–4 tiles or roll a die.':character===3?'Roll a die, then keep or flip the result.':'Roll a die and move forward that many tiles.'
@@ -3663,7 +3846,7 @@ function rules(tour=false,fromHelp=false){
  const topic=(icon,title,copy)=>accordions?section(title,guideRow(icon,'',copy)):guideRow(icon,title,copy)
  const landingIntro=beginnerCopy
   ? 'Regular tiles have no extra effect. Land on a + or − tile to move again. If you land on another special tile, follow its effect too.'+
-    (character===5?' Frog skips the tile’s effect when leaping. '+abilityText('Honey')+(showItems?' and gift tiles still work.':' still works.'):'')
+    (character===5?' Frog skips the tile’s effect when leaping.'+(dryTracks?(showItems?' Gift tiles still work.':''):' '+abilityText('Honey')+(showItems?' and gift tiles still work.':' still works.')):'')
   : 'Land on a tile at the end of any move to trigger it. Follow the yellow path to your destination. A bonus move can trigger another tile.'+(character===5?' Leap Frog skips landing effects when you leap. Boxes and puddles still work.':'')
  const landing=`
  <p>${landingIntro}</p>
@@ -3692,7 +3875,7 @@ function rules(tour=false,fromHelp=false){
  <p>${characterCopy('Tap a tile or racer for details. Tap a crowd to pick a racer.')}</p>
  ${unknown||Object.values(board).some(t=>t?.to!==undefined)?'<p>Snakes and ladders skip straight to their destination. Landing effects still apply.</p>':''}
  <p>${beginnerCopy?'If a move brings you back to a tile you already landed on during that move, its effect won’t repeat.':'Landing on the same tile twice ends the chain.'}</p>
- ${showItems&&beginnerCopy?'<p>Gift tiles can be used again. If you use Honey or a movement item while moving, it takes effect when you land.</p>':enabled&&!beginnerCopy?'<p>Item boxes stay active. Items reset each round. Grounded blocks a push'+(groupMovesRemoved?'':' or pull')+' if you use it before it moves you.</p>':''}
+ ${showItems&&beginnerCopy?'<p>Gift tiles can be used again. If you use '+(dryTracks?'':'Honey or ')+'a movement item while moving, it takes effect when you land.</p>':enabled&&!beginnerCopy?'<p>Item boxes stay active. Items reset each round. Grounded blocks a push'+(groupMovesRemoved?'':' or pull')+' if you use it before it moves you.</p>':''}
  </details>`
  if(accordions)guide.querySelector('.guideHead').classList.add('plainHeadings')
  if(helpLayout){
@@ -3914,7 +4097,7 @@ function forgetRoom(code) {
 }
 // The bundled iOS page has a local custom origin. Web and LAN games stay same-host.
 const bundledIOS=location.protocol==='capacitor:'
-const clientProtocol={"protocol":"1-ae96ffb0f11ec7b2","features":["Honey","Reroll"]}
+const clientProtocol={"protocol":"1-b21a2210d594fb4f","features":["Honey","Reroll"]}
 const raceHost=location.hostname==='dev.maddash.bevsoft.com'?'dev.race.bevsoft.com':'race.bevsoft.com'
 const socketOrigin=bundledIOS?'wss://'+raceHost:(location.protocol==='https:'?'wss://':'ws://')+location.host
 const inviteOrigin=bundledIOS?'https://'+raceHost:location.origin
@@ -4130,11 +4313,17 @@ function setRaceFormat(format){
  updateOptions()
 }
 const rememberItems=featureEnabled('remember-items')
+function setupSize(){
+ return online?online.members.length:modeId===0?soloBots+1:undefined
+}
+function setupItems(rules=online?.items??createItems){
+ return limitCatchUp?itemRules(rules,setupSize()):rules
+}
 let createItems=itemRules((rememberItems&&savedJSON('gameItems'))||{enabled:true})
 function updateOptions(){
  const info=$('optionInfo')
  if(!info)return
- const rules=online?.items||createItems
+ const rules=setupItems()
  const count=modeId===0&&!online&&!characterGrid?soloBots+(soloBots===1?' bot · ':' bots · '):''
  const goal=$('pickerGoal')
  if(goal){
@@ -4187,7 +4376,8 @@ function showItemList(open){
  target.focus({preventScroll:true})
 }
 function syncGameSettings(){
- const rules=online?.items??createItems
+ const rules=setupItems()
+ const available=raceItems(itemNames,setupSize())
  const board=online?.board??selectedBoard
  if(!singleOnly&&online&&$('trackPanel').dataset.format!==online.format){
   $('trackPanel').dataset.format=online.format
@@ -4207,10 +4397,13 @@ function syncGameSettings(){
   ? !rules.enabled?(boxes?'Turn on to add gift tiles where players can collect items.':'Turn on Items, then add gift tiles in Edit track.')
    : boxes?'Pass or land on a gift tile to collect a random item.':'Choose Edit track to add gift tiles where players can collect items.'
   : !boxes?'Add a gift tile in Edit track to use items.':rules.enabled?'Pass or land on a gift tile to collect an item.':'Gift tiles act like regular tiles.'
- $('itemCount').textContent=rules.enabled?count+' of '+itemNames.length:''
- $('enabledCount').textContent=count+' of '+itemNames.length+' enabled'
- $('selectAll').disabled=count===itemNames.length
- for(const box of $('itemsPanel').querySelectorAll('input'))box.checked=rules.selected.includes(box.value)
+ $('itemCount').textContent=rules.enabled?count+' of '+available.length:''
+ $('enabledCount').textContent=count+' of '+available.length+' enabled'
+ $('selectAll').disabled=count===available.length
+ for(const box of $('itemsPanel').querySelectorAll('input')){
+  box.closest('label').hidden=!available.includes(box.value)
+  box.checked=rules.selected.includes(box.value)
+ }
  if(!rules.enabled&&!$('itemsPanel').hidden)showItemList(false)
 }
 function openGameSettings(){
@@ -4228,7 +4421,7 @@ function openGameSettings(){
  ${online||topSettings?modePicker(online?.format??selectedFormat):''}
  <div class="bar trackHeading"><h3 id=trackHeading>Track</h3><button class=plain id=editTrack>Edit track${simpleActions?'':' <span aria-hidden=true>›</span>'}</button></div>
  <div id=trackChoices role=radiogroup aria-labelledby=trackHeading>
- ${choice('Classic','+2',beginnerCopy?'Move ahead on + tiles, back on − tiles. Mud slows you down.':'Move ahead, slide back and dodge mud.')}
+ ${choice('Classic','+2',dryTracks?'Move ahead on + tiles and back on − tiles.':beginnerCopy?'Move ahead on + tiles, back on − tiles. Mud slows you down.':'Move ahead, slide back and dodge mud.')}
  ${choice('Snakes &amp; Ladders',ladder,beginnerCopy?'Land on a ladder to climb ahead or a snake to slide back.':'Climb ladders and slide down snakes.')}
  ${choice('Custom','✎','Play on your saved track.')}
  </div>
@@ -4254,6 +4447,10 @@ function openGameSettings(){
   if(!board||!saveTrack(cleanBoard(board,laps)))syncGameSettings()
  }
  function apply(enabled,selected){
+  // Keep preferences for items that return when more racers join.
+  const available=raceItems(itemNames,setupSize())
+  const hidden=(online?.items??createItems).selected.filter(name=>!available.includes(name))
+  selected=[...raceItems(selected,setupSize()),...hidden]
   saveItems({enabled,selected})
   if(!online||!online.connected)syncGameSettings()
  }
@@ -4577,7 +4774,7 @@ function connect(request){
  const timeout=setTimeout(()=>{if(!room.connected)socket.close()},7000)
  socket.onopen=async()=>{
   const build=bundledIOS?await iosBuild:undefined
-  if(online?.socket===socket)transmit({...request,...clientProtocol,characterGrid,simpleSlow,wildRacers,key:stored('playerKey'),iosBuild:build})
+  if(online?.socket===socket)transmit({...request,...clientProtocol,characterGrid,simpleSlow,wildRacers,dryTracks,limitCatchUp,key:stored('playerKey'),iosBuild:build})
  }
  function closed(unavailable){
   stopOutageNotice(room)
@@ -4793,6 +4990,7 @@ function showLobby({members,host,format,items:rules,board,seq,characterGrid:supp
  started=false
  online.lobby()
  Object.assign(online,{members,host,items:rules,board,format,seq,nextRoundAt:0})
+ rules=setupItems(rules)
  if($('profile').open&&$('repick'))refreshRepick()
  $('roundStatus').hidden=true
  const mine=host===online.id,enough=members.length>=2
@@ -5017,7 +5215,7 @@ function presets(laps){return {'Classic':laps?lapClassicBoard:classicBoard,'Snak
 function savedJSON(key){
  try{const raw=stored(key);if(raw)return JSON.parse(raw)}catch{}
 }
-let selectedBoard=savedJSON('selectedBoard')||cleanBoard()
+let selectedBoard=dryTracks?cleanBoard(savedJSON('selectedBoard')):savedJSON('selectedBoard')||cleanBoard()
 function boardName(board){
  const laps=(online?.format??selectedFormat)==='laps'
  const levels=presets(laps),key=JSON.stringify(cleanBoard(board,laps))
@@ -5099,7 +5297,7 @@ function openLevel(board,edit){
  const options=presets(circuit)
  if(custom)options.Custom=custom
  if(boardName(draft)==='Custom')options.Custom=draft
- const itemsOn=online?online.items.enabled:createItems.enabled
+ const itemsOn=setupItems().enabled
  const boxesOff=rememberItems&&!itemsOn
  const visibleTile=x=>boxesOff&&draft[x]==='box'?undefined:draft[x]
  panel.innerHTML=`<div class=bar><h2 id=levelTitle>${settingsPopup?(edit?'Track editor':'Track preview'):edit?'Level editor':'Board preview'}</h2><button class=plain id=cancelLevel>${edit?'Cancel':'Close'}</button></div>
@@ -5115,7 +5313,7 @@ function openLevel(board,edit){
  const observer=new ResizeObserver(()=>drawLinks(grid,draft))
  observer.observe(grid)
  panel.addEventListener('close',()=>observer.disconnect(),{once:true})
- const effects=[['Regular',null],['+1',1],['+2',2],['+3',3],['−1',-1],['−2',-2],['−3',-3],['Mud','mud'],[giftTileName,'box'],['Ladder','ladder'],['Snake','snake']]
+ const effects=[['Regular',null],['+1',1],['+2',2],['+3',3],['−1',-1],['−2',-2],['−3',-3],...(dryTracks?[]:[['Mud','mud']]),[giftTileName,'box'],['Ladder','ladder'],['Snake','snake']]
  function allowed(x,type=placing){
   return validLink(selected,x,circuit)&&(type==='ladder'?x>selected:x<selected)
  }
@@ -5287,6 +5485,7 @@ function changeMarkup(p,n,result=modifier(p,n)){
 }
 function bubbleDescription(board){
  const snake=Object.entries(board).some(([x,t])=>t?.to<Number(x))
+ if(dryTracks)return snake?'Block one forced backward move, including a backward tile or snake.':items.Bubble
  return snake?'Block one Slowed hit or forced backward move, including a backward tile or snake.':items.Bubble
 }
 function itemSummary(item,p,format=changeText){
@@ -5356,7 +5555,7 @@ function settingsButton(){
  button.removeAttribute('id')
  return button.outerHTML
 }
-const releaseEntries=/* NEWS_DATA */ [{"version":"Unreleased","groups":[{"title":"Added","items":["Hedgehog, Bat, Kangaroo, Bee and Armadillo join the race with distinct expressions. Armadillo bounces forward.","Taken characters are locked. Change bots under Bots and remove guests under Players.","Choose Leave game in Settings to return to the main menu after confirming.","Find What’s New in Settings to catch up on recent changes.","Adjust music, effects and motion separately in Settings. Disable tap feedback on iPhone.","Share a room on iPhone or copy its invite link.","Advanced shows your version, device, connection and room items."]},{"title":"Changed","items":["Kangaroo uses a random item on regular tiles, even with items off.","Cat jumps 2 tiles when another player lands 1 tile behind.","When another player lands on Bee’s Honey, Bee flies 2 tiles half the time. Otherwise that player slows down.","Dog runs with visitors, Piglet jumps through Mud and Honey, Beaver surfs and Elephant pushes players ahead.","Abilities finish before other players react. Seal slides before Donkey kicks back.","Seal bumps, Donkey kicks back and Hedgehog slows passes.","Menu and Settings labels line up and use one font.","Rejoin game shows your code.","Ability tips and previews use “player” consistently.","The Bots badge shows the count. Add multiple bots without reopening the list.","Tap the total or info icon for roll details. Buttons have shorter labels. Lobby help is beside Settings.","Roll shows current bonuses, then the bonus you earned.","Scorpion pushes other players on its tile back 2 tiles.","Controls and ability previews stay visible as you scroll on small phones. Buttons and links lose their underlines.","Track names have no icons. Help explains gift tiles and optional items.","How to Play puts your ability first and Tutorial by Close. Mud help explains the 1-tile minimum.","The menu question mark opens rules and item details. Joining shows less text.","Tap characters in Turn order to check abilities, effects and items. The countdown appears only in the final three seconds.","Roll sits beside your item when you have a single roll action. Item icons have more space around them.","Item icons, gift tiles and tile examples now have a flat look without shadows.","Single Race tiles now run from 1 to 20. How to Play shows the chequered finish tile once.","Tap a gift tile to preview it. Grounded, Honey and Catch up have shorter descriptions.","Look for Cat and Fox crossing the chequered finish line on the new Mad Dash app icon.","Honey replaces Banana. Each tile holds one puddle. Dropping more Honey there wastes the item.","Slow replaces Dizzy. Mud and Honey each cost 2 tiles on your next turn. They don’t stack, and you always move at least 1 tile."]},{"title":"Fixed","items":["Tapping controls on a phone no longer leaves a blue outline or selects button text. Keyboard navigation still shows focus.","Character names stay on one line in the picker, lobby and bot editor. The desktop picker fits seven characters per row.","Reduce motion starts off and remembers your choice in Mad Dash, even when your device uses a different setting.","Done returns to the previous screen in Choose items and bot character selection. Saving a nickname keeps the character card open, and dismissing the Tutorial returns to How to Play.","The track editor remembers when items are off and disables Item box. Tap Save to keep track changes.","Skipping or finishing a Tutorial opened from How to Play takes you back to How to Play.","How to Play lines up the icons and text and labels your move “On your turn”.","Penguin’s move choices show the same tile numbers as the board.","Settings and What’s New show the correct game version.","Roll details stay above the board on desktop and mobile.","Double-tapping Roll no longer opens a character card when the standings move up.","Fixed an issue that stopped iPhone app players from joining browser rooms."]},{"title":"Removed","items":["Gauntlet and Laps are taking a break. All new games use Single Race.","Bear, Fox and Dragon are taking a break while we rework their abilities."]}]},{"version":"1.0.0","groups":[{"title":"Added","items":["Play Solo against bots or invite up to nine friends with a room code.","Choose Single Race, Gauntlet or Laps and race on a board you design."]}]}] /* END_NEWS_DATA */
+const releaseEntries=/* NEWS_DATA */ [{"version":"Unreleased","groups":[{"title":"Added","items":["Hedgehog, Bat, Kangaroo and Armadillo join the race with distinct expressions. Armadillo bounces forward.","Taken characters are locked. Change bots under Bots and remove guests under Players.","Choose Leave game in Settings to return to the main menu after confirming.","Find What’s New in Settings to catch up on recent changes.","Adjust music, effects and motion separately in Settings. Disable tap feedback on iPhone.","Share a room on iPhone or copy its invite link."]},{"title":"Changed","items":["Good Boy drops the extra “When joined” label.","Cat, Dog, Elephant, Hedgehog and Bat now show how their abilities work in animated previews.","Settings shows just the version number below Done.","Kangaroo uses a random item on regular tiles, even with items off.","Scaredy Cat now explains the jump directly, without a separate “When startled” label.","Dog runs with visitors and Elephant pushes players ahead.","Abilities finish before other players react. Seal slides before Donkey kicks back.","Seal’s preview explains the once-per-turn limit. Donkey’s explains when a roll or a push triggers a kick. Hedgehog slows players who pass.","Menu and Settings labels line up and use one font.","Rejoin game shows your code.","Watch abilities in action and see all three flip pairs.","The Bots badge shows the count. Add multiple bots without reopening the list.","Tap the total or info icon for roll details. Buttons have shorter labels. Lobby help is beside Settings.","Roll shows current bonuses, then the bonus you earned.","Sting shows Scorpion land, then push other players back 2 tiles.","Controls and ability previews stay visible as you scroll on small phones. Buttons and links lose their underlines.","Track names have no icons. Help explains gift tiles and optional items.","How to Play puts your ability first and Tutorial by Close.","The menu question mark opens rules and item details. Joining shows less text.","Tap characters in Turn order to check abilities, effects and items. The countdown appears only in the final three seconds.","Roll sits beside your item when you have a single roll action. Item icons have more space around them.","Tile headers show gifts above players.","Single Race tiles now run from 1 to 20. How to Play shows the chequered finish tile once.","Tap a gift tile to preview it. Grounded and Catch up have shorter descriptions.","Catch up is available only in races with at least 3 players, including bots.","Look for Cat and Fox crossing the chequered finish line on the new Mad Dash app icon."]},{"title":"Fixed","items":["Tapping controls on a phone no longer leaves a blue outline or selects button text. Keyboard navigation still shows focus.","Character names stay on one line in the picker, lobby and bot editor. The desktop picker fits seven characters per row.","Reduce motion starts off and remembers your choice in Mad Dash, even when your device uses a different setting.","Done returns to the previous screen in Choose items and bot character selection. Saving a nickname keeps the character card open, and dismissing the Tutorial returns to How to Play.","The track editor remembers when items are off and disables Item box. Tap Save to keep track changes.","Skipping or finishing a Tutorial opened from How to Play takes you back to How to Play.","How to Play lines up the icons and text and labels your move “On your turn”.","Penguin’s move choices show the same tile numbers as the board.","Settings and What’s New show the correct game version.","Roll details stay above the board on desktop and mobile.","Double-tapping Roll no longer opens a character card when the standings move up.","Fixed an issue that stopped iPhone app players from joining browser rooms."]},{"title":"Removed","items":["Piglet, Bee and Beaver have left the roster. Mud tiles become regular tiles, and Honey and Cleanse no longer appear in races.","Gauntlet and Laps are taking a break. All new games use Single Race.","Bear, Fox and Dragon are taking a break while we rework their abilities."]}]},{"version":"1.0.0","groups":[{"title":"Added","items":["Play Solo against bots or invite up to nine friends with a room code.","Choose Single Race, Gauntlet or Laps and race on a board you design."]}]}] /* END_NEWS_DATA */
 function openNews(){
  if(!featureEnabled('whats-new')||!$('newsPanel'))return
  const list=$('newsList')
@@ -5382,7 +5581,12 @@ function openNews(){
  $('newsPanel').showModal()
  $('newsPanel').scrollTop=0
 }
-if(featureEnabled('advanced-settings')){
+const simpleVersion=featureEnabled('simple-version')
+if(simpleVersion){
+ const version=$('gameVersion')
+ version.textContent="1.1.0"
+ version.closest('footer').replaceChildren(version)
+}else if(featureEnabled('advanced-settings')){
  const footer=$('preferences').querySelector('footer')
  const advanced=footer.querySelector('details')
  advanced.id='advancedSettings'
@@ -5410,11 +5614,14 @@ function openSettings(){
  updateRoomFeatures()
  $('preferences').showModal()
 }
-$('platformInfo').textContent=capabilities.platform
-if(iosBuild)iosBuild.then(n=>{if(n)$('platformInfo').append(' · Build '+n)})
-$('protocolInfo').textContent='Protocol '+clientProtocol.protocol
+if(!simpleVersion){
+ $('platformInfo').textContent=capabilities.platform
+ if(iosBuild)iosBuild.then(n=>{if(n)$('platformInfo').append(' · Build '+n)})
+ $('protocolInfo').textContent='Protocol '+clientProtocol.protocol
+}
 
 function updateRoomFeatures(){
+ if(simpleVersion)return
  const pool=online?.roundId!==undefined?game.itemPool:online?.items?.enabled?online.items.selected:[]
  $('roomFeatures').textContent=online?clientProtocol.features.map(name=>name+' '+(pool.includes(name)?'on':'off')).join(' · '):''
 }
@@ -5424,7 +5631,7 @@ function hopAnimation(hop) {
     const { dx } = hop;
     const { dy, height, scale, unit, steps, beat } = hop.kind === 'board'
         ? { ...hop, unit: 1, steps: 1, beat: 0 }
-        : { ...hop, dy: 0, height: 13, scale: 1, unit: .45 };
+        : { dy: 0, height: 13, ...hop, scale: 1, unit: .45 };
     const duration = beat * (steps - 1) + hopDuration;
     const frames = [];
     for (let i = 0; i < steps; i++) {
@@ -5934,7 +6141,7 @@ function focusLine(ps,actor,done){
   else{
    const skill=actor.character
    const hint=beginnerCopy&&skill===14?'Roll 1–4'+(actor.turnMoves?' and add '+actor.turnMoves:''):(wildRacers&&wildHints[skill])||['Push others back 1 tile','Add 1','Choose 1–4 tiles','Keep or flip the die','Pull others closer','Leap 1 tile if you land on another player','Double movement from +/− tiles, items and pushes, except Catch up','Even rolls get +2',game.isAlone(actor)?'Alone · add 2':'Another player nearby · no bonus','Roll 1 or 2 to add 3','Push nearby players back 2 tiles','Add 2 if 3+ tiles behind',simpleSlow?'Push others on your tile back 2 tiles':'Slowed −3 for others on your tile','Add 4 to your first roll',clearRoll?'Your bonus grows by 1':actor.turnMoves?'Roll 1–4 and add '+actor.turnMoves:'Roll 1–4 · next turn +1','Roll 5 or 6 to add 3','Odd rolls get +2'][skill]
-   text=!hasAbility(skill)?'<b>Your turn</b><small>Roll to move</small>':`<b>Your turn</b><small>${timingKeyword(skill)} · ${effectText(hint)}</small>`
+   text=!hasAbility(skill)?'<b>Your turn</b><small>Roll to move</small>':`<b>Your turn</b><small>${timingKeyword(skill,' · ')}${effectText(hint)}</small>`
   }
  }else if(frame.kind==='hop'||frame.kind==='push'||frame.kind==='land'){
   const {ids,targets,from,to,gravity,forward}=frame
@@ -6355,7 +6562,7 @@ function highlightOrigin(x){
 }
 const slotCopy={
  Honey:'1 tile behind you. −'+(simpleSlow?2:1)+' next turn.',
- Bubble:'Block one slow or backward move.',Cleanse:'Clear Slowed.',
+ Bubble:dryTracks?'Block one backward move.':'Block one slow or backward move.',Cleanse:'Clear Slowed.',
  Grounded:'No pushes until your next turn.',Reroll:'Keep your roll or roll again once.'
 }
 function slotSummary(item,user){
@@ -6890,6 +7097,18 @@ function activeBeeDrop(g,x){
  const id=g.beeHoney?.[x]
  return id!==undefined&&g.players.some(q=>q.id===id&&!q.place)
 }
+const tileBars=featureEnabled('tile-effect-bars')
+const honeyDrop=`<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2C17 11 6 17 6 25a14 14 0 0 0 28 0C34 17 23 11 20 2Z" fill="#ffb208" stroke="#703709" stroke-width="3" stroke-linejoin="round"/><path d="M9 27Q20 36 31 23Q31 35 20 36Q11 35 9 27" fill="#e77904"/><path d="M13 24Q13 20 18 16" stroke="#fff9cb" fill="none" stroke-width="4" stroke-linecap="round"/></svg>`
+function tileBar(number,t,puddle,bee,occupied,honeyOnly,label){
+ const name=t==='box'?'Gift':t==='mud'?'Mud':honeyOnly?'Honey':''
+ const base=t==='box'?giftIcon:t==='mud'?mudIcon:typeof t==='number'?movementNumber(t):''
+ const honey=puddle?`<span class="honeyCoating">${honeyDrop}</span>`:''
+ const badge=bee?'<span class="beeMark">'+face({id:20})+'</span>':''
+ const title=occupied?base:name
+ const top=`<span class="tileBar" aria-hidden="true"><small>${number}</small>${title?'<strong>'+title+'</strong>':''}${badge}${honeyOnly&&!occupied?'':honey}</span>`
+ if(occupied)return top
+ return top+'<strong>'+(honeyOnly?honey:name?base:label)+'</strong>'
+}
 let lastDrop=null
 function draw(){
  const focused=document.activeElement?.dataset.x
@@ -6905,7 +7124,10 @@ function draw(){
   const gamble=puddle&&activeBeeDrop(g,x)
   const honeyOnly=puddle&&!t&&x!==0
   const label=honeyOnly?itemIcon('Honey')+'<em>Honey</em>':g.laps&&!x?'':boardFace(x,t)
-  return `<button type=button ${cell?cell.style:''} data-x="${x}" aria-controls=tileInfo aria-expanded=false aria-label="Tile ${number} · ${tileDetails(x,t)[0]}${gamble&&beginnerCopy?' · Bee Honey. Tap for details.':gamble?' · Bee Honey 50/50':puddle?' · '+puddleLabel(puddle):''}${group.length?' · '+group.length+characterCopy(' racers.')+(protectedNames?' Bubble active · '+protectedNames+'.':'')+' Tap for details.':''}" class="tile ${honeyOnly?'honeyTile':g.laps&&!x?'flag':tileTone(x,t,g.laps)}">${cell?cell.arrow:connector(x)}<small>${number}</small><strong>${label}</strong>${puddleStack(puddle)}${gamble?'<span class="puddleCount beeOdds">'+(beginnerCopy?'Bee':'50/50')+'</span>':''}<span class=pack>${group.map(piece).join('')}</span></button>`
+  const bar=tileBars&&simpleSlow&&(t==='box'||t==='mud'||puddle)
+  const content=bar?tileBar(number,t,puddle,gamble,group.length,honeyOnly,label)
+   :`<small>${number}</small><strong>${label}</strong>${puddleStack(puddle)}${gamble?'<span class="puddleCount beeOdds">'+(beginnerCopy?'Bee':'50/50')+'</span>':''}`
+  return `<button type=button ${cell?cell.style:''} data-x="${x}" aria-controls=tileInfo aria-expanded=false aria-label="Tile ${number} · ${bar&&t==='box'?'Gift tile':tileDetails(x,t)[0]}${gamble&&beginnerCopy?' · Bee Honey. Tap for details.':gamble?' · Bee Honey 50/50':puddle?' · '+puddleLabel(puddle):''}${group.length?' · '+group.length+characterCopy(' racers.')+(protectedNames?' Bubble active · '+protectedNames+'.':'')+' Tap for details.':''}" class="tile ${bar?'barTile ':''}${honeyOnly?'honeyTile':g.laps&&!x?'flag':tileTone(x,t,g.laps)}">${cell?cell.arrow:connector(x)}${content}<span class=pack>${group.map(piece).join('')}</span></button>`
  }).join('')
  if(g.laps)$('track').insertAdjacentHTML('beforeend',`<div class=lapMeter><small>${user.place?'Finished':'Your lap'}</small><b>${Math.min(2,1+Math.floor(user.x/20))} / 2</b><span>${g.finish-user.x} tiles left</span></div>`)
  drawLinks($('track'),g.board)

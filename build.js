@@ -26,12 +26,14 @@ const ts=require('typescript')
 const compile=file=>ts.transpile(read(file),{target:ts.ScriptTarget.ES2022})
 const versions=require('./game-version')
 const gameVersion=versions.local()
+const versionNumber=gameVersion.version.split(/[-+]/)[0]
 const news=JSON.stringify(require('./release-notes').read()).replaceAll('<','\\u003c')
 const template=read('page.html').replace('/* RELEASE_ENTRIES */[]',()=>news)
 const divider='</script><script>'
 if(!template.includes(divider))throw Error('Cannot insert feature policy after the game engine')
 const page=template
  .replace(divider,()=>divider+require('./protocol').clientScript())
+ .replace('"__VERSION_NUMBER__"',()=>JSON.stringify(versionNumber))
  .replace('<!-- GAME_VERSION -->',()=>`v${gameVersion.version} · ${gameVersion.rules} · ${gameVersion.id}`)
 const clips=Object.fromEntries(fs.readdirSync('sounds').filter(name=>name.endsWith('.mp3')).sort().map(name=>
  [name.slice(0,-4),asset('sounds/'+name)]))

@@ -177,6 +177,7 @@ dialog,.row span,#results,#cue,#focus,.skill{overflow-wrap:anywhere}
 .masterRule{margin-top:12px;padding:12px;border-radius:14px;background:#dcece2}
 #enabledCount,.itemOptions small{color:var(--muted)}
 .itemOptions{background:#fffef8;border:1px solid #d8ded4;border-radius:16px}
+.itemOptions label[hidden]{display:none}
 .itemOptions label{padding:11px 12px;min-height:62px}
 .itemOptions label+label{border-top:1px solid #e2e5da}
 .itemOptions span{flex:1}

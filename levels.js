@@ -2,7 +2,7 @@ function presets(laps){return {'Classic':laps?lapClassicBoard:classicBoard,'Snak
 function savedJSON(key){
  try{const raw=stored(key);if(raw)return JSON.parse(raw)}catch{}
 }
-let selectedBoard=savedJSON('selectedBoard')||cleanBoard()
+let selectedBoard=dryTracks?cleanBoard(savedJSON('selectedBoard')):savedJSON('selectedBoard')||cleanBoard()
 function boardName(board){
  const laps=(online?.format??selectedFormat)==='laps'
  const levels=presets(laps),key=JSON.stringify(cleanBoard(board,laps))
@@ -84,7 +84,7 @@ function openLevel(board,edit){
  const options=presets(circuit)
  if(custom)options.Custom=custom
  if(boardName(draft)==='Custom')options.Custom=draft
- const itemsOn=online?online.items.enabled:createItems.enabled
+ const itemsOn=setupItems().enabled
  const boxesOff=rememberItems&&!itemsOn
  const visibleTile=x=>boxesOff&&draft[x]==='box'?undefined:draft[x]
  panel.innerHTML=`<div class=bar><h2 id=levelTitle>${settingsPopup?(edit?'Track editor':'Track preview'):edit?'Level editor':'Board preview'}</h2><button class=plain id=cancelLevel>${edit?'Cancel':'Close'}</button></div>
@@ -100,7 +100,7 @@ function openLevel(board,edit){
  const observer=new ResizeObserver(()=>drawLinks(grid,draft))
  observer.observe(grid)
  panel.addEventListener('close',()=>observer.disconnect(),{once:true})
- const effects=[['Regular',null],['+1',1],['+2',2],['+3',3],['−1',-1],['−2',-2],['−3',-3],['Mud','mud'],[giftTileName,'box'],['Ladder','ladder'],['Snake','snake']]
+ const effects=[['Regular',null],['+1',1],['+2',2],['+3',3],['−1',-1],['−2',-2],['−3',-3],...(dryTracks?[]:[['Mud','mud']]),[giftTileName,'box'],['Ladder','ladder'],['Snake','snake']]
  function allowed(x,type=placing){
   return validLink(selected,x,circuit)&&(type==='ladder'?x>selected:x<selected)
  }

@@ -1065,3 +1065,62 @@ html:has(#modal.scrollRacers[open]),body:has(#modal.scrollRacers[open]){overflow
 @media(max-width:360px),(max-height:540px){
  .alignedMenus .pickerFields :is(.gameSettingsButton,.identity label),.alignedMenus .characterHeading h2{font-size:14px}
 }
+
+/* Ability examples share a tile row. Static poses show the result with motion off. */
+.skillScene .routeLabel{display:grid;white-space:nowrap;font-size:11px}
+.routeLabel>span{grid-area:1/1;margin:0}
+.routeLabel>span:first-child,.pouchGift{opacity:0}
+.routeDemo{display:grid;grid-template-columns:repeat(var(--cells),1fr);gap:2px}
+.routeCell,.routePiece{grid-row:1;display:grid;place-items:center;min-width:0}
+.routeCell{grid-template-columns:100%;background:#fffdf4;border-radius:5px;box-shadow:0 2px var(--ink);align-items:start;padding-top:2px;color:#a33226;font:900 11px/16px system-ui}
+.routePiece{align-self:end;z-index:1;margin-bottom:1px;grid-template-columns:100%}
+.routePiece.upper{align-self:start;margin:2px 0 0}
+.routePiece svg{width:20px;max-width:none}
+.routeCell>*{grid-area:1/1}
+.routeCell .itemIcon,.routeCell .dieFace,.routeCell svg,.routeCell .giftIcon{width:17px;height:17px;border-width:1px;box-shadow:none}
+.routeCell .itemIcon svg{width:100%;height:100%}
+.pouchGift{position:relative}
+.pouchGift b{position:absolute;inset:1px 0 0;color:#132e27;font:1000 15px/16px system-ui;text-shadow:0 1px white,1px 0 white,-1px 0 white,0 -1px white}
+.skillScene .flipPairs{display:flex;align-items:center;justify-content:space-evenly}
+.flipPairs b{font:800 14px/1.1 system-ui;background:#fffdf4;border-radius:5px;padding:2px 5px}
+.flipPairs i{display:block;color:#236850;font:900 11px/1 system-ui}
+
+/* Tile number, printed effect, then any Honey added during play. */
+#track .tile.barTile{
+ --barHeight:clamp(18px,4cqw,23px);
+ --barColor:#ffcf50;
+ padding-top:var(--barHeight);
+}
+#track .barTile.box,#track .barTile.mud,#track .barTile.honeyTile{background:#fffcee}
+#track .barTile.mud{--barColor:#8b4d30}
+#track .barTile.honeyTile{--barColor:#ffdc80}
+#track .barTile.up{--barColor:#70d69b}
+#track .barTile.down{--barColor:#ff876e}
+.tileBar{
+ position:absolute;inset:0 0 auto;height:var(--barHeight);border-radius:inherit;
+ border-bottom-left-radius:0;border-bottom-right-radius:0;
+ display:flex;align-items:center;gap:1px;padding:0 4px;
+ color:#173331;background:var(--barColor);z-index:3;pointer-events:none
+}
+.mud .tileBar{color:#fff}
+#track .tileBar small{color:inherit;margin-right:auto;font:800 10px/1 Rubik,system-ui}
+.tileBar strong{font:800 clamp(10px,2.1cqw,13px)/1 Rubik,system-ui;letter-spacing:0}
+#track .tileBar .mudIcon{stroke:#fff1cb}
+#track .tileBar strong{flex-shrink:0}
+#track .tileBar :is(.beeMark,.honeyCoating){flex:0 1 var(--barHeight);width:var(--barHeight)}
+.tileBar strong,.tileBar .beeMark,#track .barTile .honeyCoating{display:grid;place-items:center;min-width:0}
+#track .barTile .honeyCoating{position:static;overflow:visible}
+#track .barTile .tileBar svg{display:block;width:calc(var(--barHeight) - 2px);max-width:100%;height:calc(var(--barHeight) - 2px);margin:0}
+#track .barTile .tileBar .moveValue{font-size:13px;color:inherit}
+#track .tile.barTile:not(:has(.piece))>strong{margin:0;padding:0}
+#track .barTile>strong svg{width:clamp(24px,6.5cqw,36px);height:auto}
+#track .barTile .pack:not(:empty){margin:auto 0;align-items:center}
+#track .barTile .pack .piece:only-child{max-width:min(72%,46px)}
+@media(max-width:550px){
+ .tileBar{padding:0 3px}
+ #track .barTile .pack .piece:only-child{max-width:clamp(24px,calc(22svh - 99px),39px)}
+ #track .barTile .pack:has(.piece:nth-child(4)){grid-template-columns:repeat(3,minmax(0,1fr));display:grid;gap:1px;margin:auto 0}
+ #track .barTile .pack:has(.piece:nth-child(7)){grid-template-columns:repeat(4,minmax(0,1fr))}
+ #track .barTile .pack:has(.piece:nth-child(4)) .piece{width:100%;margin:0;max-width:clamp(12px,2.1svh,17px)}
+ #track .barTile .pack:has(.piece:nth-child(7)) .piece{max-width:clamp(9px,1.5svh,13px)}
+}
