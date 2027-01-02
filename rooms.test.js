@@ -14,7 +14,9 @@ if(process.argv[2]==='test-server'){
  const engine=require('./race')
  const duration=engine.stepDuration
  // Predictable first drop on index 3, roll 1, then a flight on the 50/50.
- const development=process.env.GAME_ENV==='development'
+ // Exercise legacy three-round rooms independently of the deployed feature set.
+ const development=process.argv[3]!=='legacy'
+ if(!development)policy.featureEnabled=()=>false
  if(development)Math.random=()=>.12
  let started=development
  engine.stepDuration=frame=>{
@@ -31,7 +33,7 @@ if(process.argv[2]==='test-server'){
  require('./server')
  return
 }
-const server=fork(__filename,['test-server'],{env:{...process.env,GAME_ENV:'production',HOST:'127.0.0.1',PORT:'0',MIN_IOS_BUILD:'2',IOS_APP_STORE_ID:'123456789'}})
+const server=fork(__filename,['test-server','legacy'],{env:{...process.env,GAME_ENV:'production',HOST:'127.0.0.1',PORT:'0',MIN_IOS_BUILD:'2',IOS_APP_STORE_ID:'123456789'}})
 const timeout=setTimeout(()=>{server.kill('SIGKILL');throw Error('Room test timed out')},35000)
 async function test(){
  const [port]=await once(server,'message')
@@ -84,8 +86,9 @@ async function test(){
   return {ws,send,read,get id(){return seatId}}
  }
  const pick={name:'<B> & 🌈',character:2}
- // Development still accepts older clients, but their mode requests must not change the race.
- const dev=fork(__filename,['test-server'],{env:{...process.env,GAME_ENV:'development',HOST:'127.0.0.1',PORT:'0'}})
+ // Test both live profiles with the new single-race rules.
+ for(const environment of ['development','production']){
+ const dev=fork(__filename,['test-server'],{env:{...process.env,GAME_ENV:environment,HOST:'127.0.0.1',PORT:'0'}})
  try{
   const [devPort]=await once(dev,'message')
   address='127.0.0.1:'+devPort
@@ -179,6 +182,7 @@ async function test(){
  }finally{
   dev.kill('SIGKILL')
   address='127.0.0.1:'+port
+ }
  }
  for(const protocol of [undefined,'obsolete']){
   const old=await connect({...pick,type:'create',protocol})
@@ -597,15 +601,15 @@ async function test(){
  // Both clients see Raccoon's raw result before the player commits.
  const dane=await connect({...pick,type:'create',character:3,board:{}})
  const daneCode=(await dane.read('seat')).code
- const rival=await connect({...join,code:daneCode,character:7})
- assert.equal((await rival.read('seat')).code,daneCode)
- const duo=[dane,rival]
+ const player=await connect({...join,code:daneCode,character:7})
+ assert.equal((await player.read('seat')).code,daneCode)
+ const duo=[dane,player]
  dane.send({type:'start'})
  let flipState=await step(duo)
  const daneRound=flipState.roundId
  for(const flip of [true,false]){
   if(!flip){
-   rival.send({type:'roll',seq:flipState.seq})
+   player.send({type:'roll',seq:flipState.seq})
    flipState=await finishAction(duo,await step(duo))
   }
   const startX=flipState.game.players[0].x
@@ -624,10 +628,10 @@ async function test(){
  }
  // A guest can leave an active race without a host handoff or round reset.
  assert.equal(flipState.game.moves,3)
- rival.send({type:'leave'})
+ player.send({type:'leave'})
  const left=await dane.read('presence')
  assert.equal(left.host,dane.id)
- assert(left.members.find(m=>m.id===rival.id).bot)
+ assert(left.members.find(m=>m.id===player.id).bot)
  dane.send({type:'sync'})
  const ongoing=await dane.read('state')
  assert.equal(ongoing.roundId,daneRound)

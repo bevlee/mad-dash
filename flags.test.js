@@ -38,26 +38,29 @@ for(const env of ['development','production']){
   const race=new Race([{id:0,character},{id:1,character:1}],Math.random,undefined,{}, {})
   race.players[1].x=5
   race.play(3)
-  const [actor,rival]=race.players
+  const [actor,player]=race.players
   assert.equal(actor.x,character===4&&!removed?4:3)
-  assert.equal(rival.x,character===10?3:removed?5:4)
+  assert.equal(player.x,character===10?3:removed?5:4)
  }
 }
 
-const {playableIds,racers,maxPlayers}=require('./race')
-const available=env=>playableIds(name=>featureEnabled(name,env))
-assert.deepEqual(available('production'),racers.map((_,id)=>id))
-require('./race').enableWildRacers()
-assert.deepEqual(available('development'),[1,2,3,5,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21])
-assert.ok(available('development').length>=maxPlayers)
-assert.equal(available('production').length,17)
+// Both hosted games use the same roster. Also check the original roster with flags off.
+for(const env of ['development','production']){
+ const engine=require('node:fs').readFileSync('race.js','utf8')
+ const {playableIds,enableWildRacers,maxPlayers}=vm.runInNewContext(engine+';({playableIds,enableWildRacers,maxPlayers})')
+ assert.equal(playableIds(()=>false).length,17)
+ if(featureEnabled('wild-racers',env))enableWildRacers()
+ const available=Array.from(playableIds(name=>featureEnabled(name,env)))
+ assert.deepEqual(available,[1,2,3,5,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21])
+ assert.ok(available.length>=maxPlayers)
+}
 
 // Display numbers must not change board coordinates or the distance to finish.
 for(const env of ['development','production']){
  const engine=require('node:fs').readFileSync('race.js','utf8')
  const {Race,tileNumber,enableTileNumbers}=vm.runInNewContext(engine+';({Race,tileNumber,enableTileNumbers})')
  if(featureEnabled('one-based-tiles',env))enableTileNumbers()
- const offset=env==='development'?1:0
+ const offset=1
  const messages=[]
  const race=new Race([1,2],Math.random,msg=>messages.push(msg))
  assert.equal(tileNumber(0),offset)

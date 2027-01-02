@@ -26,13 +26,13 @@ function enableWildRacers(){
   ['Hedgehog','#eeb78b','Players who move past you move 1 tile less.'],
   ['Bat','#9186ec','Every time someone passes you from behind, fly forward 1 tile.'],
   ['Kangaroo','#ffb16f','Land on a plain tile to use a random item, even when items are off.'],
-  ['Bee','#ffe05b','Spawn random Honey each turn. Land on Honey to fly 2. On your drops, rivals either get Slowed or you fly 2 (50/50).'],
+  ['Bee','#ffe05b','Spawn random Honey each turn. Land on Honey to fly 2. On your drops, players either get Slowed or you fly 2 (50/50).'],
   ['Armadillo','#bf9ed7','Bounce forward instead of moving backward, by the same distance.']
  )
  abilities.push('Spikes','Slipstream','Lucky Pouch','Honey Gamble','Ricochet')
  palette.push('Sand','Indigo','Apricot','Lemon','Mauve')
- racers[7][2]='Pass a rival on your turn to bump the first one back 1 tile and slide 2 extra tiles after moving.'
- racers[9][2]='Kick back 3 tiles when pushed. On a 1 or 2, also kick the nearest rival ahead after moving.'
+ racers[7][2]='Pass another player on your turn to bump the first one back 1 tile and slide 2 extra tiles after moving.'
+ racers[9][2]='Kick back 3 tiles when pushed. On a 1 or 2, also kick the nearest player ahead after moving.'
  abilities[1]='Good Boy'
  racers[1][2]='When another player lands on you, both move forward 2 tiles.'
  racers[8][2]='Land on Mud or Honey to jump forward 3 tiles instead of slowing down.'
@@ -375,8 +375,8 @@ class Race{
    if(chain.passed&&passing&&x>from+1){
     for(const q of this.players)if(q!==p&&!q.place&&q.x===x-1)chain.passed.add(q)
    }
-   if(passing&&chain.slide&&!chain.rival&&x>from+1){
-    chain.rival=this.players.find(q=>q!==p&&!q.place&&q.x===x-1)
+   if(passing&&chain.slide&&!chain.player&&x>from+1){
+    chain.player=this.players.find(q=>q!==p&&!q.place&&q.x===x-1)
    }
    p.stats[direction>0?'forward':'back']+=Math.abs(x-p.x)
    p.x=x
@@ -418,9 +418,9 @@ class Race{
   yield this.emit(message,{kind:'skill',id:p.id,title:abilities[p.character],targets:[target.id]})
  }
  land(...args){return finishSteps(this.landSteps(...args))}
- *#startle(cat,rival,reactions){
+ *#startle(cat,player,reactions){
   if(cat.place)return
-  yield* this.skillSteps(cat,rival.name+' landed right behind you! Jump forward 2 tiles.')
+  yield* this.skillSteps(cat,player.name+' landed right behind you! Jump forward 2 tiles.')
   yield* this.moveSteps(cat,2,new Set(),{owner:cat,count:1,reactions})
  }
  *#shareRun(actor,guest,reactions){
@@ -579,11 +579,11 @@ class Race{
   if(wildRacers&&!counter&&q.character===9)reactions.push(this.#kickBack(q,p,reactions))
  }
  *#stampede(p,passed,reactions){
-  const rivals=[...passed].filter(q=>!q.place)
-  if(!rivals.length)return
-  yield this.emit('Push each passed player forward 1 tile.',{kind:'skill',id:p.id,title:abilities[10],targets:rivals.map(q=>q.id)})
+  const players=[...passed].filter(q=>!q.place)
+  if(!players.length)return
+  yield this.emit('Push each passed player forward 1 tile.',{kind:'skill',id:p.id,title:abilities[10],targets:players.map(q=>q.id)})
   let bonus=0
-  for(const q of rivals){
+  for(const q of players){
    if(this.over||p.place)return
    if(q.place)continue
    if(q.grounded){yield* this.blockedSteps(p,[q]);continue}
@@ -850,18 +850,18 @@ class Race{
   if(wildRacers&&p.character===10)chain.passed=new Set()
   yield* this.moveSteps(p,d,new Set(),chain)
   if(chain.passed&&!p.place&&!this.over)yield* this.#stampede(p,chain.passed,reactions)
-  if(chain.rival&&!p.place&&!this.over){
-   const rival=chain.rival
-   yield* this.skillSteps(p,'Bump '+rival.name+' back 1 tile and slide forward 2!',rival)
-   yield* this.pushSteps(p,rival,1,reactions)
+  if(chain.player&&!p.place&&!this.over){
+   const player=chain.player
+   yield* this.skillSteps(p,'Bump '+player.name+' back 1 tile and slide forward 2!',player)
+   yield* this.pushSteps(p,player,1,reactions)
    yield* this.moveSteps(p,2,new Set(),{owner:p,count:0,reactions})
   }
   if(!p.place&&!this.over){
    const sting=this.simpleSlow&&p.character===12
    if(p.character===12&&!sting){
-    const rivals=this.active().filter(q=>q!==p&&this.space(q.x)===this.space(p.x)&&q.slowed<attackPenalty)
-    if(rivals.length)yield this.emit('Others on your tile move 3 fewer tiles next turn.',{kind:'skill',id:p.id,title:abilities[p.character],targets:rivals.map(q=>q.id)})
-    for(const q of rivals){
+    const players=this.active().filter(q=>q!==p&&this.space(q.x)===this.space(p.x)&&q.slowed<attackPenalty)
+    if(players.length)yield this.emit('Others on your tile move 3 fewer tiles next turn.',{kind:'skill',id:p.id,title:abilities[p.character],targets:players.map(q=>q.id)})
+    for(const q of players){
      if(this.over||p.place||q.place||this.space(q.x)!==this.space(p.x)||q.slowed>=attackPenalty)continue
      this.#creditSlowed(p,q)
      yield* this.slowedSteps(q,'Sting',p.id)
@@ -871,9 +871,9 @@ class Race{
    if(kick||(p.character===0&&hasAbility(0))||(!wildRacers&&p.character===10)||sting){
     const stampede=p.character===10,distance=kick?3:stampede||sting?2:1
     const canPush=q=>q!==p&&!q.place&&q.x>0&&(kick?q.x>p.x:sting?this.space(q.x)===this.space(p.x):!stampede||(q.x>p.x&&q.x<=p.x+2))
-    const rivals=kick?this.active().filter(canPush).slice(-1):this.players.filter(canPush)
-    if(rivals.length)yield this.emit(kick?'Kick the nearest player ahead back 3 tiles.':sting?'Push everyone else on your tile back 2 tiles.':stampede?'Push players 1–2 tiles ahead of you back 2 tiles.':'Push other players back 1 tile.',{kind:'skill',id:p.id,title:abilities[p.character],targets:rivals.map(q=>q.id)})
-    for(const q of rivals){
+    const players=kick?this.active().filter(canPush).slice(-1):this.players.filter(canPush)
+    if(players.length)yield this.emit(kick?'Kick the nearest player ahead back 3 tiles.':sting?'Push everyone else on your tile back 2 tiles.':stampede?'Push players 1–2 tiles ahead of you back 2 tiles.':'Push other players back 1 tile.',{kind:'skill',id:p.id,title:abilities[p.character],targets:players.map(q=>q.id)})
+    for(const q of players){
      if(this.over||!canPush(q))continue
      yield* this.pushSteps(p,q,distance,chain.reactions,canPush)
     }

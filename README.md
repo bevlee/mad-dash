@@ -95,7 +95,7 @@ Hover, focus or tap an effect icon for details. The gift icon indicates a held i
 
 ## End-of-turn skills
 
-Fox pushes rivals back without advancing herself. Bear pulls rivals one tile closer, then advances one tile per racer actually moved, up to three tiles. Grounded racers and racers already on Bear’s tile do not count.
+Fox pushes other players back without advancing herself. Bear pulls other players one tile closer, then advances one tile per racer actually moved, up to three tiles. Grounded racers and racers already on Bear’s tile do not count.
 
 ## Slowed
 

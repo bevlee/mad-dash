@@ -80,7 +80,7 @@ function renderFrame(landing=0){
  case 'gamble':{
   const bee=player(id),visitor=player(frame.targets[0])
   const result=frame.fly?bee.name+' flies +2':visitor.name+' · Honey sticks'
-  announce(`<div class="badge skillCue">${frame.fly?face(bee):itemIcon('Honey')}<span><small>Honey Gamble · 50/50</small><strong>${result}</strong></span></div>`)
+  announce(`<div class="badge skillCue">${frame.fly?face(bee):itemIcon('Honey')}<span><small>${beginnerCopy?'Honey Gamble':'Honey Gamble · 50/50'}</small><strong>${result}</strong></span></div>`)
   if(!reducedMotion())$('cue').querySelector('svg')?.animate([{transform:'rotateY(0)'},{transform:'rotateY(720deg)'}],{duration:550,easing:'ease-out'})
   break
  }
@@ -307,13 +307,13 @@ function focusLine(ps,actor,done){
  // The die, item and skill overlays already identify their own actions.
  let portrait=actor,text=''
  if(!frame){
-  if(done){portrait=ps[0];text=portrait.name+' · 1st this round'}
+  if(done){portrait=ps[0];text=portrait.name+(beginnerCopy&&series.limit===1?' · 1st place':' · 1st this round')}
   else if(actor.id!==me.id)text=`<b>${actor.name}’s turn</b><small>${racers[actor.character][0]} · ${abilities[actor.character]}</small>`
   else if(choice!==null&&actor.retryChoice)text='<b>Reroll ready</b><small>A new roll replaces this one.</small>'
   else if(actor.slowed)text='<b>Your turn</b><small>'+slowedTerm+' · −'+actor.slowed+' this move (min 1)</small>'
   else{
    const skill=actor.character
-   const hint=(wildRacers&&wildHints[skill])||['Push others back 1 tile','Add 1','Choose 1–4 tiles','Keep or flip the die','Pull others closer','Leap 1 tile if you land on another player','Double movement from +/− tiles, items and pushes, except Catch up','Even rolls get +2',game.isAlone(actor)?'Alone · add 2':'Another player nearby · no bonus','Roll 1 or 2 to add 3','Push nearby players back 2 tiles','Add 2 if 3+ tiles behind',simpleSlow?'Push others on your tile back 2 tiles':'Slowed −3 for others on your tile','Add 4 to your first roll',clearRoll?'Your bonus grows by 1':actor.turnMoves?'Roll 1–4 and add '+actor.turnMoves:'Roll 1–4 · next turn +1','Roll 5 or 6 to add 3','Odd rolls get +2'][skill]
+   const hint=beginnerCopy&&skill===14?'Roll 1–4'+(actor.turnMoves?' and add '+actor.turnMoves:''):(wildRacers&&wildHints[skill])||['Push others back 1 tile','Add 1','Choose 1–4 tiles','Keep or flip the die','Pull others closer','Leap 1 tile if you land on another player','Double movement from +/− tiles, items and pushes, except Catch up','Even rolls get +2',game.isAlone(actor)?'Alone · add 2':'Another player nearby · no bonus','Roll 1 or 2 to add 3','Push nearby players back 2 tiles','Add 2 if 3+ tiles behind',simpleSlow?'Push others on your tile back 2 tiles':'Slowed −3 for others on your tile','Add 4 to your first roll',clearRoll?'Your bonus grows by 1':actor.turnMoves?'Roll 1–4 and add '+actor.turnMoves:'Roll 1–4 · next turn +1','Roll 5 or 6 to add 3','Odd rolls get +2'][skill]
    text=!hasAbility(skill)?'<b>Your turn</b><small>Roll to move</small>':`<b>Your turn</b><small>${timingKeyword(skill)} · ${effectText(hint)}</small>`
   }
  }else if(frame.kind==='hop'||frame.kind==='push'||frame.kind==='land'){
@@ -684,7 +684,7 @@ function landingLabel(user,distance){
  const honey=honeyCount(game.puddles,x)
  if(t==='mud')effect=honey?'Mud + Honey −'+(simpleSlow?mudPenalty:mudPenalty+honey):'Mud −2'
  else if(honey)effect='Honey −'+(simpleSlow?mudPenalty:honey)
- else if(t==='box'&&!user.bag?.length)effect='Item box'
+ else if(t==='box'&&!user.bag?.length)effect=giftTileName
  else if(t?.to!==undefined)effect=t.to>x?'Ladder':'Snake'
  else if(typeof t==='number')effect=signedMove(t)
  return (game.laps&&!x?'Lap line':'Tile '+tileNumber(x,game.laps))+(effect?' · '+effect:'')

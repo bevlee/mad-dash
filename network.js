@@ -256,6 +256,10 @@ function saveItems(rules){
 }
 function itemChoices(rules){
  const effects={...itemEffects,Bubble:bubbleDescription(online?.board??selectedBoard),'Catch up':shortCatchUp?itemEffects['Catch up']:'+5 tiles for the bottom three','Honey':items.Honey,'Cleanse':'Only drawn while Slowed'}
+ if(beginnerCopy){
+  effects.Cleanse=items.Cleanse
+  effects['Catch up']=items['Catch up']
+ }
  return `<div class=bar><small id=enabledCount aria-live=polite></small><button class=plain id=selectAll>Select all</button></div>
  <div class=itemOptions>${itemNames.map(name=>`<label>${itemIcon(name)}<span><b>${effectText(name)}</b><small>${effectText(effects[name])}</small></span><input type=checkbox role=switch class=switch value="${name}" ${rules.enabled&&rules.selected.includes(name)?'checked':''}></label>`).join('')}</div>`
 }
@@ -285,7 +289,10 @@ function syncGameSettings(){
  $('chooseItems').disabled=!rules.enabled
  const count=rules.selected.length
  const boxes=Object.values(board).includes('box')
- $('itemHint').textContent=!boxes?'Add a gift tile in Edit track to use items.':rules.enabled?'Pass or land on a gift tile to collect an item.':'Gift tiles act like regular tiles.'
+ $('itemHint').textContent=beginnerCopy
+  ? !rules.enabled?(boxes?'Turn on to add gift tiles where players can collect items.':'Turn on Items, then add gift tiles in Edit track.')
+   : boxes?'Pass or land on a gift tile to collect a random item.':'Choose Edit track to add gift tiles where players can collect items.'
+  : !boxes?'Add a gift tile in Edit track to use items.':rules.enabled?'Pass or land on a gift tile to collect an item.':'Gift tiles act like regular tiles.'
  $('itemCount').textContent=rules.enabled?count+' of '+itemNames.length:''
  $('enabledCount').textContent=count+' of '+itemNames.length+' enabled'
  $('selectAll').disabled=count===itemNames.length
@@ -307,8 +314,8 @@ function openGameSettings(){
  ${online||topSettings?modePicker(online?.format??selectedFormat):''}
  <div class="bar trackHeading"><h3 id=trackHeading>Track</h3><button class=plain id=editTrack>Edit track${simpleActions?'':' <span aria-hidden=true>›</span>'}</button></div>
  <div id=trackChoices role=radiogroup aria-labelledby=trackHeading>
- ${choice('Classic','+2','Move ahead, slide back and dodge mud.')}
- ${choice('Snakes &amp; Ladders',ladder,'Climb ladders and slide down snakes.')}
+ ${choice('Classic','+2',beginnerCopy?'Move ahead on + tiles, back on − tiles. Mud slows you down.':'Move ahead, slide back and dodge mud.')}
+ ${choice('Snakes &amp; Ladders',ladder,beginnerCopy?'Land on a ladder to climb ahead or a snake to slide back.':'Climb ladders and slide down snakes.')}
  ${choice('Custom','✎','Play on your saved track.')}
  </div>
  <label class=itemToggle><span>Items<small id=itemHint></small></span><input class=switch id=enableItems type=checkbox role=switch aria-label="Enable items" aria-describedby=itemHint></label>

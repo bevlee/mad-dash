@@ -1,20 +1,20 @@
 const wildHints={
  7:'Pass to bump and slide',9:'Kick on 1–2 or when pushed',20:'Honey gives you +2',
  1:'Both run 2 when joined',8:'Mud and Honey launch you 3',10:'Push past and gain 1 per push',
- 13:'Surf 1 when rivals hit Mud or Honey',21:'Bounce forward instead of back',
+ 13:'Surf 1 when players hit Mud or Honey',21:'Bounce forward instead of back',
  16:'Jump 2 if someone lands 1 behind',17:'Every pass costs 1 tile',18:'Fly 1 on every pass',19:'Plain tile · use a random item'
 }
 const timingHelp={
  'On a plain tile':'Automatically use a random usable item from the room’s selection. With items off, draw from all supported items. Honey blocks the trigger. Your pouch opens at most once per chain.',
- 'When startled':'A rival must land exactly 1 tile behind you. Passing through doesn’t count. Jump after their move and ability finish.',
+ 'When startled':'Another player must land exactly 1 tile behind you. Passing through doesn’t count. Jump after their move and ability finish.',
  'When joined':'Another player must land on your tile. Both run after the current ability ends.',
  'On a splash':'After another player lands on Mud or Honey, move 1 tile. Both together count once.',
  'When moving back':'Reverse backward tiles, snakes, Backstep and enemy shoves. Slowed still reduces your roll.',
  'When passing':'Pass from behind during your turn. Each player counts once. Bonus movement cannot start another Stampede.',
- 'At turn start':'One random tile gets Honey before you roll. Only marked drops flip a coin. Piglet always jumps 3. Honey items keep their normal rules for rivals.',
- 'On a pass':'Pass someone during your regular move or its tile effects. Only the first rival counts. Starting level doesn’t count.',
- 'On low rolls or pushes':'Kick after moving on a 1 or 2. When a rival pushes you back, kick them after their ability finishes. Blocked pushes don’t count.',
- 'When passed':'A rival must move from behind you to ahead of you. Ties and ladders don’t count.',
+ 'At turn start':'One random tile gets Honey before you roll. Only marked drops flip a coin. Piglet always jumps 3. Honey items keep their normal rules for other players.',
+ 'On a pass':'Pass someone during your regular move or its tile effects. Only the first player counts. Starting level doesn’t count.',
+ 'On low rolls or pushes':'Kick after moving on a 1 or 2. When another player pushes you back, kick them after their ability finishes. Blocked pushes don’t count.',
+ 'When passed':'Another player must move from behind you to ahead of you. Ties and ladders don’t count.',
  'After movement':'When you land at the end of any move, even if an item or another player moved you. Passing over a tile doesn’t count.',
  'At the end of your turn':'After your move and any tile effects finish, before the next turn begins.',
  'Instead of rolling':'Choose a move before you roll. If you choose a move, you skip the die roll.',
@@ -32,6 +32,35 @@ if(wildRacers)Object.assign(abilityTiming,{
  1:'When joined',8:'After movement',10:'When passing',13:'On a splash',21:'When moving back',
  16:'When startled',17:'When passed',18:'When passed',19:'On a plain tile'
 })
+if(beginnerCopy){
+ timingHelp['Each turn']='If you roll a 3 every turn, you move 3 tiles, then 4, then 5.'
+ timingHelp['Instead of rolling']='Pick a distance to land on a specific tile, or roll for a chance to move 5 or 6.'
+ timingHelp['After movement']='This also works when an item or another player moves you.'
+}
+if(beginnerCopy&&wildRacers){
+ Object.assign(wildHints,{
+  1:'Both move forward 2 tiles',7:'Push the first player back 1, then slide 2',
+  8:'Jump 3 tiles on Mud or Honey',9:'Kick a player back 3 tiles',
+  10:'Gain 1 tile per player pushed',13:'Surf 1 tile when others hit Mud or Honey',
+  16:'Jump 2 if someone lands 1 behind you',17:'They move 1 fewer tile',
+  18:'Fly forward 1 tile',20:'Land on Honey to fly 2 tiles',21:'Bounce forward the same distance'
+ })
+ Object.assign(timingHelp,{
+  'When startled':'If you’re on tile 6 and someone lands on tile 5, jump to tile 8.',
+  'When joined':'The other player lands on your tile first. Then you both move.',
+  'On a splash':'If another player lands on Mud and Honey together, you still surf just 1 tile.',
+  'When moving back':'For example, a −3 tile sends you forward 3 tiles.',
+  'When passing':'Pass two players and push each forward 1 tile. You then move 2 extra tiles.',
+  'On a pass':'You must start behind someone and move ahead of them. Only the first player you pass gets pushed.',
+  'On low rolls or pushes':'On a 1 or 2, move first, then kick. If someone pushes you back, kick them after their move ends.',
+  'When passed':'Another player must move from behind you to ahead of you. Landing alongside you doesn’t count.'
+ })
+ wildHints[19]='Regular tile · use a random item'
+ abilityTiming[19]='On a regular tile'
+ timingHelp['On a regular tile']='Look for a number with no special effect or Honey. Your pouch uses one item per move, even if the item moves you again. It works without gift tiles.'
+ timingHelp['At turn start']='Look for the Bee label on your Honey. When another player lands there, the game picks one of two equally likely outcomes. You fly 2 tiles or that player gets Slowed.'
+ timingHelp['On any turn']='For example, landing on +3 moves you forward 6 tiles. Your die roll stays the same.'
+}
 function skillTiming(id){
  return hasAbility(id)?abilityTiming[id]??'After rolling':''
 }
@@ -53,9 +82,9 @@ function skillPreview(id){
  if(wildRacers&&wildHints[id]){
   const [label,before,after]={
    7:['Bump & slide', '−1', '+2'],9:['Kick back',face({id:10}),'−3'],1:['Both run',face({id:1}),'+2'],8:['Mud or Honey',itemIcon('Honey'),'+3'],
-   10:['Pass 2 rivals','2','+2'],13:['Rival splashes',itemIcon('Honey'),'+1'],21:['Bounce','−3','+3'],
+   10:['Pass 2 players','2','+2'],13:['Player splashes',itemIcon('Honey'),'+1'],21:['Bounce','−3','+3'],
    20:['Land on Honey',itemIcon('Honey'),'+2'],
-   16:['1 tile behind',face({id:1}),'+2'],17:['Pass attempt','4','3'],18:['Passed',face({id}),'+1'],19:['Plain tile',itemIcon('Boost'),'?']
+   16:['1 tile behind',face({id:1}),'+2'],17:['Pass attempt','4','3'],18:['Passed',face({id}),'+1'],19:[beginnerCopy?'Regular tile':'Plain tile',itemIcon('Boost'),'?']
   }[id]
   return `<div class="skillScene" aria-hidden=true><div class=sampleMath><small>${label}</small><div>${before}<i>→</i><b>${after}</b></div></div></div>`
  }
@@ -70,11 +99,11 @@ function skillPreview(id){
  // Show only the first interaction. Each tile has two reserved portrait positions.
  const lane=(label,layout)=>{
   const token=(who,from,to,marker='')=>`<div class="miniToken ${from===to?'':'travelling'}" style="--from:${from}%;--to:${to}%">${from===to?'':`<i class="miniTrail ${to<from?'leftward':''}"></i>`}${face({id:who})}${marker}</div>`
-  const [actor,rival]={
+  const [actor,player]={
    knockback:[[86,86],[64,25]],leap:[[36,75],[14,14]],sting:[[25,64],[86,86]]
   }[layout]??[[14,14],[75,36]]
   const marker=layout==='sting'?'<i class=miniSting>'+slowedHalo()+'</i>':''
-  return `<div class=miniLane><small>${label}</small><div class="miniRoad ${layout}"><div></div><div></div>${token(1,...rival,marker)}${token(id,...actor)}</div></div>`
+  return `<div class=miniLane><small>${label}</small><div class="miniRoad ${layout}"><div></div><div></div>${token(1,...player,marker)}${token(id,...actor)}</div></div>`
  }
  let scene
  if(!hasAbility(id))scene=example('Roll',rollingDie(3),movementNumber(3))

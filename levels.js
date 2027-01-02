@@ -100,7 +100,7 @@ function openLevel(board,edit){
  const observer=new ResizeObserver(()=>drawLinks(grid,draft))
  observer.observe(grid)
  panel.addEventListener('close',()=>observer.disconnect(),{once:true})
- const effects=[['Regular',null],['+1',1],['+2',2],['+3',3],['−1',-1],['−2',-2],['−3',-3],['Mud','mud'],['Item box','box'],['Ladder','ladder'],['Snake','snake']]
+ const effects=[['Regular',null],['+1',1],['+2',2],['+3',3],['−1',-1],['−2',-2],['−3',-3],['Mud','mud'],[giftTileName,'box'],['Ladder','ladder'],['Snake','snake']]
  function allowed(x,type=placing){
   return validLink(selected,x,circuit)&&(type==='ladder'?x>selected:x<selected)
  }
@@ -138,11 +138,16 @@ function openLevel(board,edit){
     }
     tools.append(button)
    })
+   if(beginnerCopy&&boxesOff){
+    const hint=document.createElement('small')
+    hint.textContent='Turn on Items in Game settings to add gift tiles.'
+    tools.append(hint)
+   }
    $('saveLevel').disabled=!!placing
   }
   if(!placing&&t==='mud')$('levelHint').innerHTML=effectText(mudHelp)
   else $('levelHint').textContent=placing?`Pick a highlighted tile on a ${placing==='ladder'?'higher':'lower'} row or tap ${tileNumber(selected,circuit)} to cancel.`:
-   t==='box'&&!itemsOn?'Items are off.':tileDetails(selected,t,draft,itemsOn)[1]
+   t==='box'&&!itemsOn?(beginnerCopy?'Turn on Items in Game settings to collect items here.':'Items are off.'):tileDetails(selected,t,draft,itemsOn)[1]
  }
  grid.onclick=e=>{
   const tile=e.target.closest('button')

@@ -31,6 +31,7 @@ function itemSummary(item,p,format=changeText){
  return itemEffects[item]
 }
 function itemDescription(item,p,board){
+ if(item==='Catch up'&&featureEnabled('first-race-copy'))return items[item]
  if(shortCatchUp&&item==='Catch up')return itemEffects[item]
  if(item==='Bubble')return bubbleDescription(board??game.board)
  if(item==='Power up')return itemSummary(item,p)+'.'

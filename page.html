@@ -94,6 +94,8 @@ if(featureEnabled('remove-group-moves'))removeGroupMoves()
 const $=id=>document.getElementById(id)
 if(featureEnabled('one-based-tiles'))enableTileNumbers()
 if(featureEnabled('flat-item-tiles'))document.documentElement.classList.add('flatItems')
+const beginnerCopy=featureEnabled('first-race-copy')
+const giftTileName=beginnerCopy?'Gift tile':'Item box'
 const compactTurns=featureEnabled('compact-turns')
 if(compactTurns)document.documentElement.classList.add('compactTurns')
 const sideRoll=featureEnabled('side-roll')
@@ -136,7 +138,7 @@ function choose(id){
  ability.style.setProperty('--tone',racers[id][1])
  ability.innerHTML=`${skillPreview(id)}<div class=skillCopy>
   <div><b>${abilities[id]}</b> ${timingKeyword(id)}</div>
-  <span>${effectText(racers[id][2])}</span></div>`
+  <span>${abilityText(racers[id][2])}</span></div>`
  animateAbility(ability)
  picked=id
  if(!lockOccupied&&characterGrid&&modeId===0&&soloCharacters.includes(id)){
@@ -228,6 +230,42 @@ const mudHelp=clearTrackLabels
 function honeyHelp(n){return simpleSlow?slowDescription+' Landing clears the Honey.':'Move '+n+' fewer '+(n===1?'tile':'tiles')+' next turn. Landing clears all Honey here.'}
 function slowedHelp(){return simpleSlow?'Move 2 fewer tiles next turn, but always at least 1. Mud and Honey don’t stack.':'Move fewer tiles on your next turn, after bonuses. You always move at least 1 tile.'}
 function effectText(text){return text.replaceAll('Slowed',slowedTerm)}
+if(beginnerCopy){
+ items.Cleanse='Only available when Slowed. Use before moving to clear the penalty.'
+ items['Catch up']='Move forward 5 tiles. Only available to the last three players still racing.'
+ racers[2][2]='Choose to move 1, 2, 3 or 4 tiles instead of rolling.'
+ racers[3][2]='Keep your roll or flip the die to the opposite side. A 2 flips to a 5.'
+ racers[5][2]='Land on another player to leap 1 tile forward and skip the tile’s effect.'
+ racers[11][2]='Add 2 to your roll if you’re at least 3 tiles behind the leader.'
+ racers[14][2]='Roll 1–4. Add 1 on your second turn, 2 on your third, and so on.'
+ racers[15][2]='Roll a 5 or 6 to move 3 extra tiles.'
+ if(wildRacers){
+  racers[1][2]='When another player lands on your tile, you both run forward 2 tiles.'
+  racers[7][2]='Pass a player on your turn to bump them back 1 tile and slide forward 2. Only the first pass counts.'
+  racers[8][2]='Land on Mud or Honey to jump forward 3 tiles.'
+  racers[9][2]='On a 1 or 2, kick the nearest player ahead of you back 3 tiles. If someone pushes you back, kick them back 3 tiles.'
+  racers[10][2]='Push each player you pass forward 1 tile. Move 1 extra tile for each player you push.'
+  racers[13][2]='Surf forward 1 tile whenever another player lands on Mud or Honey.'
+  racers[16][2]='Jump forward 2 tiles when another player lands exactly 1 tile behind you.'
+  racers[17][2]='Anyone who passes you moves 1 fewer tile.'
+  racers[18][2]='Fly forward 1 tile each time another player passes you.'
+  racers[19][2]='Land on a regular tile to use a random item automatically.'
+  racers[20][2]='Each turn, drop Honey on a random tile. Land on Honey to fly 2 tiles. If another player lands on yours, there’s a 50% chance you fly 2 tiles. Otherwise, they get Slowed.'
+  racers[21][2]='Whenever you would move backward, bounce forward the same number of tiles.'
+ }
+ if(groupMovesRemoved)racers[6][2]='Double the distance of + and − tiles, pushes and movement items except Catch up.'
+}
+function abilityText(text){
+ if(!beginnerCopy)return effectText(text)
+ const terms={
+  'regular tile':'A tile with no special effect. Look for a tile with just a number and no Honey.',
+  'Catch up':items['Catch up'],
+  Honey:'A sticky puddle. Land on it to clear it. It normally makes you move 2 fewer tiles next turn.',
+  Mud:mudHelp
+ }
+ return text.split(/(regular tile|Catch up|Honey|Mud)/).map(part=>
+  Object.hasOwn(terms,part)?effectKeyword(part,terms[part]):effectText(part)).join('')
+}
 /* GUIDE */
 function characterName(p){
  const character=racers[p.character][0]
@@ -242,7 +280,7 @@ function inspect(id,fromTile=false){
  <div id=inspectClock role=status></div><div class=racerHeading>${face(p)}<div>${characterName(p)}</div></div>
  <h3 class=effectHeading>Ability</h3>
  <b class=skillTitle>${abilities[p.character]}</b> ${timingKeyword(p.character)}
- <p class=skillDescription>${effectText(description)}</p>
+ <p class=skillDescription>${abilityText(description)}</p>
  <div id=playerEffects data-racer="${id}" aria-live=polite></div>
  ${action}`,fromTile)
  $('modal').className='racerDetails'
@@ -464,14 +502,14 @@ function tileDetails(x,t,board=game.board,itemsOn=game.itemPool.length){
  }
  if(x===0)return ['Start','You can’t move farther back.']
  if(!laps&&x===finishTile)return ['Finish','Reach this tile to finish the race.']
- if(t==='box')return ['Item box','Pass or land here in either direction to collect an item if your slot is empty.']
+ if(t==='box')return [giftTileName,beginnerCopy?'Pass or land here to collect a random item. You can hold one at a time.':'Pass or land here in either direction to collect an item if your slot is empty.']
  if(t==='mud')return ['Mud',mudHelp]
  if(typeof t==='number'){
   const n=Math.abs(t),direction=t>0?'forward':'back'
-  const box=itemsOn&&board[x+t]==='box'?' Collect an item there if your slot is empty.':''
+  const box=itemsOn&&board[x+t]==='box'?(beginnerCopy?' Collect an item there if you aren’t holding one.':' Collect an item there if your slot is empty.') :''
   return [`Move ${direction} ${n}`,`End a move here to reach tile ${tileNumber(Math.min(finishTile,Math.max(0,x+t)))}.${box}`]
  }
- return ['Regular tile','No effect.']
+ return ['Regular tile',beginnerCopy?'Landing here has no extra effect.':'No effect.']
 }
 function hideTileInfo(restore=false){
  const tile=$('track').querySelector('[aria-expanded=true]')
@@ -491,7 +529,7 @@ function showTileInfo(x){
  const gamble=puddle&&activeBeeDrop(game,x)
  const scramble=wildRacers&&me.character===8&&(t==='mud'||puddle)
  const bounce=ricochets(me)&&(t<0||t?.to<x)
- const honeyCopy=gamble?'50/50 chance of being Slowed or letting Bee fly forward 2 tiles.':''
+ const honeyCopy=gamble&&beginnerCopy?'Land here and there’s a 50% chance Bee flies forward 2 tiles. Otherwise, you get Slowed.':gamble?'50/50 chance of being Slowed or letting Bee fly forward 2 tiles.':''
  const [title,help]=harvest?['Honey Gamble','Fly forward 2 tiles instead of slowing down.']:scramble?[abilities[8],'Jump forward 3 tiles instead of slowing down.']:gamble&&honeyOnly?['Bee Honey',honeyCopy]:gamble&&muddyHoney?['Mud + Bee Honey',honeyCopy+' Mud still slows you.']:bounce?[abilities[21],'Bounce forward '+(t<0?-t:x-t.to)+' tiles.']:muddyHoney?['Mud + '+puddleLabel(puddle),slowDescription+' Honey clears. Mud stays.']:honeyOnly?[puddleLabel(puddle),honeyHelp(puddle)]:tileDetails(x,doubled?modifier(me,t):t)
  if(selectedTile!==x||info.dataset.puddle!==String(puddle)){
   const symbol=honeyOnly?itemIcon('Honey'):t&&tileFace(x,t)||tileNumber(x,game.laps)
@@ -546,7 +584,7 @@ function draw(){
   const gamble=puddle&&activeBeeDrop(g,x)
   const honeyOnly=puddle&&!t&&x!==0
   const label=honeyOnly?itemIcon('Honey')+'<em>Honey</em>':g.laps&&!x?'':boardFace(x,t)
-  return `<button type=button ${cell?cell.style:''} data-x="${x}" aria-controls=tileInfo aria-expanded=false aria-label="Tile ${number} · ${tileDetails(x,t)[0]}${gamble?' · Bee Honey 50/50':puddle?' · '+puddleLabel(puddle):''}${group.length?' · '+group.length+characterCopy(' racers.')+(protectedNames?' Bubble active · '+protectedNames+'.':'')+' Tap for details.':''}" class="tile ${honeyOnly?'honeyTile':g.laps&&!x?'flag':tileTone(x,t,g.laps)}">${cell?cell.arrow:connector(x)}<small>${number}</small><strong>${label}</strong>${puddleStack(puddle)}${gamble?'<span class="puddleCount beeOdds">50/50</span>':''}<span class=pack>${group.map(piece).join('')}</span></button>`
+  return `<button type=button ${cell?cell.style:''} data-x="${x}" aria-controls=tileInfo aria-expanded=false aria-label="Tile ${number} · ${tileDetails(x,t)[0]}${gamble&&beginnerCopy?' · Bee Honey. Tap for details.':gamble?' · Bee Honey 50/50':puddle?' · '+puddleLabel(puddle):''}${group.length?' · '+group.length+characterCopy(' racers.')+(protectedNames?' Bubble active · '+protectedNames+'.':'')+' Tap for details.':''}" class="tile ${honeyOnly?'honeyTile':g.laps&&!x?'flag':tileTone(x,t,g.laps)}">${cell?cell.arrow:connector(x)}<small>${number}</small><strong>${label}</strong>${puddleStack(puddle)}${gamble?'<span class="puddleCount beeOdds">'+(beginnerCopy?'Bee':'50/50')+'</span>':''}<span class=pack>${group.map(piece).join('')}</span></button>`
  }).join('')
  if(g.laps)$('track').insertAdjacentHTML('beforeend',`<div class=lapMeter><small>${user.place?'Finished':'Your lap'}</small><b>${Math.min(2,1+Math.floor(user.x/20))} / 2</b><span>${g.finish-user.x} tiles left</span></div>`)
  drawLinks($('track'),g.board)
