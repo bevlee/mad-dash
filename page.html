@@ -130,18 +130,22 @@ function popup(html,keepTile=false){
  if(!$('modal').open)$('modal').showModal()
 }
 /* SKILL_PREVIEW */
+const hideMotionPreviews=featureEnabled('hide-motion-previews')
+function renderAbility(ability,id){
+ const preview=hideMotionPreviews&&reducedMotion()?'':skillPreview(id)
+ ability.style.setProperty('--tone',racers[id][1])
+ ability.innerHTML=`${preview}<div class=skillCopy>
+  <div><b>${abilities[id]}</b> ${timingKeyword(id)}</div>
+  <span>${abilityText(racers[id][2])}</span></div>`
+ if(preview)animateAbility(ability)
+}
 function choose(id){
  const picks=$('modal').querySelectorAll('.pick')
  const index=playable.indexOf(id)
  if(index<0||picks[index]?.disabled||lockOccupied&&modeId===0&&soloCharacters.includes(id))return
  $('pickNotice').textContent=''
  picks.forEach((el,i)=>el.setAttribute('aria-pressed',String(i===index)))
- const ability=$('ability')
- ability.style.setProperty('--tone',racers[id][1])
- ability.innerHTML=`${skillPreview(id)}<div class=skillCopy>
-  <div><b>${abilities[id]}</b> ${timingKeyword(id)}</div>
-  <span>${abilityText(racers[id][2])}</span></div>`
- animateAbility(ability)
+ renderAbility($('ability'),id)
  picked=id
  if(!lockOccupied&&characterGrid&&modeId===0&&soloCharacters.includes(id)){
   soloCharacters[soloCharacters.indexOf(id)]=playable.find(i=>i!==id&&!soloCharacters.includes(i))
@@ -266,6 +270,14 @@ if(clearKickAndSlide){
  racers[7][2]='Bump the first player you pass back 1 tile, then slide forward 2 tiles.'
  racers[9][2]='Kick the nearest player ahead of you back 3 tiles. If a player pushes you back, also kick them back 3 tiles.'
 }
+if(directAbilityCopy){
+ racers[2][2]='Choose to move 1–4 tiles or roll for 1–6.'
+ racers[3][2]='Keep your roll or flip the die. The pairs are 1 and 6, 2 and 5, 3 and 4.'
+ racers[9][2]='On rolling a 1 or 2, kick the nearest player ahead of you back 3 tiles. If a player pushes you back, also kick them back 3 tiles.'
+ racers[10][2]='On your turn, push each player you pass forward 1 tile. Move 1 extra tile for each player you push.'
+ racers[19][2]='Land on a regular tile to use a random item automatically, even with Items off.'
+ racers[21][2]='If you would move back, bounce forward the same number of tiles instead.'
+}
 function abilityText(text){
  if(!beginnerCopy)return effectText(text)
  const terms={
@@ -334,7 +346,7 @@ function refreshEffects(players){
   if(p.grounded)effects.push(`<div class=bonus>${itemIcon('Grounded')}<div><b>Grounded</b><p>${items.Grounded}</p></div></div>`)
   if(p.power){
    const duration=p.power===1?'1 turn left':p.power+' turns left'
-   const bonus=changeText(p,1)+' movement each turn before penalties.'
+   const bonus=directAbilityCopy?'Move 1 extra tile each turn.':changeText(p,1)+' movement each turn before penalties.'
    effects.push(`<div class=bonus>${itemIcon('Power up')}<div><b>Power up · ${duration}</b><p>${bonus}</p></div></div>`)
   }
  }
@@ -403,7 +415,8 @@ function applyMotion(preference=stored('reduceMotion')==='on'){
  const reduce=forced||preference
  document.documentElement.classList.toggle('reduceMotion',reduce)
  const ability=$('ability')
- if(ability?.querySelector('.abilityDemo'))animateAbility(ability)
+ if(hideMotionPreviews&&ability?.querySelector('.skillCopy'))renderAbility(ability,picked)
+ else if(ability?.querySelector('.abilityDemo'))animateAbility(ability)
  $('prefMotion').checked=reduce
  $('prefMotion').disabled=forced
  $('systemMotion').hidden=!forced

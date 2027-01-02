@@ -263,6 +263,7 @@ function saveItems(rules){
 function itemChoices(rules){
  const effects={...itemEffects,Bubble:bubbleDescription(online?.board??selectedBoard),'Catch up':shortCatchUp?itemEffects['Catch up']:'+5 tiles for the bottom three','Honey':items.Honey,'Cleanse':'Only drawn while Slowed'}
  if(beginnerCopy){
+  if(directAbilityCopy)for(const name of ['Boost','Feather','Backstep','Grounded'])effects[name]=items[name]
   effects.Cleanse=items.Cleanse
   effects['Catch up']=items['Catch up']
  }

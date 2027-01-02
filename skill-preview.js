@@ -81,6 +81,19 @@ if(wildRacers&&featureEnabled('plain-dog-trigger')){
  abilityTiming[1]=''
  wildHints[1]='If someone lands on your tile, you both run 2 tiles'
 }
+const directAbilityCopy=featureEnabled('direct-ability-copy')&&wildRacers&&beginnerCopy
+if(directAbilityCopy){
+ // Keep the turn limit, end-of-turn timing and definition of passing.
+ for(const id of [2,3,5,9,10,11,14,15,19,21])abilityTiming[id]=''
+ Object.assign(wildHints,{
+  7:'Bump the first player you pass back 1, then slide 2',
+  9:'Roll 1 or 2 to kick a player back 3 tiles',
+  10:'Gain 1 tile per player you push',
+  19:'Regular tile · use a random item',
+  21:'Bounce forward instead of moving back'
+ })
+ timingHelp['When passed']='A player must start behind you and move ahead of you. Landing beside you doesn’t count.'
+}
 function skillTiming(id){
  return hasAbility(id)?abilityTiming[id]??'After rolling':''
 }
@@ -160,7 +173,12 @@ function animateRoute(track){
 // Each vignette shows a single legal example, independent of race state.
 function skillPreview(id){
  if(scenePreviews&&wildRacers&&previewRoutes[id])return routeExample(id)
- if(scenePreviews&&id===3)return demoScene(`<small>Flip pairs</small><div class=flipPairs>${[1,2,3].map(n=>`<b>${n}<i>↕</i>${7-n}</b>`).join('')}</div>`)
+ if(scenePreviews&&id===3){
+  const dice=featureEnabled('flip-pair-dice')
+  const faceValue=n=>dice?dieFace(n):n
+  const pairs=[1,2,3].map(n=>`<b>${faceValue(n)}<i>↕</i>${faceValue(7-n)}</b>`).join('')
+  return demoScene(`<small>Flip pairs</small><div class="flipPairs${dice?' dicePairs':''}">${pairs}</div>`)
+ }
  if(wildRacers&&wildHints[id]){
   const [label,before,after]={
    7:['Bump & slide', '−1', '+2'],9:['Kick back',face({id:10}),'−3'],1:['Both run',face({id:1}),'+2'],8:['Mud or Honey',itemIcon('Honey'),'+3'],

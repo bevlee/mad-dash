@@ -11,24 +11,24 @@
 - Share a room on iPhone or copy its invite link.
 
 ### Changed
-- Good Boy drops the extra “When joined” label.
-- Cat, Dog, Elephant, Hedgehog and Bat now show how their abilities work in animated previews.
+- Ability descriptions skip repeated timing labels.
+- Cat, Dog, Elephant, Hedgehog and Bat have animated ability previews.
 - Settings shows just the version number below Done.
 - Kangaroo uses a random item on regular tiles, even with items off.
 - Scaredy Cat now explains the jump directly, without a separate “When startled” label.
 - Dog runs with visitors and Elephant pushes players ahead.
 - Abilities finish before other players react. Seal slides before Donkey kicks back.
-- Seal’s preview explains the once-per-turn limit. Donkey’s explains when a roll or a push triggers a kick. Hedgehog slows players who pass.
+- Seal bumps once per turn. Kick explains both triggers without a tooltip. Hedgehog slows players who pass.
 - Menu and Settings labels line up and use one font.
 - Rejoin game shows your code.
-- Watch abilities in action and see all three flip pairs.
+- Sneaky Flip explains how to flip the die and shows all three pairs as face-up dice.
 - The Bots badge shows the count. Add multiple bots without reopening the list.
 - Tap the total or info icon for roll details. Buttons have shorter labels. Lobby help is beside Settings.
 - Roll shows current bonuses, then the bonus you earned.
 - Sting shows Scorpion land, then push other players back 2 tiles.
-- Controls and ability previews stay visible as you scroll on small phones. Buttons and links lose their underlines.
-- Track names have no icons. Help explains gift tiles and optional items.
-- How to Play puts your ability first and Tutorial by Close.
+- Reduce Motion hides ability previews. Controls stay visible on small phones. Buttons and links lose their underlines.
+- Track names have no icons. Item help focuses on collecting and using items.
+- How to Play shows your ability first and a die for “On your turn”. The tutorial explains how special tiles can move you.
 - The menu question mark opens rules and item details. Joining shows less text.
 - Tap characters in Turn order to check abilities, effects and items. The countdown appears only in the final three seconds.
 - Roll sits beside your item when you have a single roll action. Item icons have more space around them.
@@ -41,10 +41,9 @@
 ### Fixed
 - Tapping controls on a phone no longer leaves a blue outline or selects button text. Keyboard navigation still shows focus.
 - Character names stay on one line in the picker, lobby and bot editor. The desktop picker fits seven characters per row.
-- Reduce motion starts off and remembers your choice in Mad Dash, even when your device uses a different setting.
+- Reduce Motion starts off and remembers your choice independently of device settings.
 - Done returns to the previous screen in Choose items and bot character selection. Saving a nickname keeps the character card open, and dismissing the Tutorial returns to How to Play.
 - The track editor remembers when items are off and disables Item box. Tap Save to keep track changes.
-- Skipping or finishing a Tutorial opened from How to Play takes you back to How to Play.
 - How to Play lines up the icons and text and labels your move “On your turn”.
 - Penguin’s move choices show the same tile numbers as the board.
 - Settings and What’s New show the correct game version.

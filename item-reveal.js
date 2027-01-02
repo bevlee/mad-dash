@@ -1,3 +1,4 @@
+const directItemCopy=featureEnabled('direct-ability-copy')
 const shortCatchUp=featureEnabled('short-catch-up')
 const itemEffects={Feather:'+1 tile',Backstep:'−1 tile',Reroll:items.Reroll,'Grounded':groupMovesRemoved?'Block pushes until your next turn':'Block pushes and pulls until your next turn','Boost':'+3 tiles','Power up':'+1 movement on your next 3 turns','Honey':'Drop Honey one tile behind you','Cleanse':'Clear Slowed','Catch up':shortCatchUp?'+5 movement':'+5 tiles'}
 const signedMove=v=>(v>0?'+':'−')+Math.abs(v)
@@ -22,7 +23,7 @@ function bubbleDescription(board){
  return snake?'Block one Slowed hit or forced backward move, including a backward tile or snake.':items.Bubble
 }
 function itemSummary(item,p,format=changeText){
- if(shortCatchUp&&item==='Catch up')return itemEffects[item]
+ if(shortCatchUp&&item==='Catch up')return directItemCopy?'+5 tiles':itemEffects[item]
  if(item==='Bubble')return bubbleDescription(game.board)
  if(itemMoves[item]){
   const distance=itemDistance(p,item)
@@ -32,8 +33,12 @@ function itemSummary(item,p,format=changeText){
  return itemEffects[item]
 }
 function itemDescription(item,p,board){
+ if(directItemCopy&&itemMoves[item]&&p.character!==6){
+  if(item==='Backstep'&&ricochets(p))return 'Ricochet moves you forward 1 tile instead.'
+  return items[item]
+ }
  if(item==='Catch up'&&featureEnabled('first-race-copy'))return items[item]
- if(shortCatchUp&&item==='Catch up')return itemEffects[item]
+ if(shortCatchUp&&item==='Catch up')return directItemCopy?'+5 tiles':itemEffects[item]
  if(item==='Bubble')return bubbleDescription(board??game.board)
  if(item==='Power up')return itemSummary(item,p)+'.'
  if(itemMoves[item])return itemSummary(item,p)+'.'+(item==='Catch up'?' Only drawn in the bottom three.':'')

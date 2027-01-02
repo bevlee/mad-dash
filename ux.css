@@ -1084,6 +1084,9 @@ html:has(#modal.scrollRacers[open]),body:has(#modal.scrollRacers[open]){overflow
 .skillScene .flipPairs{display:flex;align-items:center;justify-content:space-evenly}
 .flipPairs b{font:800 14px/1.1 system-ui;background:#fffdf4;border-radius:5px;padding:2px 5px}
 .flipPairs i{display:block;color:#236850;font:900 11px/1 system-ui}
+.skillScene .dicePairs{height:auto;gap:3px}
+.dicePairs b{display:grid;justify-items:center;gap:1px;padding:2px 4px}
+.dicePairs .dieFace{width:20px;height:20px;color:var(--ink);background:white;border:1.5px solid var(--ink);border-radius:5px;box-shadow:none}
 
 /* Tile number, printed effect, then any Honey added during play. */
 #track .tile.barTile{
